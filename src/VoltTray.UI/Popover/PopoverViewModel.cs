@@ -162,7 +162,7 @@ public sealed record PopoverViewModel(
             : (sessionMaxWatts >= 660 ? MetricSeverity.Medium : MetricSeverity.Nominal);
 
         double todayKwh = history?.TodayEnergyKwh ?? 0.0;
-        string todayUsageText = FormattableString.Invariant($"{todayKwh:F1} kWh");
+        string todayUsageText = FormatEnergyText(todayKwh);
         MetricSeverity todayUsageSeverity = todayKwh >= 5.0
             ? MetricSeverity.Critical
             : (todayKwh >= 3.0 ? MetricSeverity.Medium : MetricSeverity.Nominal);
@@ -206,6 +206,18 @@ public sealed record PopoverViewModel(
             TodayUsageText: todayUsageText,
             TodayUsageSeverity: todayUsageSeverity,
             History: history);
+    }
+
+    public static string FormatEnergyText(double energyKwh)
+    {
+        double clamped = Math.Max(0.0, energyKwh);
+        if (clamped < 1.0)
+        {
+            int wattHours = (int)Math.Round(clamped * 1000.0, MidpointRounding.AwayFromZero);
+            return FormattableString.Invariant($"{wattHours} Wh");
+        }
+
+        return FormattableString.Invariant($"{clamped:F1} kWh");
     }
 
     private static string DeriveEmblem(string title)

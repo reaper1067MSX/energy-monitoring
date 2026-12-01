@@ -238,6 +238,12 @@ public sealed class HostLifecycle : IHostLifecycle
         OperationalState = UpsOperationalState.Paused;
         _upsPort.Disconnect();
         _eventBus.Publish(new MonitoringStatusChanged(UpsOperationalState.Paused));
+        if (_popoverPainter.IsVisible)
+        {
+            (ViewRect anchorRect, ViewRect workArea, TaskbarEdge edge) = ResolvePlacement();
+            UpsTelemetry pausedSnapshot = (CurrentTelemetry ?? UpsTelemetry.CreateDefault()) with { State = UpsOperationalState.Paused };
+            _popoverPainter.Show(pausedSnapshot, ResolveAppTheme(), anchorRect, edge, workArea, _historyTracker?.GetSnapshot());
+        }
         _pauseTimer?.Dispose();
         int timerDueMs = (int)Math.Min(Math.Max(HostConstants.MinimumPauseTimerMs, span.TotalMilliseconds), int.MaxValue);
         _pauseTimer = new Timer(_ => Resume(), null, timerDueMs, Timeout.Infinite);

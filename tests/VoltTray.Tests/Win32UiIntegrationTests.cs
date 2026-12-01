@@ -33,9 +33,17 @@ public partial class Win32UiIntegrationTests
             isLightTaskbarProvider: () => false,
             enableNativeWindow: true);
 
-        // Warm up one-time Win32/DWM/Shell initialization before measuring per-frame delta.
+        // Warm up one-time Win32/DWM/Shell initialization and bounded surface pools before measuring per-frame delta.
         RunFrameTick(tray, popover, pill, telemetry, anchor, workArea);
         clock.Value = clock.Value.AddMilliseconds(400);
+        for (int w = 0; w < 20; w++)
+        {
+            tray.UpdateIcon(telemetry.State, telemetry.BatteryPercentage, dpi: 96);
+            tray.SetTooltip("VoltTray Smoke");
+            pill.Update(telemetry);
+            pill.HandleWindowMessage(0x0400 + 102, IntPtr.Zero, IntPtr.Zero);
+            pill.HandleWindowMessage(0x02E0, (IntPtr)144, IntPtr.Zero);
+        }
 
         uint gdiBeforePolling = GetGuiResources(processHandle, 0);
         for (int i = 0; i < 20; i++)

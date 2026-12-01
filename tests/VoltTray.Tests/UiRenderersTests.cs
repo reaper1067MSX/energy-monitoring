@@ -398,6 +398,8 @@ public class UiRenderersTests
         Assert.Equal("984 W", vm.FreeWattsText);
         Assert.Equal("412 W", vm.SessionMaxWattsText);
         Assert.Equal("1.8 kWh", vm.TodayUsageText);
+        Assert.Equal("45 Wh", PopoverViewModel.FormatEnergyText(0.045));
+        Assert.Equal("0 Wh", PopoverViewModel.FormatEnergyText(0.0));
         Assert.Equal("115–121V", vm.AcRangeText);
         Assert.Equal("2 AVR · 1 Out", vm.GridEventsText);
         Assert.Equal(MetricSeverity.Medium, vm.GridEventsSeverity);

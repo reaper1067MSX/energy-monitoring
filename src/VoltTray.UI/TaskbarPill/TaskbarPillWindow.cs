@@ -690,6 +690,14 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             if (!_isWindowShown)
             {
                 PInvoke.ShowWindow(_hwnd, SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE);
+                PInvoke.SetWindowPos(
+                    _hwnd,
+                    default,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
                 _isWindowShown = true;
             }
         }

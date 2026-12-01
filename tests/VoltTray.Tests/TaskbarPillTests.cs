@@ -148,6 +148,55 @@ public class TaskbarPillTests
         Assert.False(pill.IsVisible);
     }
 
+    [Fact]
+    public void TaskbarPillSubscriber_UpdatesPillToPaused_WhenMonitoringStatusChangesToPaused()
+    {
+        var boundary = new VoltTray.Infrastructure.Diagnostics.SafeExecutionMiddleware(
+            new VoltTray.Infrastructure.Diagnostics.InProcessTelemetryProbe());
+        var bus = new VoltTray.Core.Events.InProcessEventBus(boundary);
+        var pill = new RecordingPillView();
+        var lifecycle = new StubLifecycle();
+        using var subscriber = new VoltTray.Subscribers.TaskbarPillSubscriber(bus, pill, lifecycle, () => true);
+
+        bus.Publish(new VoltTray.Core.Events.MonitoringStatusChanged(UpsOperationalState.Paused));
+
+        Assert.NotNull(pill.LastTelemetry);
+        Assert.Equal(UpsOperationalState.Paused, pill.LastTelemetry.State);
+    }
+
+    private sealed class RecordingPillView : ITaskbarPillView
+    {
+        public event Action? OnPillLeftClicked { add { } remove { } }
+        public event Action? OnPillRightClicked { add { } remove { } }
+        public bool IsVisible { get; private set; }
+        public int CurrentDpi => 96;
+        public ViewRect CurrentBounds => default;
+        public UpsTelemetry? LastTelemetry { get; private set; }
+
+        public void Update(UpsTelemetry telemetry)
+        {
+            LastTelemetry = telemetry;
+            IsVisible = true;
+        }
+
+        public void Hide() => IsVisible = false;
+        public void HandleTaskbarCreated() { }
+        public void Dispose() { }
+    }
+
+    private sealed class StubLifecycle : VoltTray.IHostLifecycle
+    {
+        public UpsTelemetry? CurrentTelemetry => UpsTelemetry.CreateDefault();
+        public VoltTray.Core.Events.IEventBus EventBus => throw new NotSupportedException();
+        public VoltTray.Core.Safety.ShutdownCoordinator ShutdownCoordinator => throw new NotSupportedException();
+        public Action? ExitAction { get; set; }
+        public void Start(int intervalMs = 2000) { }
+        public void Stop() { }
+        public void TogglePopoverFromTray(ViewRect? anchorOverride = null) { }
+        public void OpenContextMenuFromTray() { }
+        public void Dispose() { }
+    }
+
     private sealed class ToggleableFullscreenProvider : IFullscreenStateProvider
     {
         public bool IsFullscreen { get; set; }

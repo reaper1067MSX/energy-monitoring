@@ -142,7 +142,7 @@ internal static class HistoryCardRenderer
                 ? "Today"
                 : date.ToString("ddd", CultureInfo.InvariantCulture);
 
-            if (summary is null || summary.EnergyKwh <= 0.001)
+            if (summary is null || summary.EnergyKwh <= 0.0)
             {
                 var offRect = new SKRect(centerX - (barW / 2f), barBaselineY - 4f, centerX + (barW / 2f), barBaselineY);
                 using var offPaint = new SKPaint
@@ -164,9 +164,12 @@ internal static class HistoryCardRenderer
                 using var barPaint = new SKPaint { Color = barColor, IsAntialias = true };
                 canvas.DrawRoundRect(barRect, 3f, 3f, barPaint);
 
+                string barLabel = summary.EnergyKwh < 1.0
+                    ? string.Create(CultureInfo.InvariantCulture, $"{(int)Math.Round(summary.EnergyKwh * 1000.0)}w")
+                    : summary.EnergyKwh.ToString("0.0", CultureInfo.InvariantCulture);
                 using var valPaint = new SKPaint { Color = barColor, IsAntialias = true };
                 canvas.DrawText(
-                    summary.EnergyKwh.ToString("0.0", CultureInfo.InvariantCulture),
+                    barLabel,
                     centerX,
                     barRect.Top - 3f,
                     SKTextAlign.Center,
@@ -296,14 +299,14 @@ internal static class HistoryCardRenderer
         List<DailyTelemetrySummary> window = days.Where(d => d.Date >= cutoff).ToList();
 
         double totalKwh = window.Sum(d => d.EnergyKwh);
-        int activeDays = window.Count(d => d.EnergyKwh > 0.001);
+        int activeDays = window.Count(d => d.EnergyKwh > 0.0);
         double avgKwh = activeDays > 0 ? totalKwh / activeDays : 0.0;
         int totalAvr = window.Sum(d => d.AvrEventCount);
         int totalOutages = window.Sum(d => d.OutageCount);
 
         float colW = (innerRight - innerLeft) / 4f;
-        DrawKpi(canvas, innerLeft, bounds.Top, LocalizationConstants.TotalKwhKpiLabel, FormattableString.Invariant($"{totalKwh:F1} kWh"), ResolveKwhColor(avgKwh, palette), microFont, valueFont, mutedPaint);
-        DrawKpi(canvas, innerLeft + colW, bounds.Top, LocalizationConstants.AvgPerDayKpiLabel, FormattableString.Invariant($"{avgKwh:F1} kWh"), ResolveKwhColor(avgKwh, palette), microFont, valueFont, mutedPaint);
+        DrawKpi(canvas, innerLeft, bounds.Top, LocalizationConstants.TotalKwhKpiLabel, PopoverViewModel.FormatEnergyText(totalKwh), ResolveKwhColor(avgKwh, palette), microFont, valueFont, mutedPaint);
+        DrawKpi(canvas, innerLeft + colW, bounds.Top, LocalizationConstants.AvgPerDayKpiLabel, PopoverViewModel.FormatEnergyText(avgKwh), ResolveKwhColor(avgKwh, palette), microFont, valueFont, mutedPaint);
         DrawKpi(canvas, innerLeft + (colW * 2f), bounds.Top, LocalizationConstants.AvrFixesKpiLabel, totalAvr.ToString(CultureInfo.InvariantCulture), totalAvr > 0 ? SKColor.Parse(palette.Warning) : SKColor.Parse(palette.Ok), microFont, valueFont, mutedPaint);
         DrawKpi(canvas, innerLeft + (colW * 3f), bounds.Top, LocalizationConstants.OutagesKpiLabel, totalOutages.ToString(CultureInfo.InvariantCulture), totalOutages >= 3 ? SKColor.Parse(palette.Danger) : (totalOutages > 0 ? SKColor.Parse(palette.Warning) : SKColor.Parse(palette.Ok)), microFont, valueFont, mutedPaint);
     }

@@ -11,8 +11,7 @@ internal sealed class Win32FullscreenStateProvider : IFullscreenStateProvider
         {
             if (PInvoke.SHQueryUserNotificationState(out QUERY_USER_NOTIFICATION_STATE state).Succeeded)
             {
-                return state == QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY ||
-                       state == QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN ||
+                return state == QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN ||
                        state == QUERY_USER_NOTIFICATION_STATE.QUNS_PRESENTATION_MODE;
             }
         }
