@@ -36,6 +36,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
 
     private HWND _hwnd;
     private HWND _tooltipHwnd;
+    private uint _toolInfoSize;
     private UpsTelemetry? _lastTelemetry;
     private string? _lastTooltipText;
     private bool _isParentedToShellTray;
@@ -52,6 +53,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
     public int CurrentDpi { get; private set; } = LayoutTokens.DefaultDpi;
     public ViewRect CurrentBounds { get; private set; }
     public int TaskbarRecoveryCount { get; private set; }
+    internal bool IsTooltipRegistered { get; private set; }
 
     public TaskbarPillWindow(
         ITaskbarPillPlacementCalculator? placementCalculator = null,
@@ -477,7 +479,8 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             return;
         }
 
-        PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmSetMaxTipWidth, default, new LPARAM(320));
+        PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmSetMaxTipWidth, default, new LPARAM(Win32UiConstants.TooltipMaxWidthPx));
+        PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmSetDelayTime, new WPARAM(Win32UiConstants.TtdtInitial), new LPARAM(Win32UiConstants.TooltipInitialDelayMs));
 
         fixed (char* initialTextPtr = string.Empty)
         {
@@ -490,7 +493,19 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
                 lpszText = new PWSTR(initialTextPtr)
             };
 
-            PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmAddToolW, default, new LPARAM((nint)(&toolInfo)));
+            LRESULT added = PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmAddToolW, default, new LPARAM((nint)(&toolInfo)));
+            if (added.Value == 0)
+            {
+                toolInfo.cbSize = (uint)(sizeof(TTTOOLINFOW) - sizeof(nint));
+                added = PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmAddToolW, default, new LPARAM((nint)(&toolInfo)));
+            }
+
+            _toolInfoSize = toolInfo.cbSize;
+            IsTooltipRegistered = added.Value != 0;
+            if (IsTooltipRegistered)
+            {
+                PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmActivate, new WPARAM(1), default);
+            }
         }
     }
 
@@ -506,7 +521,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
         {
             var toolInfo = new TTTOOLINFOW
             {
-                cbSize = (uint)sizeof(TTTOOLINFOW),
+                cbSize = _toolInfoSize != 0 ? _toolInfoSize : (uint)sizeof(TTTOOLINFOW),
                 uFlags = (TOOLTIP_FLAGS)Win32UiConstants.TtfIdIsHwnd,
                 hwnd = _hwnd,
                 uId = (nuint)_hwnd.Value,

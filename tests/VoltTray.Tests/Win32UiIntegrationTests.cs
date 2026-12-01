@@ -47,6 +47,7 @@ public partial class Win32UiIntegrationTests
 
         // Allow asynchronous DWM/Shell surface initialization to settle before steady-state measurement.
         Thread.Sleep(200);
+        Assert.True(pill.IsTooltipRegistered, "Win32 tooltip tool registration (TTM_ADDTOOLW) failed.");
 
         uint gdiBeforePolling = GetGuiResources(processHandle, 0);
         for (int i = 0; i < 20; i++)
