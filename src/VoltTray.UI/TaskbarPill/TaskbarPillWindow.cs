@@ -690,9 +690,10 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             if (!_isWindowShown)
             {
                 PInvoke.ShowWindow(_hwnd, SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE);
+                HWND insertAfter = _isParentedToShellTray ? default : new HWND((void*)-1);
                 PInvoke.SetWindowPos(
                     _hwnd,
-                    default,
+                    insertAfter,
                     0,
                     0,
                     0,

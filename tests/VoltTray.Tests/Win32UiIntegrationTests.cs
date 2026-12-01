@@ -45,6 +45,9 @@ public partial class Win32UiIntegrationTests
             pill.HandleWindowMessage(0x02E0, (IntPtr)144, IntPtr.Zero);
         }
 
+        // Allow asynchronous DWM/Shell surface initialization to settle before steady-state measurement.
+        Thread.Sleep(200);
+
         uint gdiBeforePolling = GetGuiResources(processHandle, 0);
         for (int i = 0; i < 20; i++)
         {
