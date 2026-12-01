@@ -40,7 +40,7 @@ public class UiRenderersTests
     }
 
     [Fact]
-    public void PopoverPainter_Placement_EnforcesExact372PxAndClampsToWorkArea()
+    public void PopoverPainter_Placement_EnforcesExact400PxAndClampsToWorkArea()
     {
         var iconRect = new ViewRect(1800, 1040, 1824, 1064);
         var workArea = new ViewRect(0, 0, 1920, 1040);
@@ -48,7 +48,7 @@ public class UiRenderersTests
         var bounds = PopoverPainter.CalculatePlacement(iconRect, TaskbarEdge.Bottom, workArea, cardHeight: 320);
 
         Assert.Equal(DesignTokens.Sizes.PopoverWidth, bounds.Width);
-        Assert.Equal(372, bounds.Width);
+        Assert.Equal(400, bounds.Width);
         Assert.Equal(320, bounds.Height);
         Assert.True(bounds.Right <= workArea.Right);
         Assert.True(bounds.Top < iconRect.Top);

@@ -176,16 +176,17 @@ internal sealed class SkiaPopoverSurfaceRenderer : IPopoverSurfaceRenderer
 
     private static void DrawCardFrame(SKCanvas canvas, int width, int height, ThemePalette palette, bool isLight)
     {
+        float frameRadius = LayoutTokens.CardRadius + 4f;
         using var borderPaint = new SKPaint
         {
-            Color = ParseColor(palette.Border),
+            Color = isLight ? ParseColor(palette.Border) : SKColors.White.WithAlpha(26),
             Style = SKPaintStyle.Stroke,
             StrokeWidth = PopoverLayoutConstants.StrokeThin,
             IsAntialias = true
         };
 
         var rect = new SKRect(0.5f, 0.5f, width - 0.5f, height - 0.5f);
-        canvas.DrawRoundRect(rect, LayoutTokens.CardRadius, LayoutTokens.CardRadius, borderPaint);
+        canvas.DrawRoundRect(rect, frameRadius, frameRadius, borderPaint);
 
         using var highlightPaint = new SKPaint
         {
@@ -194,7 +195,7 @@ internal sealed class SkiaPopoverSurfaceRenderer : IPopoverSurfaceRenderer
             StrokeWidth = PopoverLayoutConstants.StrokeThin,
             IsAntialias = true
         };
-        canvas.DrawLine(LayoutTokens.CardRadius, 1.5f, width - LayoutTokens.CardRadius, 1.5f, highlightPaint);
+        canvas.DrawLine(frameRadius, 1.5f, width - frameRadius, 1.5f, highlightPaint);
     }
 
     private void DrawHeader(SKCanvas canvas, int width, PopoverViewModel vm, ThemePalette palette, bool isLight)
@@ -536,19 +537,25 @@ internal sealed class SkiaPopoverSurfaceRenderer : IPopoverSurfaceRenderer
     {
         var skRect = new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom);
 
+        bool isPrimaryAction = string.Equals(iconName, SvgIconConstants.MenuBatteryTest, StringComparison.Ordinal);
+        SKColor accentColor = ParseColor(palette.Accent);
         SKColor fillColor = isPressed
             ? ParseColor(palette.Border)
             : isHovered
                 ? ParseColor(palette.Hover)
                 : ParseColor(palette.ButtonSecondary);
         SKColor borderColor = isFocused
-            ? ParseColor(palette.Accent)
-            : isHovered
-                ? ParseColor(palette.BorderStrong)
-                : ParseColor(palette.Border);
+            ? accentColor
+            : isPrimaryAction && !isDisabled
+                ? accentColor.WithAlpha(165)
+                : isHovered
+                    ? ParseColor(palette.BorderStrong)
+                    : ParseColor(palette.Border);
         SKColor contentColor = isDisabled
             ? ParseColor(palette.TextMuted)
-            : ParseColor(palette.Text);
+            : isPrimaryAction
+                ? accentColor
+                : ParseColor(palette.Text);
         SKColor resolvedIconColor = isDisabled ? ParseColor(palette.TextMuted) : iconColor;
 
         using var fillPaint = new SKPaint { Color = fillColor, IsAntialias = true };
@@ -593,17 +600,14 @@ internal sealed class SkiaPopoverSurfaceRenderer : IPopoverSurfaceRenderer
         bool useAcrylicBackdrop,
         bool isLight)
     {
-        SKColor insetColor = ParseColor(palette.SurfaceInset);
-        if (useAcrylicBackdrop)
-        {
-            insetColor = insetColor.WithAlpha(
-                isLight ? PopoverLayoutConstants.AcrylicLightInsetAlpha : PopoverLayoutConstants.AcrylicDarkInsetAlpha);
-        }
+        SKColor insetColor = useAcrylicBackdrop
+            ? (isLight ? SKColors.White.WithAlpha(188) : SKColors.White.WithAlpha(11))
+            : ParseColor(palette.SurfaceInset);
 
         using var fillPaint = new SKPaint { Color = insetColor, IsAntialias = true };
         using var borderPaint = new SKPaint
         {
-            Color = ParseColor(palette.Border),
+            Color = isLight ? ParseColor(palette.Border) : SKColors.White.WithAlpha(26),
             Style = SKPaintStyle.Stroke,
             StrokeWidth = PopoverLayoutConstants.StrokeThin,
             IsAntialias = true

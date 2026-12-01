@@ -507,6 +507,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             var toolInfo = new TTTOOLINFOW
             {
                 cbSize = (uint)sizeof(TTTOOLINFOW),
+                uFlags = (TOOLTIP_FLAGS)Win32UiConstants.TtfIdIsHwnd,
                 hwnd = _hwnd,
                 uId = (nuint)_hwnd.Value,
                 lpszText = new PWSTR(textPtr)
@@ -699,6 +700,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
                     0,
                     0,
                     SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
+                EnsureTooltipTopmost();
                 _isWindowShown = true;
             }
             else if (!_isParentedToShellTray && IsBuriedBehindShellTray())
@@ -711,6 +713,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
                     0,
                     0,
                     SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
+                EnsureTooltipTopmost();
             }
         }
         finally
@@ -758,5 +761,22 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
         }
 
         return false;
+    }
+
+    private unsafe void EnsureTooltipTopmost()
+    {
+        if (_tooltipHwnd.IsNull)
+        {
+            return;
+        }
+
+        PInvoke.SetWindowPos(
+            _tooltipHwnd,
+            new HWND((void*)-1),
+            0,
+            0,
+            0,
+            0,
+            SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
     }
 }

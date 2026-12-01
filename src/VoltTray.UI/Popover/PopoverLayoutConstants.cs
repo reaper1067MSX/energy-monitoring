@@ -36,7 +36,13 @@ internal static class PopoverLayoutConstants
     public const double HistoryOutageLowVoltageThreshold = 24.0;
     public const double HistoryBarMinMaxKwh = 0.5;
     public const double HistoryBarAxisTopHeadroom = 1.18;
-    public const double HistoryBarWidthRatio = 0.62;
+    public const double HistoryBarWidthRatio = 0.78;
+    public const double HistoryKwhWarningThreshold = 3.0;
+    public const double HistoryKwhDangerThreshold = 5.0;
+    public const float HistoryBarCornerRadius = 5f;
+    public const float HistoryBarWidthScreenRatio = 0.78f;
+    public const float HistoryPcOffPillHeight = 6f;
+    public const float HistoryPcOffPillRadius = 3f;
     public const int BarHeight = 8;
     public const int IconSizeSm = 14;
     public const int IconSizeMd = 15;

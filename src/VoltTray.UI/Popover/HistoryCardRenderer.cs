@@ -45,6 +45,18 @@ internal static class HistoryCardRenderer
             sectionFont,
             textPaint);
 
+        var tabContainer = new SKRect(
+            layout.HistoryTab5Days.Left - 3f,
+            layout.HistoryTab5Days.Top - 2f,
+            layout.HistoryTabOutages.Right + 3f,
+            layout.HistoryTabOutages.Bottom + 2f);
+        using var containerPaint = new SKPaint
+        {
+            Color = SKColor.Parse(palette.Border).WithAlpha(55),
+            IsAntialias = true
+        };
+        canvas.DrawRoundRect(tabContainer, 7f, 7f, containerPaint);
+
         DrawTabPill(canvas, layout.HistoryTab5Days, LocalizationConstants.HistoryTab5DaysLabel, activeTab == HistoryViewTab.FiveDays, palette, microFont);
         DrawTabPill(canvas, layout.HistoryTabMonth, LocalizationConstants.HistoryTabMonthLabel, activeTab == HistoryViewTab.Month, palette, microFont);
         DrawTabPill(canvas, layout.HistoryTabOutages, LocalizationConstants.HistoryTabOutagesLabel, activeTab == HistoryViewTab.OutageDays, palette, microFont);
@@ -77,26 +89,17 @@ internal static class HistoryCardRenderer
         SKFont font)
     {
         var skRect = new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom);
-        SKColor fillColor = isActive
-            ? SKColor.Parse(palette.Accent).WithAlpha(42)
-            : SKColor.Parse(palette.Border).WithAlpha(55);
-        SKColor textColor = isActive ? SKColor.Parse(palette.Accent) : SKColor.Parse(palette.TextMuted);
-
-        using var fillPaint = new SKPaint { Color = fillColor, IsAntialias = true };
-        canvas.DrawRoundRect(skRect, 5f, 5f, fillPaint);
-
         if (isActive)
         {
-            using var borderPaint = new SKPaint
+            using var fillPaint = new SKPaint
             {
-                Color = SKColor.Parse(palette.Accent).WithAlpha(140),
-                Style = SKPaintStyle.Stroke,
-                StrokeWidth = 1f,
+                Color = SKColor.Parse(palette.Text).WithAlpha(36),
                 IsAntialias = true
             };
-            canvas.DrawRoundRect(skRect, 5f, 5f, borderPaint);
+            canvas.DrawRoundRect(skRect, 5f, 5f, fillPaint);
         }
 
+        SKColor textColor = isActive ? SKColor.Parse(palette.Text) : SKColor.Parse(palette.TextMuted);
         SKFontMetrics metrics = font.Metrics;
         float baseline = skRect.MidY - ((metrics.Ascent + metrics.Descent) / 2f);
         using var textPaint = new SKPaint { Color = textColor, IsAntialias = true };
@@ -383,8 +386,8 @@ internal static class HistoryCardRenderer
 
     internal static SKColor ResolveKwhColor(double kwh, ThemePalette palette) => kwh switch
     {
-        >= 4.5 => SKColor.Parse(palette.Danger),
-        >= 2.8 => SKColor.Parse(palette.Warning),
+        _ when kwh >= PopoverLayoutConstants.HistoryKwhDangerThreshold => SKColor.Parse(palette.Danger),
+        _ when kwh >= PopoverLayoutConstants.HistoryKwhWarningThreshold => SKColor.Parse(palette.Warning),
         _ => SKColor.Parse(palette.Ok)
     };
 }
