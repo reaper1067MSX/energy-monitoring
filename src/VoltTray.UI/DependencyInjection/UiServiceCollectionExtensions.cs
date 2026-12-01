@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using VoltTray.Core.Telemetry;
 using VoltTray.UI.Atoms;
 using VoltTray.UI.Dialogs;
 using VoltTray.UI.Popover;
@@ -41,6 +42,7 @@ public static class UiServiceCollectionExtensions
                 sp.GetRequiredService<ISvgIconLibrary>()));
             services.AddSingleton<IFullscreenStateProvider, Win32FullscreenStateProvider>();
             services.AddSingleton<ITaskbarTooltipProvider, Win32TrackingTooltipProvider>();
+            services.AddSingleton<ITooltipContentSink>(sp => sp.GetRequiredService<ITaskbarTooltipProvider>());
             services.AddSingleton<ITaskbarPillView>(sp => new TooltipTaskbarPillDecorator(
                 new TaskbarPillWindow(
                     sp.GetRequiredService<ITaskbarPillPlacementCalculator>(),

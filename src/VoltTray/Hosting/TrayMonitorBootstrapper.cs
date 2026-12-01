@@ -69,6 +69,10 @@ public sealed class TrayMonitorBootstrapper : IDisposable
             sp.GetRequiredService<ITaskbarPillView>(),
             sp.GetRequiredService<IHostLifecycle>(),
             () => _iconMode == TrayIconMode.Large));
+        services.AddSingleton(sp => new TooltipSubscriber(
+            sp.GetRequiredService<IHostLifecycle>().EventBus,
+            sp.GetRequiredService<ITooltipContentSink>(),
+            sp.GetRequiredService<IHostLifecycle>()));
 
         _serviceProvider = services.BuildServiceProvider();
         _settingsStore = _serviceProvider.GetRequiredService<IUserSettingsStore>();
@@ -76,6 +80,7 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         _trayIconView = _serviceProvider.GetRequiredService<ITrayIconView>();
         _taskbarPillView = _serviceProvider.GetRequiredService<ITaskbarPillView>();
         _ = _serviceProvider.GetRequiredService<TaskbarPillSubscriber>();
+        _ = _serviceProvider.GetRequiredService<TooltipSubscriber>();
         _trayIconView.OnTaskbarCreated += HandleTaskbarCreated;
 
         if (options.IsDryRun)

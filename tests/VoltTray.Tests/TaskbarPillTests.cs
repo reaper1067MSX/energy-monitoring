@@ -211,16 +211,55 @@ public class TaskbarPillTests
         Assert.Equal(2, fakeProvider.HideCount);
     }
 
+    [Fact]
+    public void TooltipSubscriber_PubSub_PushesFormattedTooltipMessageToContentSink()
+    {
+        var eventBus = new VoltTray.Core.Events.InProcessEventBus(new NoOpExecutionBoundary());
+        var sink = new FakeTooltipProvider();
+        var lifecycle = new StubLifecycle();
+        using var subscriber = new VoltTray.Subscribers.TooltipSubscriber(eventBus, sink, lifecycle);
+
+        UpsTelemetry telemetry = UpsTelemetry.CreateDefault() with
+        {
+            InputVoltageAc = 121.0,
+            OutputVoltageAc = 121.0,
+            BatteryPercentage = 95
+        };
+
+        eventBus.Publish(new VoltTray.Core.Events.TelemetryReceived(telemetry, DateTimeOffset.UtcNow));
+
+        Assert.NotNull(sink.CurrentMessage);
+        Assert.Contains("In 121.0V · Out 121.0V · Bat 95%", sink.CurrentMessage.Value.Format(), StringComparison.Ordinal);
+    }
+
+    private sealed class NoOpExecutionBoundary : VoltTray.Core.Diagnostics.IExecutionBoundary
+    {
+        public VoltTray.Shared.Result Execute(Action action, string operationName)
+        {
+            action();
+            return VoltTray.Shared.Result.Success();
+        }
+
+        public async Task<VoltTray.Shared.Result<T>> ExecuteAsync<T>(
+            Func<CancellationToken, Task<T>> operation,
+            string operationName,
+            CancellationToken cancellationToken = default)
+        {
+            return VoltTray.Shared.Result<T>.Success(await operation(cancellationToken));
+        }
+    }
+
     private sealed class FakeTooltipProvider : ITaskbarTooltipProvider
     {
+        public TooltipMessage? CurrentMessage { get; private set; }
         public bool IsRegistered => true;
         public bool IsVisible => ShowCount > HideCount;
-        public TooltipMessage? LastMessage { get; private set; }
+        public TooltipMessage? LastMessage => CurrentMessage;
         public int ShowCount { get; private set; }
         public int HideCount { get; private set; }
 
         public void Attach(nint ownerWindowHandle) { }
-        public void Update(TooltipMessage message) => LastMessage = message;
+        public void Update(TooltipMessage message) => CurrentMessage = message;
         public void ShowAt(ViewRect anchorBounds) => ShowCount++;
         public void Hide() => HideCount++;
         public void EnsureTopmost() { }

@@ -559,4 +559,75 @@ public class UiRenderersTests
         Assert.True(hasAmber, "Expected Medium amber tiles in Month calendar.");
         Assert.True(hasRed, "Expected Critical/Outage red tiles/dots in Month calendar.");
     }
+
+    [Fact]
+    public void PopoverTooltipLayout_ResolvesKpiBarAndCalendarDayTooltips_AndRendersOverlay()
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+        var history = new TelemetryHistorySnapshot(
+            TodayEnergyKwh: 1.8,
+            SessionPeakWatts: 412,
+            TodayMinInputAc: 115.0,
+            TodayMaxInputAc: 121.0,
+            TodayAvrCount: 2,
+            TodayOutageCount: 1,
+            RecentDays:
+            [
+                new DailyTelemetrySummary(today.AddDays(-1), 2.4, 380, 116.0, 120.0, 1, 0, 0),
+                new DailyTelemetrySummary(today, 1.8, 412, 115.0, 121.0, 2, 1, 180)
+            ],
+            RecentOutages: []);
+
+        IReadOnlyList<PopoverTooltipHitZone> fiveDayZones = PopoverTooltipLayout.BuildZones(
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            HistoryViewTab.FiveDays,
+            history,
+            today);
+
+        PopoverTooltipHitZone? acRangeZone = PopoverTooltipLayout.FindTooltip(fiveDayZones, 40, 222);
+        Assert.NotNull(acRangeZone);
+        Assert.Equal(LocalizationConstants.TipAcRange, acRangeZone.Value.Text);
+
+        PopoverTooltipHitZone? freeZone = PopoverTooltipLayout.FindTooltip(fiveDayZones, 45, 340);
+        Assert.NotNull(freeZone);
+        Assert.Equal(LocalizationConstants.TipFree, freeZone.Value.Text);
+
+        PopoverTooltipHitZone todayBarZone = fiveDayZones.LastOrDefault(z => z.Text.StartsWith("Today:", StringComparison.Ordinal));
+        Assert.False(string.IsNullOrEmpty(todayBarZone.Text));
+        Assert.Contains("1.8 kWh", todayBarZone.Text, StringComparison.Ordinal);
+        Assert.Contains("Peak 412 W", todayBarZone.Text, StringComparison.Ordinal);
+
+        IReadOnlyList<PopoverTooltipHitZone> monthZones = PopoverTooltipLayout.BuildZones(
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            HistoryViewTab.Month,
+            history,
+            today);
+        PopoverTooltipHitZone todayCellZone = monthZones.FirstOrDefault(z => z.Text.StartsWith($"Day {today.Day}:", StringComparison.Ordinal));
+        Assert.False(string.IsNullOrEmpty(todayCellZone.Text));
+        Assert.Contains("1 outage(s)", todayCellZone.Text, StringComparison.Ordinal);
+
+        using var svgLib = new SkiaSvgIconLibrary();
+        using var renderer = new SkiaPopoverSurfaceRenderer(svgLib);
+        PopoverViewModel vm = PopoverViewModel.FromTelemetry(UpsTelemetry.CreateDefault(), CultureInfo.InvariantCulture, history);
+        byte[] withTip = renderer.RenderBgra32(new PopoverRenderState(
+            vm,
+            UITheme.Dark,
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            UseAcrylicBackdrop: true,
+            ActiveHistoryTab: HistoryViewTab.FiveDays,
+            ActiveTooltip: todayBarZone));
+        byte[] withoutTip = renderer.RenderBgra32(new PopoverRenderState(
+            vm,
+            UITheme.Dark,
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            UseAcrylicBackdrop: true,
+            ActiveHistoryTab: HistoryViewTab.FiveDays,
+            ActiveTooltip: null));
+
+        Assert.NotEqual(withoutTip, withTip);
+    }
 }

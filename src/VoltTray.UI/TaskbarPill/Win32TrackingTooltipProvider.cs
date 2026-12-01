@@ -2,6 +2,7 @@ using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Controls;
 using Windows.Win32.UI.WindowsAndMessaging;
+using VoltTray.Core.Telemetry;
 using VoltTray.UI.Interop;
 using VoltTray.UI.Models;
 
@@ -19,6 +20,7 @@ internal sealed class Win32TrackingTooltipProvider : ITaskbarTooltipProvider
     private string? _lastFormattedText;
     private bool _isDisposed;
 
+    public TooltipMessage? CurrentMessage { get; private set; }
     public bool IsRegistered { get; private set; }
     public bool IsVisible => !_tooltipHwnd.IsNull && PInvoke.IsWindowVisible(_tooltipHwnd);
 
@@ -134,6 +136,7 @@ internal sealed class Win32TrackingTooltipProvider : ITaskbarTooltipProvider
                 return;
             }
 
+            CurrentMessage = message;
             _lastFormattedText = formatted;
             tooltip = _tooltipHwnd;
             owner = _ownerHwnd;

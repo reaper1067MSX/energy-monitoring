@@ -133,4 +133,19 @@ public static class LocalizationConstants
     public const string NoOutagesSubtitleLabel = "Grid stability 100% — events appear here automatically";
     public const string OutageGridRestoredLabel = "Grid restored";
     public const string OutageAutoShutdownRiskLabel = "Auto-shutdown avoided";
+
+    public const string TipAcRange = "Lowest and highest AC wall voltage recorded today.";
+    public const string TipEvents = "AVR = Automatic Voltage Regulation fixes (grid sag/surge corrected without battery). Outages = real power cuts.";
+    public const string TipPeukertRuntime = "Estimated runtime at current load using Peukert's non-linear lead-acid discharge curve.";
+    public const string TipStage = "Float = 100% charged (gentle ~13.8V maintenance). Charging = recharging after outage. Discharging = running on battery.";
+    public const string TipHealthRint = "Battery health & internal resistance (Rint) measured from voltage sag during self-test or outage.";
+    public const string TipFree = "Remaining UPS capacity before reaching the 1200 W hardware ceiling.";
+    public const string TipSessionMax = "Highest PC power draw recorded in this active session.";
+    public const string TipToday = "Total energy consumed today so far (Watts integrated over time).";
+    public const string TipDailyEnergy = "Each bar shows total electricity (kWh) consumed by your setup on that day. Dashed slot means PC was off.";
+    public const string TipMonthlyCalendar = "30-day activity calendar. Blank dashed days mean the PC was off; dots mark power outages.";
+    public const string TipTotalKwh = "Total energy consumed across the selected period (excluding off days).";
+    public const string TipAvgPerDay = "Average daily kWh across days the PC was actually used.";
+    public const string TipAvrFixes = "Automatic Voltage Regulation events (grid sag/surge fixed without battery).";
+    public const string TipOutages = "Total power cuts where the UPS switched to battery.";
 }

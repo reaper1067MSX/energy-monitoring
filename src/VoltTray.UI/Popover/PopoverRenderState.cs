@@ -11,4 +11,5 @@ public sealed record PopoverRenderState(
     PopoverActionId PressedAction = PopoverActionId.None,
     int FocusedActionIndex = 0,
     bool UseAcrylicBackdrop = false,
-    HistoryViewTab ActiveHistoryTab = HistoryViewTab.FiveDays);
+    HistoryViewTab ActiveHistoryTab = HistoryViewTab.FiveDays,
+    PopoverTooltipHitZone? ActiveTooltip = null);

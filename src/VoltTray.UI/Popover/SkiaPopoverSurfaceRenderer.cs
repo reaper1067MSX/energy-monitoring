@@ -171,6 +171,11 @@ internal sealed class SkiaPopoverSurfaceRenderer : IPopoverSurfaceRenderer
             state.FocusedActionIndex == 1,
             isDisabled: false);
 
+        if (state.ActiveTooltip is PopoverTooltipHitZone activeTooltip)
+        {
+            PopoverTooltipOverlayRenderer.Draw(canvas, activeTooltip, width, height, _regularTypeface);
+        }
+
         return surface;
     }
 

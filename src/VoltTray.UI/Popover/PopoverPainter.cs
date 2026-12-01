@@ -36,6 +36,7 @@ public sealed class PopoverPainter : IPopoverView
     private readonly bool _ownsSurfaceRenderer;
     private DateTimeOffset? _lastHiddenAt;
     private long _lastShownTickMs;
+    private TelemetryHistorySnapshot? _lastHistory;
     private HWND _hwnd;
     private HCURSOR _handCursor;
     private HCURSOR _arrowCursor;
@@ -50,6 +51,7 @@ public sealed class PopoverPainter : IPopoverView
     public PopoverActionId HoveredAction { get; private set; }
     public PopoverActionId PressedAction { get; private set; }
     public HistoryViewTab ActiveHistoryTab { get; private set; } = HistoryViewTab.FiveDays;
+    public PopoverTooltipHitZone? ActiveTooltip { get; private set; }
 
     public event Action? OnSelfTestRequested;
     public event Action? OnToggleBeeperRequested;
@@ -106,6 +108,7 @@ public sealed class PopoverPainter : IPopoverView
         CurrentTelemetry = telemetry;
         CurrentTheme = theme;
         CurrentIconRect = iconRect;
+        _lastHistory = history;
         CurrentViewModel = PopoverViewModel.FromTelemetry(telemetry, history: history);
         CurrentBounds = CalculatePlacement(iconRect, edge, workArea, DesignTokens.Sizes.PopoverCardHeight);
         IsVisible = true;
@@ -131,6 +134,7 @@ public sealed class PopoverPainter : IPopoverView
         IsVisible = false;
         HoveredAction = PopoverActionId.None;
         PressedAction = PopoverActionId.None;
+        ActiveTooltip = null;
 
         if (!_hwnd.IsNull)
         {
@@ -146,12 +150,21 @@ public sealed class PopoverPainter : IPopoverView
         }
 
         PopoverActionId nextHovered = CreateHitTestLayout().HitTest(x, y);
-        if (nextHovered == HoveredAction)
+        IReadOnlyList<PopoverTooltipHitZone> zones = PopoverTooltipLayout.BuildZones(
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            ActiveHistoryTab,
+            _lastHistory,
+            DateOnly.FromDateTime(_clock().LocalDateTime));
+        PopoverTooltipHitZone? nextTooltip = PopoverTooltipLayout.FindTooltip(zones, x, y);
+
+        if (nextHovered == HoveredAction && nextTooltip == ActiveTooltip)
         {
             return false;
         }
 
         HoveredAction = nextHovered;
+        ActiveTooltip = nextTooltip;
         InvalidateNativeWindow();
         return true;
     }
@@ -217,6 +230,7 @@ public sealed class PopoverPainter : IPopoverView
                 PopoverActionId.HistoryTabOutages => HistoryViewTab.OutageDays,
                 _ => HistoryViewTab.FiveDays
             };
+            ActiveTooltip = null;
             InvalidateNativeWindow();
             return true;
         }
@@ -516,7 +530,8 @@ public sealed class PopoverPainter : IPopoverView
                 PressedAction,
                 FocusedActionIndex,
                 UseAcrylicBackdrop: Environment.OSVersion.Version.Build >= PopoverLayoutConstants.Win11AcrylicBuild,
-                ActiveHistoryTab: ActiveHistoryTab);
+                ActiveHistoryTab: ActiveHistoryTab,
+                ActiveTooltip: ActiveTooltip);
 
             byte[] pixels = _surfaceRenderer.RenderBgra32(renderState);
             BlitBgra32(hdc, width, height, pixels);

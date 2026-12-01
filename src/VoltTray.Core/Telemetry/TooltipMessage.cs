@@ -1,10 +1,9 @@
 using System.Globalization;
-using VoltTray.Core.Telemetry;
 
-namespace VoltTray.UI.TaskbarPill;
+namespace VoltTray.Core.Telemetry;
 
 /// <summary>
-/// Immutable value object representing the structured telemetry payload displayed in a taskbar pill tooltip.
+/// UI-agnostic value object representing the structured telemetry payload displayed in a tooltip.
 /// </summary>
 public readonly record struct TooltipMessage(
     string? DeviceLabel,
