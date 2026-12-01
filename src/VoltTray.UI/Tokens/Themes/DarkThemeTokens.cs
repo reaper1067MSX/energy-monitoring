@@ -7,25 +7,25 @@ public static class DarkThemeTokens
     public const string DefaultTrayColor = "#9AA0A6";
 
     public static readonly ThemePalette Palette = new(
-        Surface: "#2B2B2B",
-        SurfaceInset: "#202020",
-        Border: "#444444",
-        BorderStrong: "#555555",
-        Text: "#FFFFFF",
-        TextMuted: "#C4C4C4",
-        Accent: "#60CDFF",
-        OnAccent: "#0A1A22",
-        ButtonSecondary: "#363636",
-        Hover: "#404040",
-        Danger: "#FF9A93",
-        Warning: "#FFB84D",
+        Surface: "#1B1D24",
+        SurfaceInset: "#262933",
+        Border: "#323644",
+        BorderStrong: "#434859",
+        Text: "#F4F4F5",
+        TextMuted: "#A1A1AA",
+        Accent: "#38BDF8",
+        OnAccent: "#082F49",
+        ButtonSecondary: "#252832",
+        Hover: "#303442",
+        Danger: "#FB7185",
+        Warning: "#FBBF24",
         OnWarning: "#1A1200",
-        Ok: "#6CCB5F",
-        OkChipBg: "#1D3A22",
-        OkChipText: "#7BE070",
+        Ok: "#34D399",
+        OkChipBg: "#123026",
+        OkChipText: "#34D399",
         ToggleKnobOn: "#141414",
         Taskbar: "#1C1C1C",
-        Icon: "#FFFFFF");
+        Icon: "#F4F4F5");
 
     public static readonly IReadOnlyDictionary<UpsOperationalState, string> TrayStateColors =
         new Dictionary<UpsOperationalState, string>

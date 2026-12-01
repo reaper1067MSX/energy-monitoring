@@ -1,11 +1,9 @@
 using System.Collections.Concurrent;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Gdi;
-using Windows.Win32.UI.Controls;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
 using Windows.Win32.UI.WindowsAndMessaging;
 using VoltTray.Core.Telemetry;
@@ -20,7 +18,7 @@ namespace VoltTray.UI.TaskbarPill;
 /// Layered Win32 taskbar pill widget anchored inside Shell_TrayWnd (with HWND_TOPMOST fallback),
 /// marshaling UI updates onto the owning HWND thread and handling DPI, fullscreen, and TaskbarCreated.
 /// </summary>
-internal sealed class TaskbarPillWindow : ITaskbarPillView
+internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEvents
 {
     private static readonly ConcurrentDictionary<nint, TaskbarPillWindow> Instances = new();
 
@@ -35,9 +33,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
     private readonly object _stateLock = new();
 
     private HWND _hwnd;
-    private HWND _tooltipHwnd;
     private UpsTelemetry? _lastTelemetry;
-    private string? _lastTooltipText;
     private bool _isParentedToShellTray;
     private System.Drawing.Point _parentOrigin;
     private bool _isWindowShown;
@@ -47,11 +43,16 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
 
     public event Action? OnPillLeftClicked;
     public event Action? OnPillRightClicked;
+    public event Action<nint>? OnNativeWindowRecreated;
+    public event Action<ViewRect>? OnHoverEntered;
+    public event Action? OnHoverExited;
+    public event Action? OnZOrderRestored;
 
     public bool IsVisible { get; private set; }
     public int CurrentDpi { get; private set; } = LayoutTokens.DefaultDpi;
     public ViewRect CurrentBounds { get; private set; }
     public int TaskbarRecoveryCount { get; private set; }
+    public unsafe nint WindowHandle => (nint)_hwnd.Value;
 
     public TaskbarPillWindow(
         ITaskbarPillPlacementCalculator? placementCalculator = null,
@@ -196,23 +197,12 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
         return false;
     }
 
-    public static string FormatTooltipText(UpsTelemetry telemetry)
-    {
-        ArgumentNullException.ThrowIfNull(telemetry);
-
-        string metrics = string.Create(
-            CultureInfo.InvariantCulture,
-            $"In {telemetry.InputVoltageAc:F1}V · Out {telemetry.OutputVoltageAc:F1}V · Bat {Math.Clamp(telemetry.BatteryPercentage, 0, 100)}%");
-
-        return string.IsNullOrWhiteSpace(telemetry.BankSpec.Label)
-            ? metrics
-            : $"{telemetry.BankSpec.Label.Trim()} · {metrics}";
-    }
+    public static string FormatTooltipText(UpsTelemetry telemetry) =>
+        TooltipMessage.FromTelemetry(telemetry).Format();
 
     public unsafe void Dispose()
     {
         HWND hwndToDestroy;
-        HWND tooltipToDestroy;
         lock (_stateLock)
         {
             if (_isDisposed)
@@ -224,14 +214,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             IsVisible = false;
             _isWindowShown = false;
             hwndToDestroy = _hwnd;
-            tooltipToDestroy = _tooltipHwnd;
             _hwnd = default;
-            _tooltipHwnd = default;
-        }
-
-        if (!tooltipToDestroy.IsNull)
-        {
-            PInvoke.DestroyWindow(tooltipToDestroy);
         }
 
         if (!hwndToDestroy.IsNull)
@@ -288,7 +271,6 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             _isHovered);
 
         PresentLayeredFrame(bounds, pixels);
-        UpdateTooltipText(FormatTooltipText(telemetry));
     }
 
     private void HideNativeWindowOnOwningThread()
@@ -299,6 +281,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             _isWindowShown = false;
         }
 
+        OnHoverExited?.Invoke();
         if (!_hwnd.IsNull)
         {
             PInvoke.ShowWindow(_hwnd, SHOW_WINDOW_CMD.SW_HIDE);
@@ -442,7 +425,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             if (!_hwnd.IsNull)
             {
                 Instances[(nint)_hwnd.Value] = this;
-                InitializeTooltipWindow(hInstance);
+                OnNativeWindowRecreated?.Invoke((nint)_hwnd.Value);
             }
 
             AnchorToShellTray();
@@ -450,69 +433,6 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or PlatformNotSupportedException)
         {
             // Headless / non-interactive environment fallback.
-        }
-    }
-
-    private unsafe void InitializeTooltipWindow(HMODULE hInstance)
-    {
-        fixed (char* tooltipClassPtr = Win32UiConstants.TooltipsClassName)
-        {
-            _tooltipHwnd = PInvoke.CreateWindowEx(
-                WINDOW_EX_STYLE.WS_EX_TOPMOST | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW,
-                new PCWSTR(tooltipClassPtr),
-                default,
-                WINDOW_STYLE.WS_POPUP | (WINDOW_STYLE)(Win32UiConstants.TtsAlwaysTip | Win32UiConstants.TtsNoPrefix),
-                0,
-                0,
-                0,
-                0,
-                _hwnd,
-                default,
-                hInstance,
-                null);
-        }
-
-        if (_tooltipHwnd.IsNull)
-        {
-            return;
-        }
-
-        PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmSetMaxTipWidth, default, new LPARAM(320));
-
-        fixed (char* initialTextPtr = string.Empty)
-        {
-            var toolInfo = new TTTOOLINFOW
-            {
-                cbSize = (uint)sizeof(TTTOOLINFOW),
-                uFlags = (TOOLTIP_FLAGS)(Win32UiConstants.TtfIdIsHwnd | Win32UiConstants.TtfSubclass),
-                hwnd = _hwnd,
-                uId = (nuint)_hwnd.Value,
-                lpszText = new PWSTR(initialTextPtr)
-            };
-
-            PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmAddToolW, default, new LPARAM((nint)(&toolInfo)));
-        }
-    }
-
-    private unsafe void UpdateTooltipText(string text)
-    {
-        if (_tooltipHwnd.IsNull || _hwnd.IsNull || string.Equals(_lastTooltipText, text, StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        _lastTooltipText = text;
-        fixed (char* textPtr = text)
-        {
-            var toolInfo = new TTTOOLINFOW
-            {
-                cbSize = (uint)sizeof(TTTOOLINFOW),
-                hwnd = _hwnd,
-                uId = (nuint)_hwnd.Value,
-                lpszText = new PWSTR(textPtr)
-            };
-
-            PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmUpdateTipTextW, default, new LPARAM((nint)(&toolInfo)));
         }
     }
 
@@ -545,6 +465,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
         if (needsRender)
         {
             ApplyTelemetryOnOwningThread();
+            OnHoverEntered?.Invoke(CurrentBounds);
         }
     }
 
@@ -561,6 +482,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             }
         }
 
+        OnHoverExited?.Invoke();
         if (needsRender)
         {
             ApplyTelemetryOnOwningThread();
@@ -690,7 +612,29 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             if (!_isWindowShown)
             {
                 PInvoke.ShowWindow(_hwnd, SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE);
+                HWND insertAfter = _isParentedToShellTray ? default : new HWND((void*)-1);
+                PInvoke.SetWindowPos(
+                    _hwnd,
+                    insertAfter,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
+                OnZOrderRestored?.Invoke();
                 _isWindowShown = true;
+            }
+            else if (!_isParentedToShellTray && IsBuriedBehindShellTray())
+            {
+                PInvoke.SetWindowPos(
+                    _hwnd,
+                    new HWND((void*)-1),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
+                OnZOrderRestored?.Invoke();
             }
         }
         finally
@@ -707,5 +651,36 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
 
             PInvoke.DeleteDC(memDc);
         }
+    }
+
+    private bool IsBuriedBehindShellTray()
+    {
+        if (_hwnd.IsNull)
+        {
+            return false;
+        }
+
+        HWND shellTray = FindTopLevelWindow(Win32UiConstants.ShellTrayWndClass);
+        if (shellTray.IsNull)
+        {
+            return false;
+        }
+
+        HWND cursor = _hwnd;
+        for (int i = 0; i < Win32UiConstants.ZOrderScanLimit; i++)
+        {
+            cursor = PInvoke.GetWindow(cursor, GET_WINDOW_CMD.GW_HWNDPREV);
+            if (cursor.IsNull)
+            {
+                return false;
+            }
+
+            if (cursor == shellTray)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -7,6 +7,7 @@ using Windows.Win32.Graphics.Dwm;
 using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.Controls;
 using Windows.Win32.UI.WindowsAndMessaging;
+using VoltTray.Core.History;
 using VoltTray.Core.Telemetry;
 using VoltTray.UI.Atoms;
 using VoltTray.UI.Interop;
@@ -35,9 +36,12 @@ public sealed class PopoverPainter : IPopoverView
     private readonly bool _ownsSurfaceRenderer;
     private DateTimeOffset? _lastHiddenAt;
     private long _lastShownTickMs;
+    private TelemetryHistorySnapshot? _lastHistory;
+    private IReadOnlyList<PopoverTooltipHitZone>? _cachedTooltipZones;
     private HWND _hwnd;
     private HCURSOR _handCursor;
     private HCURSOR _arrowCursor;
+    private HCURSOR _helpCursor;
 
     public bool IsVisible { get; private set; }
     public UpsTelemetry? CurrentTelemetry { get; private set; }
@@ -48,6 +52,8 @@ public sealed class PopoverPainter : IPopoverView
     public int FocusedActionIndex { get; private set; }
     public PopoverActionId HoveredAction { get; private set; }
     public PopoverActionId PressedAction { get; private set; }
+    public HistoryViewTab ActiveHistoryTab { get; private set; } = HistoryViewTab.FiveDays;
+    public PopoverTooltipHitZone? ActiveTooltip { get; private set; }
 
     public event Action? OnSelfTestRequested;
     public event Action? OnToggleBeeperRequested;
@@ -85,6 +91,15 @@ public sealed class PopoverPainter : IPopoverView
     }
 
     public void Show(UpsTelemetry telemetry, UITheme theme, ViewRect iconRect, TaskbarEdge edge, ViewRect workArea)
+        => Show(telemetry, theme, iconRect, edge, workArea, history: null);
+
+    public void Show(
+        UpsTelemetry telemetry,
+        UITheme theme,
+        ViewRect iconRect,
+        TaskbarEdge edge,
+        ViewRect workArea,
+        TelemetryHistorySnapshot? history)
     {
         if (IsToggleDebounced())
         {
@@ -95,7 +110,9 @@ public sealed class PopoverPainter : IPopoverView
         CurrentTelemetry = telemetry;
         CurrentTheme = theme;
         CurrentIconRect = iconRect;
-        CurrentViewModel = PopoverViewModel.FromTelemetry(telemetry);
+        _lastHistory = history;
+        _cachedTooltipZones = null;
+        CurrentViewModel = PopoverViewModel.FromTelemetry(telemetry, history: history);
         CurrentBounds = CalculatePlacement(iconRect, edge, workArea, DesignTokens.Sizes.PopoverCardHeight);
         IsVisible = true;
 
@@ -120,6 +137,7 @@ public sealed class PopoverPainter : IPopoverView
         IsVisible = false;
         HoveredAction = PopoverActionId.None;
         PressedAction = PopoverActionId.None;
+        ActiveTooltip = null;
 
         if (!_hwnd.IsNull)
         {
@@ -135,12 +153,21 @@ public sealed class PopoverPainter : IPopoverView
         }
 
         PopoverActionId nextHovered = CreateHitTestLayout().HitTest(x, y);
-        if (nextHovered == HoveredAction)
+        IReadOnlyList<PopoverTooltipHitZone> zones = _cachedTooltipZones ??= PopoverTooltipLayout.BuildZones(
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            ActiveHistoryTab,
+            _lastHistory,
+            DateOnly.FromDateTime(_clock().LocalDateTime));
+        PopoverTooltipHitZone? nextTooltip = PopoverTooltipLayout.FindTooltip(zones, x, y);
+
+        if (nextHovered == HoveredAction && nextTooltip == ActiveTooltip)
         {
             return false;
         }
 
         HoveredAction = nextHovered;
+        ActiveTooltip = nextTooltip;
         InvalidateNativeWindow();
         return true;
     }
@@ -195,6 +222,20 @@ public sealed class PopoverPainter : IPopoverView
         if (hit == PopoverActionId.ToggleBeeper)
         {
             TriggerToggleBeeper();
+            return true;
+        }
+
+        if (hit is PopoverActionId.HistoryTab5Days or PopoverActionId.HistoryTabMonth or PopoverActionId.HistoryTabOutages)
+        {
+            ActiveHistoryTab = hit switch
+            {
+                PopoverActionId.HistoryTabMonth => HistoryViewTab.Month,
+                PopoverActionId.HistoryTabOutages => HistoryViewTab.OutageDays,
+                _ => HistoryViewTab.FiveDays
+            };
+            ActiveTooltip = null;
+            _cachedTooltipZones = null;
+            InvalidateNativeWindow();
             return true;
         }
 
@@ -279,6 +320,7 @@ public sealed class PopoverPainter : IPopoverView
         if (!_hwnd.IsNull)
         {
             PInvoke.InvalidateRect(_hwnd, (RECT?)null, false);
+            PInvoke.UpdateWindow(_hwnd);
         }
     }
 
@@ -326,6 +368,7 @@ public sealed class PopoverPainter : IPopoverView
 
         _handCursor = PInvoke.LoadCursor(default, PInvoke.IDC_HAND);
         _arrowCursor = PInvoke.LoadCursor(default, PInvoke.IDC_ARROW);
+        _helpCursor = PInvoke.LoadCursor(default, PInvoke.IDC_HELP);
         HMODULE hInstance = PInvoke.GetModuleHandle((PCWSTR)null);
         string title = CurrentViewModel?.Title ?? nameof(PopoverPainter);
 
@@ -431,7 +474,11 @@ public sealed class PopoverPainter : IPopoverView
             {
                 (int x, int y) = DecodePoint(lParam.Value);
                 HandlePointerMove(x, y);
-                HCURSOR cursor = HoveredAction != PopoverActionId.None ? _handCursor : _arrowCursor;
+                HCURSOR cursor = HoveredAction != PopoverActionId.None
+                    ? _handCursor
+                    : ActiveTooltip.HasValue
+                        ? _helpCursor
+                        : _arrowCursor;
                 if (!cursor.IsNull)
                 {
                     PInvoke.SetCursor(cursor);
@@ -492,7 +539,9 @@ public sealed class PopoverPainter : IPopoverView
                 HoveredAction,
                 PressedAction,
                 FocusedActionIndex,
-                UseAcrylicBackdrop: Environment.OSVersion.Version.Build >= PopoverLayoutConstants.Win11AcrylicBuild);
+                UseAcrylicBackdrop: Environment.OSVersion.Version.Build >= PopoverLayoutConstants.Win11AcrylicBuild,
+                ActiveHistoryTab: ActiveHistoryTab,
+                ActiveTooltip: ActiveTooltip);
 
             byte[] pixels = _surfaceRenderer.RenderBgra32(renderState);
             BlitBgra32(hdc, width, height, pixels);

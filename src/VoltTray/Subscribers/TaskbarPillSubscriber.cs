@@ -1,4 +1,5 @@
 using VoltTray.Core.Events;
+using VoltTray.Core.Telemetry;
 using VoltTray.UI.TaskbarPill;
 
 namespace VoltTray.Subscribers;
@@ -10,6 +11,7 @@ namespace VoltTray.Subscribers;
 public sealed class TaskbarPillSubscriber : IDisposable
 {
     private readonly IDisposable _telemetrySubscription;
+    private readonly IDisposable _statusSubscription;
     private readonly ITaskbarPillView _pillView;
     private readonly IHostLifecycle _lifecycle;
     private readonly Func<bool> _isLargeModeProvider;
@@ -34,6 +36,17 @@ public sealed class TaskbarPillSubscriber : IDisposable
                 _pillView.Update(received.Telemetry);
             }
         });
+        _statusSubscription = eventBus.Subscribe<MonitoringStatusChanged>(changed =>
+        {
+            if (_isLargeModeProvider())
+            {
+                UpsTelemetry snapshot = (_lifecycle.CurrentTelemetry ?? UpsTelemetry.CreateDefault()) with
+                {
+                    State = changed.State
+                };
+                _pillView.Update(snapshot);
+            }
+        });
     }
 
     public void Dispose()
@@ -41,6 +54,7 @@ public sealed class TaskbarPillSubscriber : IDisposable
         _pillView.OnPillLeftClicked -= HandleLeftClick;
         _pillView.OnPillRightClicked -= HandleRightClick;
         _telemetrySubscription.Dispose();
+        _statusSubscription.Dispose();
     }
 
     private void HandleLeftClick() => _lifecycle.TogglePopoverFromTray(_pillView.CurrentBounds);

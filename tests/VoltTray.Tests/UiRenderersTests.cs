@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using SkiaSharp;
 using VoltTray.Core.Battery;
+using VoltTray.Core.History;
 using VoltTray.Core.Telemetry;
 using VoltTray.UI.Atoms;
 using VoltTray.UI.Dialogs;
@@ -39,7 +40,7 @@ public class UiRenderersTests
     }
 
     [Fact]
-    public void PopoverPainter_Placement_EnforcesExact372PxAndClampsToWorkArea()
+    public void PopoverPainter_Placement_EnforcesExact400PxAndClampsToWorkArea()
     {
         var iconRect = new ViewRect(1800, 1040, 1824, 1064);
         var workArea = new ViewRect(0, 0, 1920, 1040);
@@ -47,7 +48,7 @@ public class UiRenderersTests
         var bounds = PopoverPainter.CalculatePlacement(iconRect, TaskbarEdge.Bottom, workArea, cardHeight: 320);
 
         Assert.Equal(DesignTokens.Sizes.PopoverWidth, bounds.Width);
-        Assert.Equal(372, bounds.Width);
+        Assert.Equal(400, bounds.Width);
         Assert.Equal(320, bounds.Height);
         Assert.True(bounds.Right <= workArea.Right);
         Assert.True(bounds.Top < iconRect.Top);
@@ -368,5 +369,265 @@ public class UiRenderersTests
 
         Assert.DoesNotContain("stroke-dasharray=\"57.81\"", noComm, StringComparison.Ordinal);
         Assert.Contains("M9 9L15 15M15 9L9 15", noComm, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PopoverLayoutA_ComputesSemanticKpis_SwitchesHistoryTabsOnClick_AndRendersAllTabs()
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+        var history = new TelemetryHistorySnapshot(
+            TodayEnergyKwh: 1.8,
+            SessionPeakWatts: 412,
+            TodayMinInputAc: 115.0,
+            TodayMaxInputAc: 121.0,
+            TodayAvrCount: 2,
+            TodayOutageCount: 1,
+            RecentDays:
+            [
+                new DailyTelemetrySummary(today.AddDays(-2), 3.4, 540, 112.0, 122.0, 2, 0, 0),
+                new DailyTelemetrySummary(today, 1.8, 412, 115.0, 121.0, 2, 1, 180)
+            ],
+            RecentOutages:
+            [
+                new PowerOutageEvent(DateTimeOffset.Now.AddHours(-2), 180, 24.6, 2)
+            ]);
+
+        UpsTelemetry telemetry = UpsTelemetry.CreateDefault() with { LoadPercentage = 18, ActiveLoadWatts = 216 };
+        PopoverViewModel vm = PopoverViewModel.FromTelemetry(telemetry, CultureInfo.InvariantCulture, history);
+
+        Assert.Equal("984 W", vm.FreeWattsText);
+        Assert.Equal("412 W", vm.SessionMaxWattsText);
+        Assert.Equal("1.8 kWh", vm.TodayUsageText);
+        Assert.Equal("45 Wh", PopoverViewModel.FormatEnergyText(0.045));
+        Assert.Equal("0 Wh", PopoverViewModel.FormatEnergyText(0.0));
+        Assert.Equal("115–121V", vm.AcRangeText);
+        Assert.Equal("2 AVR · 1 Out", vm.GridEventsText);
+        Assert.Equal(MetricSeverity.Medium, vm.GridEventsSeverity);
+        Assert.Equal("Float", vm.ChargeStageText);
+
+        using var painter = new PopoverPainter(enableNativeWindow: false);
+        painter.Show(telemetry, UITheme.Dark, new ViewRect(1800, 1040, 1824, 1064), TaskbarEdge.Bottom, new ViewRect(0, 0, 1920, 1040), history);
+        var layout = new PopoverHitTestLayout(DesignTokens.Sizes.PopoverWidth, DesignTokens.Sizes.PopoverCardHeight);
+
+        Assert.Equal(HistoryViewTab.FiveDays, painter.ActiveHistoryTab);
+
+        Assert.True(painter.HandlePointerDown(layout.HistoryTabMonth.Left + 5, layout.HistoryTabMonth.Top + 5));
+        Assert.True(painter.HandlePointerUp(layout.HistoryTabMonth.Left + 5, layout.HistoryTabMonth.Top + 5));
+        Assert.Equal(HistoryViewTab.Month, painter.ActiveHistoryTab);
+
+        Assert.True(painter.HandlePointerDown(layout.HistoryTabOutages.Left + 5, layout.HistoryTabOutages.Top + 5));
+        Assert.True(painter.HandlePointerUp(layout.HistoryTabOutages.Left + 5, layout.HistoryTabOutages.Top + 5));
+        Assert.Equal(HistoryViewTab.OutageDays, painter.ActiveHistoryTab);
+
+        using var svgLib = new SkiaSvgIconLibrary();
+        using var renderer = new SkiaPopoverSurfaceRenderer(svgLib);
+        foreach (HistoryViewTab tab in Enum.GetValues<HistoryViewTab>())
+        {
+            byte[] png = renderer.RenderPng(new PopoverRenderState(
+                vm,
+                UITheme.Dark,
+                DesignTokens.Sizes.PopoverWidth,
+                DesignTokens.Sizes.PopoverCardHeight,
+                UseAcrylicBackdrop: true,
+                ActiveHistoryTab: tab));
+            Assert.True(png.Length > 1000);
+        }
+
+        Assert.Equal(708, DesignTokens.Sizes.PopoverCardHeight);
+
+        byte[] fiveDaysBgra = renderer.RenderBgra32(new PopoverRenderState(
+            vm,
+            UITheme.Dark,
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            UseAcrylicBackdrop: true,
+            ActiveHistoryTab: HistoryViewTab.FiveDays));
+        int stride = DesignTokens.Sizes.PopoverWidth * 4;
+        var upperColors = new HashSet<uint>();
+        for (int y = 20; y < 260; y += 4)
+        {
+            for (int x = 20; x < DesignTokens.Sizes.PopoverWidth - 20; x += 4)
+            {
+                int offset = (y * stride) + (x * 4);
+                upperColors.Add(BitConverter.ToUInt32(fiveDaysBgra, offset));
+            }
+        }
+        Assert.True(upperColors.Count > 25, $"Expected rich upper popover content (header/cards) with 5 Days active, found only {upperColors.Count} distinct colors.");
+
+        TelemetryHistorySnapshot multiOutageHistory = history with
+        {
+            RecentOutages =
+            [
+                new PowerOutageEvent(DateTimeOffset.UtcNow.AddDays(-1), 240, 25.10, 2),
+                new PowerOutageEvent(DateTimeOffset.UtcNow.AddDays(-5), 840, 23.40, 0),
+                new PowerOutageEvent(DateTimeOffset.UtcNow.AddDays(-12), 120, 25.80, 0)
+            ]
+        };
+        PopoverViewModel multiOutageVm = PopoverViewModel.FromTelemetry(telemetry, CultureInfo.InvariantCulture, multiOutageHistory);
+        byte[] outagesPng = renderer.RenderPng(new PopoverRenderState(
+            multiOutageVm,
+            UITheme.Dark,
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            UseAcrylicBackdrop: true,
+            ActiveHistoryTab: HistoryViewTab.OutageDays));
+        Assert.True(outagesPng.Length > 1000);
+
+        byte[] emptyOutagesPng = renderer.RenderPng(new PopoverRenderState(
+            PopoverViewModel.FromTelemetry(telemetry, CultureInfo.InvariantCulture, history: null),
+            UITheme.Light,
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            UseAcrylicBackdrop: false,
+            ActiveHistoryTab: HistoryViewTab.OutageDays));
+        Assert.True(emptyOutagesPng.Length > 1000);
+    }
+
+    [Fact]
+    public void MonthCalendar_RendersNominalMediumCriticalOffAndOutageColors_WithCleanSpacing()
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+        var firstOfMonth = new DateOnly(today.Year, today.Month, 1);
+        int daysInMonth = DateTime.DaysInMonth(today.Year, today.Month);
+        var days = new List<DailyTelemetrySummary>(daysInMonth);
+
+        for (int day = 1; day <= daysInMonth; day++)
+        {
+            DateOnly date = firstOfMonth.AddDays(day - 1);
+            if (day % 7 == 6 || day % 7 == 0)
+            {
+                continue; // PC off day
+            }
+
+            double kwh = day == 17 ? 5.2 : (day % 5 == 4 ? 3.4 : 2.1);
+            int outages = day is 11 or 19 or 24 ? 1 : 0;
+            days.Add(new DailyTelemetrySummary(date, kwh, 400, 115.0, 121.0, day % 3, outages, outages * 180));
+        }
+
+        var snapshot = new TelemetryHistorySnapshot(
+            TodayEnergyKwh: 2.1,
+            SessionPeakWatts: 400,
+            TodayMinInputAc: 115.0,
+            TodayMaxInputAc: 121.0,
+            TodayAvrCount: 1,
+            TodayOutageCount: 0,
+            RecentDays: days,
+            RecentOutages: []);
+
+        UpsTelemetry telemetry = UpsTelemetry.CreateDefault();
+        PopoverViewModel vm = PopoverViewModel.FromTelemetry(telemetry, CultureInfo.InvariantCulture, snapshot);
+        using var svgLib = new SkiaSvgIconLibrary();
+        using var renderer = new SkiaPopoverSurfaceRenderer(svgLib);
+
+        byte[] bgra = renderer.RenderBgra32(new PopoverRenderState(
+            vm,
+            UITheme.Dark,
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            UseAcrylicBackdrop: true,
+            ActiveHistoryTab: HistoryViewTab.Month));
+
+        bool hasGreen = false;
+        bool hasAmber = false;
+        bool hasRed = false;
+        int stride = DesignTokens.Sizes.PopoverWidth * 4;
+        for (int y = 430; y < 600; y++)
+        {
+            for (int x = 24; x < DesignTokens.Sizes.PopoverWidth - 24; x++)
+            {
+                int offset = (y * stride) + (x * 4);
+                byte b = bgra[offset];
+                byte g = bgra[offset + 1];
+                byte r = bgra[offset + 2];
+
+                if (g > r + 40 && g > b + 15)
+                {
+                    hasGreen = true;
+                }
+                else if (r > b + 60 && g > b + 35 && r >= g)
+                {
+                    hasAmber = true;
+                }
+                else if (r > g + 45 && r > b + 20)
+                {
+                    hasRed = true;
+                }
+            }
+        }
+
+        Assert.True(hasGreen, "Expected Nominal green tiles in Month calendar.");
+        Assert.True(hasAmber, "Expected Medium amber tiles in Month calendar.");
+        Assert.True(hasRed, "Expected Critical/Outage red tiles/dots in Month calendar.");
+    }
+
+    [Fact]
+    public void PopoverTooltipLayout_ResolvesKpiBarAndCalendarDayTooltips_AndRendersOverlay()
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+        var history = new TelemetryHistorySnapshot(
+            TodayEnergyKwh: 1.8,
+            SessionPeakWatts: 412,
+            TodayMinInputAc: 115.0,
+            TodayMaxInputAc: 121.0,
+            TodayAvrCount: 2,
+            TodayOutageCount: 1,
+            RecentDays:
+            [
+                new DailyTelemetrySummary(today.AddDays(-1), 2.4, 380, 116.0, 120.0, 1, 0, 0),
+                new DailyTelemetrySummary(today, 1.8, 412, 115.0, 121.0, 2, 1, 180)
+            ],
+            RecentOutages: []);
+
+        IReadOnlyList<PopoverTooltipHitZone> fiveDayZones = PopoverTooltipLayout.BuildZones(
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            HistoryViewTab.FiveDays,
+            history,
+            today);
+
+        PopoverTooltipHitZone? acRangeZone = PopoverTooltipLayout.FindTooltip(fiveDayZones, 40, 222);
+        Assert.NotNull(acRangeZone);
+        Assert.Equal(LocalizationConstants.TipAcRange, acRangeZone.Value.Text);
+
+        PopoverTooltipHitZone? freeZone = PopoverTooltipLayout.FindTooltip(fiveDayZones, 45, 340);
+        Assert.NotNull(freeZone);
+        Assert.Equal(LocalizationConstants.TipFree, freeZone.Value.Text);
+
+        PopoverTooltipHitZone todayBarZone = fiveDayZones.LastOrDefault(z => z.Text.StartsWith("Today:", StringComparison.Ordinal));
+        Assert.False(string.IsNullOrEmpty(todayBarZone.Text));
+        Assert.Contains("1.8 kWh", todayBarZone.Text, StringComparison.Ordinal);
+        Assert.Contains("Peak 412 W", todayBarZone.Text, StringComparison.Ordinal);
+
+        IReadOnlyList<PopoverTooltipHitZone> monthZones = PopoverTooltipLayout.BuildZones(
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            HistoryViewTab.Month,
+            history,
+            today);
+        PopoverTooltipHitZone todayCellZone = monthZones.FirstOrDefault(z => z.Text.StartsWith($"Day {today.Day}:", StringComparison.Ordinal));
+        Assert.False(string.IsNullOrEmpty(todayCellZone.Text));
+        Assert.Contains("1 outage(s)", todayCellZone.Text, StringComparison.Ordinal);
+
+        using var svgLib = new SkiaSvgIconLibrary();
+        using var renderer = new SkiaPopoverSurfaceRenderer(svgLib);
+        PopoverViewModel vm = PopoverViewModel.FromTelemetry(UpsTelemetry.CreateDefault(), CultureInfo.InvariantCulture, history);
+        byte[] withTip = renderer.RenderBgra32(new PopoverRenderState(
+            vm,
+            UITheme.Dark,
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            UseAcrylicBackdrop: true,
+            ActiveHistoryTab: HistoryViewTab.FiveDays,
+            ActiveTooltip: todayBarZone));
+        byte[] withoutTip = renderer.RenderBgra32(new PopoverRenderState(
+            vm,
+            UITheme.Dark,
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            UseAcrylicBackdrop: true,
+            ActiveHistoryTab: HistoryViewTab.FiveDays,
+            ActiveTooltip: null));
+
+        Assert.NotEqual(withoutTip, withTip);
     }
 }

@@ -148,6 +148,157 @@ public class TaskbarPillTests
         Assert.False(pill.IsVisible);
     }
 
+    [Fact]
+    public void TaskbarPillSubscriber_UpdatesPillToPaused_WhenMonitoringStatusChangesToPaused()
+    {
+        var boundary = new VoltTray.Infrastructure.Diagnostics.SafeExecutionMiddleware(
+            new VoltTray.Infrastructure.Diagnostics.InProcessTelemetryProbe());
+        var bus = new VoltTray.Core.Events.InProcessEventBus(boundary);
+        var pill = new RecordingPillView();
+        var lifecycle = new StubLifecycle();
+        using var subscriber = new VoltTray.Subscribers.TaskbarPillSubscriber(bus, pill, lifecycle, () => true);
+
+        bus.Publish(new VoltTray.Core.Events.MonitoringStatusChanged(UpsOperationalState.Paused));
+
+        Assert.NotNull(pill.LastTelemetry);
+        Assert.Equal(UpsOperationalState.Paused, pill.LastTelemetry.State);
+    }
+
+    [Fact]
+    public void Win32FullscreenStateProvider_CoversMonitor_DetectsBorderlessFullscreenAndIgnoresShellOrMaximized()
+    {
+        var monitor = new ViewRect(0, 0, 1920, 1080);
+
+        // Borderless fullscreen remote app (e.g. HelpWire) covering full monitor
+        Assert.True(Win32FullscreenStateProvider.CoversMonitor(new ViewRect(0, 0, 1920, 1080), monitor, "HelpWireWindowClass"));
+        Assert.True(Win32FullscreenStateProvider.CoversMonitor(new ViewRect(-2, -2, 1922, 1082), monitor, "Chrome_WidgetWin_1"));
+
+        // Standard maximized window stops at taskbar work area
+        Assert.False(Win32FullscreenStateProvider.CoversMonitor(new ViewRect(0, 0, 1920, 1032), monitor, "Chrome_WidgetWin_1"));
+
+        // Desktop, taskbar, and VoltTray windows must never trigger fullscreen suppression
+        Assert.False(Win32FullscreenStateProvider.CoversMonitor(monitor, monitor, "Progman"));
+        Assert.False(Win32FullscreenStateProvider.CoversMonitor(monitor, monitor, "WorkerW"));
+        Assert.False(Win32FullscreenStateProvider.CoversMonitor(monitor, monitor, "Shell_TrayWnd"));
+        Assert.False(Win32FullscreenStateProvider.CoversMonitor(monitor, monitor, "VoltTray_TaskbarPill"));
+    }
+
+    [Fact]
+    public void TooltipTaskbarPillDecorator_DelegatesFormattedMessageAndHoverLifecycleToProvider()
+    {
+        UpsTelemetry telemetry = UpsTelemetry.CreateDefault() with
+        {
+            InputVoltageAc = 119.5,
+            OutputVoltageAc = 119.5,
+            BatteryPercentage = 88
+        };
+
+        var fakeProvider = new FakeTooltipProvider();
+        var pillWindow = new TaskbarPillWindow(enableNativeWindow: false);
+        using var decorator = new TooltipTaskbarPillDecorator(pillWindow, fakeProvider);
+
+        decorator.Update(telemetry);
+        Assert.NotNull(fakeProvider.LastMessage);
+        Assert.Contains("In 119.5V · Out 119.5V · Bat 88%", fakeProvider.LastMessage.Value.Format(), StringComparison.Ordinal);
+
+        pillWindow.HandleWindowMessage(0x0200, IntPtr.Zero, IntPtr.Zero);
+        Assert.Equal(1, fakeProvider.ShowCount);
+
+        pillWindow.HandleWindowMessage(0x02A3, IntPtr.Zero, IntPtr.Zero);
+        Assert.Equal(1, fakeProvider.HideCount);
+
+        decorator.Hide();
+        Assert.Equal(2, fakeProvider.HideCount);
+    }
+
+    [Fact]
+    public void TooltipSubscriber_PubSub_PushesFormattedTooltipMessageToContentSink()
+    {
+        var eventBus = new VoltTray.Core.Events.InProcessEventBus(new NoOpExecutionBoundary());
+        var sink = new FakeTooltipProvider();
+        var lifecycle = new StubLifecycle();
+        using var subscriber = new VoltTray.Subscribers.TooltipSubscriber(eventBus, sink, lifecycle);
+
+        UpsTelemetry telemetry = UpsTelemetry.CreateDefault() with
+        {
+            InputVoltageAc = 121.0,
+            OutputVoltageAc = 121.0,
+            BatteryPercentage = 95
+        };
+
+        eventBus.Publish(new VoltTray.Core.Events.TelemetryReceived(telemetry, DateTimeOffset.UtcNow));
+
+        Assert.NotNull(sink.CurrentMessage);
+        Assert.Contains("In 121.0V · Out 121.0V · Bat 95%", sink.CurrentMessage.Value.Format(), StringComparison.Ordinal);
+    }
+
+    private sealed class NoOpExecutionBoundary : VoltTray.Core.Diagnostics.IExecutionBoundary
+    {
+        public VoltTray.Shared.Result Execute(Action action, string operationName)
+        {
+            action();
+            return VoltTray.Shared.Result.Success();
+        }
+
+        public async Task<VoltTray.Shared.Result<T>> ExecuteAsync<T>(
+            Func<CancellationToken, Task<T>> operation,
+            string operationName,
+            CancellationToken cancellationToken = default)
+        {
+            return VoltTray.Shared.Result<T>.Success(await operation(cancellationToken));
+        }
+    }
+
+    private sealed class FakeTooltipProvider : ITaskbarTooltipProvider
+    {
+        public TooltipMessage? CurrentMessage { get; private set; }
+        public bool IsRegistered => true;
+        public bool IsVisible => ShowCount > HideCount;
+        public TooltipMessage? LastMessage => CurrentMessage;
+        public int ShowCount { get; private set; }
+        public int HideCount { get; private set; }
+
+        public void Attach(nint ownerWindowHandle) { }
+        public void Update(TooltipMessage message) => CurrentMessage = message;
+        public void ShowAt(ViewRect anchorBounds) => ShowCount++;
+        public void Hide() => HideCount++;
+        public void EnsureTopmost() { }
+        public void Dispose() { }
+    }
+
+    private sealed class RecordingPillView : ITaskbarPillView
+    {
+        public event Action? OnPillLeftClicked { add { } remove { } }
+        public event Action? OnPillRightClicked { add { } remove { } }
+        public bool IsVisible { get; private set; }
+        public int CurrentDpi => 96;
+        public ViewRect CurrentBounds => default;
+        public UpsTelemetry? LastTelemetry { get; private set; }
+
+        public void Update(UpsTelemetry telemetry)
+        {
+            LastTelemetry = telemetry;
+            IsVisible = true;
+        }
+
+        public void Hide() => IsVisible = false;
+        public void HandleTaskbarCreated() { }
+        public void Dispose() { }
+    }
+
+    private sealed class StubLifecycle : VoltTray.IHostLifecycle
+    {
+        public UpsTelemetry? CurrentTelemetry => UpsTelemetry.CreateDefault();
+        public VoltTray.Core.Events.IEventBus EventBus => throw new NotSupportedException();
+        public VoltTray.Core.Safety.ShutdownCoordinator ShutdownCoordinator => throw new NotSupportedException();
+        public Action? ExitAction { get; set; }
+        public void Start(int intervalMs = 2000) { }
+        public void Stop() { }
+        public void TogglePopoverFromTray(ViewRect? anchorOverride = null) { }
+        public void OpenContextMenuFromTray() { }
+        public void Dispose() { }
+    }
+
     private sealed class ToggleableFullscreenProvider : IFullscreenStateProvider
     {
         public bool IsFullscreen { get; set; }
