@@ -119,6 +119,8 @@ public static class LocalizationConstants
     public const string HistoryTabOutagesLabel = "Outage Days";
     public const string DailyEnergyLabel = "Daily Energy (kWh)";
     public const string PcOffLegendLabel = "— = PC off";
+    public const string PcOffDashSymbol = "—";
+    public const string TodayShortLabel = "Today";
     public const string MonthlyCalendarLabel = "Monthly Calendar (kWh/day)";
     public const string MonthCalendarLegendOffLabel = "Off";
     public const string MonthCalendarLegendSeparator = "·";

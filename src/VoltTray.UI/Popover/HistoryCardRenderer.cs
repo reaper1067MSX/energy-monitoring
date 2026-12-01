@@ -3,7 +3,6 @@ using SkiaSharp;
 using VoltTray.Core.History;
 using VoltTray.UI.Models;
 using VoltTray.UI.Tokens;
-using VoltTray.UI.Tokens.Primitives;
 using VoltTray.UI.Tokens.Themes;
 
 namespace VoltTray.UI.Popover;
@@ -36,7 +35,7 @@ internal static class HistoryCardRenderer
         using var mutedPaint = new SKPaint { Color = SKColor.Parse(palette.TextMuted), IsAntialias = true };
 
         SKFontMetrics sectionMetrics = sectionFont.Metrics;
-        float titleCenterY = bounds.Top + pad + 8f;
+        float titleCenterY = bounds.Top + pad + PopoverLayoutConstants.HistoryTitleCenterOffsetY;
         canvas.DrawText(
             LocalizationConstants.HistorySectionTitle,
             innerLeft,
@@ -46,16 +45,20 @@ internal static class HistoryCardRenderer
             textPaint);
 
         var tabContainer = new SKRect(
-            layout.HistoryTab5Days.Left - 3f,
-            layout.HistoryTab5Days.Top - 2f,
-            layout.HistoryTabOutages.Right + 3f,
-            layout.HistoryTabOutages.Bottom + 2f);
+            layout.HistoryTab5Days.Left - PopoverLayoutConstants.HistoryTabContainerPadX,
+            layout.HistoryTab5Days.Top - PopoverLayoutConstants.HistoryTabContainerPadY,
+            layout.HistoryTabOutages.Right + PopoverLayoutConstants.HistoryTabContainerPadX,
+            layout.HistoryTabOutages.Bottom + PopoverLayoutConstants.HistoryTabContainerPadY);
         using var containerPaint = new SKPaint
         {
-            Color = SKColor.Parse(palette.Border).WithAlpha(55),
+            Color = SKColor.Parse(palette.Border).WithAlpha(PopoverLayoutConstants.HistoryTabContainerAlpha),
             IsAntialias = true
         };
-        canvas.DrawRoundRect(tabContainer, 7f, 7f, containerPaint);
+        canvas.DrawRoundRect(
+            tabContainer,
+            PopoverLayoutConstants.HistoryTabContainerRadius,
+            PopoverLayoutConstants.HistoryTabContainerRadius,
+            containerPaint);
 
         DrawTabPill(canvas, layout.HistoryTab5Days, LocalizationConstants.HistoryTab5DaysLabel, activeTab == HistoryViewTab.FiveDays, palette, microFont);
         DrawTabPill(canvas, layout.HistoryTabMonth, LocalizationConstants.HistoryTabMonthLabel, activeTab == HistoryViewTab.Month, palette, microFont);
@@ -68,14 +71,14 @@ internal static class HistoryCardRenderer
         {
             case HistoryViewTab.Month:
                 DrawMonthCalendar(canvas, bounds, innerLeft, innerRight, days, palette, microFont, mutedPaint);
-                DrawPeriodKpis(canvas, bounds, innerLeft, innerRight, days, 30, palette, microFont, kpiValueFont, mutedPaint);
+                DrawPeriodKpis(canvas, bounds, innerLeft, innerRight, days, PopoverLayoutConstants.HistoryMonthWindowDays, palette, microFont, kpiValueFont, mutedPaint);
                 break;
             case HistoryViewTab.OutageDays:
                 DrawOutageList(canvas, bounds, innerLeft, innerRight, outages, palette, metricFont, microFont, textPaint, mutedPaint);
                 break;
             default:
                 DrawFiveDayBars(canvas, bounds, innerLeft, innerRight, days, palette, microFont, mutedPaint);
-                DrawPeriodKpis(canvas, bounds, innerLeft, innerRight, days, 5, palette, microFont, kpiValueFont, mutedPaint);
+                DrawPeriodKpis(canvas, bounds, innerLeft, innerRight, days, PopoverLayoutConstants.HistoryFiveDayWindowDays, palette, microFont, kpiValueFont, mutedPaint);
                 break;
         }
     }
@@ -93,10 +96,14 @@ internal static class HistoryCardRenderer
         {
             using var fillPaint = new SKPaint
             {
-                Color = SKColor.Parse(palette.Text).WithAlpha(36),
+                Color = SKColor.Parse(palette.Text).WithAlpha(PopoverLayoutConstants.HistoryTabActiveFillAlpha),
                 IsAntialias = true
             };
-            canvas.DrawRoundRect(skRect, 5f, 5f, fillPaint);
+            canvas.DrawRoundRect(
+                skRect,
+                PopoverLayoutConstants.HistoryTabActiveRadius,
+                PopoverLayoutConstants.HistoryTabActiveRadius,
+                fillPaint);
         }
 
         SKColor textColor = isActive ? SKColor.Parse(palette.Text) : SKColor.Parse(palette.TextMuted);
@@ -116,8 +123,9 @@ internal static class HistoryCardRenderer
         SKFont microFont,
         SKPaint mutedPaint)
     {
-        canvas.DrawText(LocalizationConstants.DailyEnergyLabel, innerLeft, bounds.Top + 46f, SKTextAlign.Left, microFont, mutedPaint);
-        canvas.DrawText(LocalizationConstants.PcOffLegendLabel, innerRight, bounds.Top + 46f, SKTextAlign.Right, microFont, mutedPaint);
+        float subtitleY = bounds.Top + PopoverLayoutConstants.HistorySubtitleOffsetY;
+        canvas.DrawText(LocalizationConstants.DailyEnergyLabel, innerLeft, subtitleY, SKTextAlign.Left, microFont, mutedPaint);
+        canvas.DrawText(LocalizationConstants.PcOffLegendLabel, innerRight, subtitleY, SKTextAlign.Right, microFont, mutedPaint);
 
         DateOnly today = DateOnly.FromDateTime(DateTime.Now);
         var byDate = days.ToDictionary(d => d.Date);
@@ -130,9 +138,9 @@ internal static class HistoryCardRenderer
             slots[i] = (date, summary);
         }
 
-        float plotTop = bounds.Top + 54f;
-        float plotBottom = bounds.Bottom - PopoverLayoutConstants.HistoryKpiFooterHeight - 10f;
-        var plotBounds = new SKRect(innerLeft, plotTop, innerRight, Math.Max(plotTop + 30f, plotBottom));
+        float plotTop = bounds.Top + PopoverLayoutConstants.HistoryContentTopOffsetY;
+        float plotBottom = bounds.Bottom - PopoverLayoutConstants.HistoryKpiFooterHeight - PopoverLayoutConstants.HistoryContentBottomGap;
+        var plotBounds = new SKRect(innerLeft, plotTop, innerRight, Math.Max(plotTop + PopoverLayoutConstants.HistoryMinPlotHeight, plotBottom));
         BarChartRenderer.DrawFiveDayBars(canvas, plotBounds, slots, palette, microFont, mutedPaint);
     }
 
@@ -146,21 +154,22 @@ internal static class HistoryCardRenderer
         SKFont microFont,
         SKPaint mutedPaint)
     {
-        canvas.DrawText(LocalizationConstants.MonthlyCalendarLabel, innerLeft, bounds.Top + 46f, SKTextAlign.Left, microFont, mutedPaint);
-        DrawMonthLegend(canvas, innerRight, bounds.Top + 46f, palette, microFont, mutedPaint);
+        float subtitleY = bounds.Top + PopoverLayoutConstants.HistorySubtitleOffsetY;
+        canvas.DrawText(LocalizationConstants.MonthlyCalendarLabel, innerLeft, subtitleY, SKTextAlign.Left, microFont, mutedPaint);
+        DrawMonthLegend(canvas, innerRight, subtitleY, palette, microFont, mutedPaint);
 
         DateOnly today = DateOnly.FromDateTime(DateTime.Now);
         var firstOfMonth = new DateOnly(today.Year, today.Month, 1);
         int daysInMonth = DateTime.DaysInMonth(today.Year, today.Month);
-        int startCol = ((int)firstOfMonth.DayOfWeek + 6) % PopoverLayoutConstants.HistoryCalendarCols;
+        int cols = PopoverLayoutConstants.HistoryCalendarCols;
+        int startCol = ((int)firstOfMonth.DayOfWeek + (cols - 1)) % cols;
         var byDate = days.ToDictionary(d => d.Date);
 
         float totalW = innerRight - innerLeft;
-        int cols = PopoverLayoutConstants.HistoryCalendarCols;
         float gap = PopoverLayoutConstants.HistoryCalendarCellGap;
         float cellW = (totalW - (gap * (cols - 1))) / cols;
 
-        float weekdayY = bounds.Top + 66f;
+        float weekdayY = bounds.Top + PopoverLayoutConstants.HistoryWeekdayHeaderOffsetY;
         for (int c = 0; c < cols; c++)
         {
             float colCenterX = innerLeft + (c * (cellW + gap)) + (cellW / 2f);
@@ -168,9 +177,9 @@ internal static class HistoryCardRenderer
         }
 
         int rows = (startCol + daysInMonth + cols - 1) / cols;
-        float gridTop = bounds.Top + 74f;
-        float gridBottom = bounds.Bottom - PopoverLayoutConstants.HistoryKpiFooterHeight - 10f;
-        float availableH = Math.Max(40f, gridBottom - gridTop);
+        float gridTop = bounds.Top + PopoverLayoutConstants.HistoryCalendarGridTopOffsetY;
+        float gridBottom = bounds.Bottom - PopoverLayoutConstants.HistoryKpiFooterHeight - PopoverLayoutConstants.HistoryContentBottomGap;
+        float availableH = Math.Max(PopoverLayoutConstants.HistoryCalendarMinGridHeight, gridBottom - gridTop);
         float cellH = Math.Min(PopoverLayoutConstants.HistoryCalendarCellHeight, (availableH - (gap * Math.Max(0, rows - 1))) / Math.Max(1, rows));
         SKFontMetrics microMetrics = microFont.Metrics;
 
@@ -190,17 +199,17 @@ internal static class HistoryCardRenderer
             {
                 using var offFill = new SKPaint
                 {
-                    Color = SKColor.Parse(palette.TextMuted).WithAlpha(18),
+                    Color = SKColor.Parse(palette.TextMuted).WithAlpha(PopoverLayoutConstants.HistoryCalendarOffFillAlpha),
                     IsAntialias = true
                 };
                 canvas.DrawRoundRect(cellRect, PopoverLayoutConstants.HistoryCalendarCellRadius, PopoverLayoutConstants.HistoryCalendarCellRadius, offFill);
 
                 using var offStroke = new SKPaint
                 {
-                    Color = SKColor.Parse(palette.TextMuted).WithAlpha(95),
+                    Color = SKColor.Parse(palette.TextMuted).WithAlpha(PopoverLayoutConstants.HistoryCalendarOffStrokeAlpha),
                     Style = SKPaintStyle.Stroke,
                     StrokeWidth = PopoverLayoutConstants.StrokeThin,
-                    PathEffect = SKPathEffect.CreateDash([3f, 2f], 0f),
+                    PathEffect = SKPathEffect.CreateDash([PopoverLayoutConstants.HistoryCalendarDashOn, PopoverLayoutConstants.HistoryCalendarDashOff], 0f),
                     IsAntialias = true
                 };
                 canvas.DrawRoundRect(cellRect, PopoverLayoutConstants.HistoryCalendarCellRadius, PopoverLayoutConstants.HistoryCalendarCellRadius, offStroke);
@@ -209,12 +218,12 @@ internal static class HistoryCardRenderer
             else
             {
                 SKColor tone = ResolveKwhColor(summary.EnergyKwh, palette);
-                using var fillPaint = new SKPaint { Color = tone.WithAlpha(52), IsAntialias = true };
+                using var fillPaint = new SKPaint { Color = tone.WithAlpha(PopoverLayoutConstants.HistoryCalendarActiveFillAlpha), IsAntialias = true };
                 canvas.DrawRoundRect(cellRect, PopoverLayoutConstants.HistoryCalendarCellRadius, PopoverLayoutConstants.HistoryCalendarCellRadius, fillPaint);
 
                 using var borderPaint = new SKPaint
                 {
-                    Color = tone.WithAlpha(135),
+                    Color = tone.WithAlpha(PopoverLayoutConstants.HistoryCalendarActiveStrokeAlpha),
                     Style = SKPaintStyle.Stroke,
                     StrokeWidth = PopoverLayoutConstants.StrokeThin,
                     IsAntialias = true
@@ -227,7 +236,11 @@ internal static class HistoryCardRenderer
                 if (summary.OutageCount > 0)
                 {
                     using var dotPaint = new SKPaint { Color = SKColor.Parse(palette.Danger), IsAntialias = true };
-                    canvas.DrawCircle(cellRect.Right - 4.5f, cellRect.Top + 4.5f, PopoverLayoutConstants.HistoryOutageDotRadius, dotPaint);
+                    canvas.DrawCircle(
+                        cellRect.Right - PopoverLayoutConstants.HistoryCalendarOutageDotInset,
+                        cellRect.Top + PopoverLayoutConstants.HistoryCalendarOutageDotInset,
+                        PopoverLayoutConstants.HistoryOutageDotRadius,
+                        dotPaint);
                 }
             }
         }
@@ -246,31 +259,35 @@ internal static class HistoryCardRenderer
         canvas.DrawText(LocalizationConstants.MonthCalendarLegendOutageLabel, outageTextX, baselineY, SKTextAlign.Right, microFont, mutedPaint);
 
         float dotRadius = PopoverLayoutConstants.HistoryOutageDotRadius;
-        float dotX = outageTextX - outageTextW - 6f - dotRadius;
-        float dotY = baselineY - 3.2f;
+        float dotX = outageTextX - outageTextW - PopoverLayoutConstants.HistoryLegendIconGap - dotRadius;
+        float dotY = baselineY - PopoverLayoutConstants.HistoryLegendDotOffsetY;
         using var dotPaint = new SKPaint { Color = SKColor.Parse(palette.Danger), IsAntialias = true };
         canvas.DrawCircle(dotX, dotY, dotRadius, dotPaint);
 
         float sepW = microFont.MeasureText(LocalizationConstants.MonthCalendarLegendSeparator);
-        float sepX = dotX - dotRadius - 8f;
+        float sepX = dotX - dotRadius - PopoverLayoutConstants.HistoryLegendSeparatorGap;
         canvas.DrawText(LocalizationConstants.MonthCalendarLegendSeparator, sepX, baselineY, SKTextAlign.Right, microFont, mutedPaint);
 
         float offTextW = microFont.MeasureText(LocalizationConstants.MonthCalendarLegendOffLabel);
-        float offTextX = sepX - sepW - 8f;
+        float offTextX = sepX - sepW - PopoverLayoutConstants.HistoryLegendSeparatorGap;
         canvas.DrawText(LocalizationConstants.MonthCalendarLegendOffLabel, offTextX, baselineY, SKTextAlign.Right, microFont, mutedPaint);
 
         float sqSize = PopoverLayoutConstants.HistoryCalendarLegendSquareSize;
-        float sqRight = offTextX - offTextW - 6f;
-        var sqRect = new SKRect(sqRight - sqSize, baselineY - sqSize + 1f, sqRight, baselineY + 1f);
+        float sqRight = offTextX - offTextW - PopoverLayoutConstants.HistoryLegendIconGap;
+        var sqRect = new SKRect(
+            sqRight - sqSize,
+            baselineY - sqSize + PopoverLayoutConstants.HistoryLegendSquareOffsetY,
+            sqRight,
+            baselineY + PopoverLayoutConstants.HistoryLegendSquareOffsetY);
         using var sqPaint = new SKPaint
         {
-            Color = SKColor.Parse(palette.TextMuted).WithAlpha(185),
+            Color = SKColor.Parse(palette.TextMuted).WithAlpha(PopoverLayoutConstants.HistoryLegendSquareAlpha),
             Style = SKPaintStyle.Stroke,
             StrokeWidth = PopoverLayoutConstants.StrokeThin,
-            PathEffect = SKPathEffect.CreateDash([2f, 1.5f], 0f),
+            PathEffect = SKPathEffect.CreateDash([PopoverLayoutConstants.HistoryLegendDashOn, PopoverLayoutConstants.HistoryLegendDashOff], 0f),
             IsAntialias = true
         };
-        canvas.DrawRoundRect(sqRect, 1.8f, 1.8f, sqPaint);
+        canvas.DrawRoundRect(sqRect, PopoverLayoutConstants.HistoryLegendSquareRadius, PopoverLayoutConstants.HistoryLegendSquareRadius, sqPaint);
     }
 
     private static void DrawOutageList(
@@ -287,12 +304,12 @@ internal static class HistoryCardRenderer
     {
         if (outages.Count == 0)
         {
-            canvas.DrawText(LocalizationConstants.NoOutagesRecordedLabel, innerLeft, bounds.Top + 74f, SKTextAlign.Left, metricFont, textPaint);
-            canvas.DrawText(LocalizationConstants.NoOutagesSubtitleLabel, innerLeft, bounds.Top + 94f, SKTextAlign.Left, microFont, mutedPaint);
+            canvas.DrawText(LocalizationConstants.NoOutagesRecordedLabel, innerLeft, bounds.Top + PopoverLayoutConstants.HistoryOutageEmptyTitleOffsetY, SKTextAlign.Left, metricFont, textPaint);
+            canvas.DrawText(LocalizationConstants.NoOutagesSubtitleLabel, innerLeft, bounds.Top + PopoverLayoutConstants.HistoryOutageEmptySubtitleOffsetY, SKTextAlign.Left, microFont, mutedPaint);
             return;
         }
 
-        float rowTop = bounds.Top + 54f;
+        float rowTop = bounds.Top + PopoverLayoutConstants.HistoryContentTopOffsetY;
         int count = Math.Min(PopoverLayoutConstants.HistoryMaxOutageRows, outages.Count);
         using var divPaint = new SKPaint
         {
@@ -304,8 +321,8 @@ internal static class HistoryCardRenderer
         {
             PowerOutageEvent outage = outages[i];
             string dateText = outage.StartedAt.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture);
-            string durText = outage.DurationSeconds >= 60
-                ? string.Create(CultureInfo.InvariantCulture, $"{outage.DurationSeconds / 60}m on battery")
+            string durText = outage.DurationSeconds >= PopoverLayoutConstants.SecondsPerMinute
+                ? string.Create(CultureInfo.InvariantCulture, $"{outage.DurationSeconds / PopoverLayoutConstants.SecondsPerMinute}m on battery")
                 : string.Create(CultureInfo.InvariantCulture, $"{outage.DurationSeconds}s on battery");
             string contextText = outage.PreEventAvrCount > 0
                 ? string.Create(CultureInfo.InvariantCulture, $"{outage.PreEventAvrCount} AVR pre-events")
@@ -322,12 +339,12 @@ internal static class HistoryCardRenderer
                     : SKColor.Parse(palette.Ok));
 
             using var severityPaint = new SKPaint { Color = severityColor, IsAntialias = true };
-            canvas.DrawText($"{dateText} · {durText}", innerLeft, rowTop + 12f, SKTextAlign.Left, metricFont, severityPaint);
-            canvas.DrawText(detailLine, innerLeft, rowTop + 29f, SKTextAlign.Left, microFont, mutedPaint);
+            canvas.DrawText($"{dateText} · {durText}", innerLeft, rowTop + PopoverLayoutConstants.HistoryOutageTitleOffsetY, SKTextAlign.Left, metricFont, severityPaint);
+            canvas.DrawText(detailLine, innerLeft, rowTop + PopoverLayoutConstants.HistoryOutageDetailOffsetY, SKTextAlign.Left, microFont, mutedPaint);
 
             if (i < count - 1)
             {
-                float dividerY = rowTop + PopoverLayoutConstants.HistoryOutageRowHeight - 6f;
+                float dividerY = rowTop + PopoverLayoutConstants.HistoryOutageRowHeight - PopoverLayoutConstants.HistoryOutageDividerInsetBottom;
                 canvas.DrawLine(innerLeft, dividerY, innerRight, dividerY, divPaint);
             }
 
@@ -364,11 +381,11 @@ internal static class HistoryCardRenderer
         int totalAvr = window.Sum(d => d.AvrEventCount);
         int totalOutages = window.Sum(d => d.OutageCount);
 
-        float colW = (innerRight - innerLeft) / 4f;
+        float colW = (innerRight - innerLeft) / PopoverLayoutConstants.HistoryKpiColumns;
         DrawKpi(canvas, innerLeft, dividerY, LocalizationConstants.TotalKwhKpiLabel, PopoverViewModel.FormatEnergyText(totalKwh), ResolveKwhColor(avgKwh, palette), microFont, valueFont, mutedPaint);
         DrawKpi(canvas, innerLeft + colW, dividerY, LocalizationConstants.AvgPerDayKpiLabel, PopoverViewModel.FormatEnergyText(avgKwh), ResolveKwhColor(avgKwh, palette), microFont, valueFont, mutedPaint);
         DrawKpi(canvas, innerLeft + (colW * 2f), dividerY, LocalizationConstants.AvrFixesKpiLabel, totalAvr.ToString(CultureInfo.InvariantCulture), totalAvr > 0 ? SKColor.Parse(palette.Warning) : SKColor.Parse(palette.Ok), microFont, valueFont, mutedPaint);
-        DrawKpi(canvas, innerLeft + (colW * 3f), dividerY, LocalizationConstants.OutagesKpiLabel, totalOutages.ToString(CultureInfo.InvariantCulture), totalOutages >= 3 ? SKColor.Parse(palette.Danger) : (totalOutages > 0 ? SKColor.Parse(palette.Warning) : SKColor.Parse(palette.Ok)), microFont, valueFont, mutedPaint);
+        DrawKpi(canvas, innerLeft + (colW * 3f), dividerY, LocalizationConstants.OutagesKpiLabel, totalOutages.ToString(CultureInfo.InvariantCulture), totalOutages >= PopoverLayoutConstants.HistoryOutagesDangerCount ? SKColor.Parse(palette.Danger) : (totalOutages > 0 ? SKColor.Parse(palette.Warning) : SKColor.Parse(palette.Ok)), microFont, valueFont, mutedPaint);
     }
 
     private static void DrawKpi(
@@ -382,9 +399,9 @@ internal static class HistoryCardRenderer
         SKFont valueFont,
         SKPaint mutedPaint)
     {
-        canvas.DrawText(label, x, dividerY + 15f, SKTextAlign.Left, microFont, mutedPaint);
+        canvas.DrawText(label, x, dividerY + PopoverLayoutConstants.HistoryKpiLabelOffsetY, SKTextAlign.Left, microFont, mutedPaint);
         using var valPaint = new SKPaint { Color = valueColor, IsAntialias = true };
-        canvas.DrawText(value, x, dividerY + 32f, SKTextAlign.Left, valueFont, valPaint);
+        canvas.DrawText(value, x, dividerY + PopoverLayoutConstants.HistoryKpiValueOffsetY, SKTextAlign.Left, valueFont, valPaint);
     }
 
     internal static SKColor ResolveKwhColor(double kwh, ThemePalette palette) => kwh switch

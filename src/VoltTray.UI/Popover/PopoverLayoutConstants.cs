@@ -43,6 +43,71 @@ internal static class PopoverLayoutConstants
     public const float HistoryBarWidthScreenRatio = 0.78f;
     public const float HistoryPcOffPillHeight = 6f;
     public const float HistoryPcOffPillRadius = 3f;
+
+    public const float HistoryTitleCenterOffsetY = 8f;
+    public const float HistoryTabContainerPadX = 3f;
+    public const float HistoryTabContainerPadY = 2f;
+    public const float HistoryTabContainerRadius = 7f;
+    public const byte HistoryTabContainerAlpha = 55;
+    public const float HistoryTabActiveRadius = 5f;
+    public const byte HistoryTabActiveFillAlpha = 36;
+    public const int HistoryMonthWindowDays = 30;
+    public const int HistoryFiveDayWindowDays = 5;
+
+    public const float HistorySubtitleOffsetY = 46f;
+    public const float HistoryContentTopOffsetY = 54f;
+    public const float HistoryContentBottomGap = 10f;
+    public const float HistoryMinPlotHeight = 30f;
+    public const float HistoryWeekdayHeaderOffsetY = 66f;
+    public const float HistoryCalendarGridTopOffsetY = 74f;
+    public const float HistoryCalendarMinGridHeight = 40f;
+
+    public const byte HistoryCalendarOffFillAlpha = 18;
+    public const byte HistoryCalendarOffStrokeAlpha = 95;
+    public const byte HistoryCalendarActiveFillAlpha = 52;
+    public const byte HistoryCalendarActiveStrokeAlpha = 135;
+    public const float HistoryCalendarOutageDotInset = 4.5f;
+    public const float HistoryCalendarDashOn = 3f;
+    public const float HistoryCalendarDashOff = 2f;
+
+    public const float HistoryLegendIconGap = 6f;
+    public const float HistoryLegendSeparatorGap = 8f;
+    public const float HistoryLegendDotOffsetY = 3.2f;
+    public const float HistoryLegendSquareOffsetY = 1f;
+    public const float HistoryLegendSquareRadius = 1.8f;
+    public const byte HistoryLegendSquareAlpha = 185;
+    public const float HistoryLegendDashOn = 2f;
+    public const float HistoryLegendDashOff = 1.5f;
+
+    public const float HistoryOutageEmptyTitleOffsetY = 74f;
+    public const float HistoryOutageEmptySubtitleOffsetY = 94f;
+    public const float HistoryOutageTitleOffsetY = 12f;
+    public const float HistoryOutageDetailOffsetY = 29f;
+    public const float HistoryOutageDividerInsetBottom = 6f;
+    public const int SecondsPerMinute = 60;
+
+    public const float HistoryKpiColumns = 4f;
+    public const float HistoryKpiLabelOffsetY = 15f;
+    public const float HistoryKpiValueOffsetY = 32f;
+    public const int HistoryOutagesDangerCount = 3;
+
+    public const float HistoryBarMinBoundsWidth = 4f;
+    public const float HistoryBarMinBoundsHeight = 24f;
+    public const float HistoryBarValueTopPadding = 14f;
+    public const float HistoryBarDayLabelBottomPadding = 14f;
+    public const float HistoryBarMinAreaHeight = 12f;
+    public const double HistoryBarAxisHalfSlotPadding = 0.5;
+    public const float HistoryBarMaxPillWidth = 48f;
+    public const float HistoryBarMinVisualHeight = 6f;
+    public const byte HistoryPcOffFillAlpha = 24;
+    public const byte HistoryPcOffStrokeAlpha = 140;
+    public const float HistoryPcOffDashOn = 3f;
+    public const float HistoryPcOffDashOff = 2.5f;
+    public const float HistoryPcOffEmDashGap = 5f;
+    public const float HistoryBarLabelTopClamp = 10f;
+    public const float HistoryBarLabelGap = 4f;
+    public const float HistoryBarDayLabelBottomInset = 2f;
+    public const double WattHoursPerKwh = 1000.0;
     public const int BarHeight = 8;
     public const int IconSizeSm = 14;
     public const int IconSizeMd = 15;

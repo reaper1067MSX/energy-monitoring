@@ -2,6 +2,7 @@ using System.Globalization;
 using ScottPlot;
 using SkiaSharp;
 using VoltTray.Core.History;
+using VoltTray.UI.Tokens;
 using VoltTray.UI.Tokens.Themes;
 
 namespace VoltTray.UI.Popover;
@@ -19,7 +20,9 @@ internal sealed class ScottPlotHistoryBarRenderer : IHistoryBarChartRenderer
         SKFont microFont,
         SKPaint mutedPaint)
     {
-        if (slots.Count == 0 || plotBounds.Width <= 4f || plotBounds.Height <= 24f)
+        if (slots.Count == 0 ||
+            plotBounds.Width <= PopoverLayoutConstants.HistoryBarMinBoundsWidth ||
+            plotBounds.Height <= PopoverLayoutConstants.HistoryBarMinBoundsHeight)
         {
             return;
         }
@@ -33,13 +36,13 @@ internal sealed class ScottPlotHistoryBarRenderer : IHistoryBarChartRenderer
             }
         }
 
-        float valueTopPadding = 14f;
-        float dayLabelBottomPadding = 14f;
         var barArea = new SKRect(
             plotBounds.Left,
-            plotBounds.Top + valueTopPadding,
+            plotBounds.Top + PopoverLayoutConstants.HistoryBarValueTopPadding,
             plotBounds.Right,
-            Math.Max(plotBounds.Top + valueTopPadding + 12f, plotBounds.Bottom - dayLabelBottomPadding));
+            Math.Max(
+                plotBounds.Top + PopoverLayoutConstants.HistoryBarValueTopPadding + PopoverLayoutConstants.HistoryBarMinAreaHeight,
+                plotBounds.Bottom - PopoverLayoutConstants.HistoryBarDayLabelBottomPadding));
 
         var plot = new Plot();
         plot.Layout.Frameless();
@@ -73,7 +76,11 @@ internal sealed class ScottPlotHistoryBarRenderer : IHistoryBarChartRenderer
             plot.Add.Bars(bars);
         }
 
-        plot.Axes.SetLimits(-0.5, slots.Count - 0.5, 0.0, maxKwh * PopoverLayoutConstants.HistoryBarAxisTopHeadroom);
+        plot.Axes.SetLimits(
+            -PopoverLayoutConstants.HistoryBarAxisHalfSlotPadding,
+            slots.Count - PopoverLayoutConstants.HistoryBarAxisHalfSlotPadding,
+            0.0,
+            maxKwh * PopoverLayoutConstants.HistoryBarAxisTopHeadroom);
 
         int renderW = Math.Max(1, (int)Math.Round(barArea.Width));
         int renderH = Math.Max(1, (int)Math.Round(barArea.Height));
@@ -88,7 +95,7 @@ internal sealed class ScottPlotHistoryBarRenderer : IHistoryBarChartRenderer
         }
 
         float colW = plotBounds.Width / slots.Count;
-        float pillW = Math.Min(48f, colW * PopoverLayoutConstants.HistoryBarWidthScreenRatio);
+        float pillW = Math.Min(PopoverLayoutConstants.HistoryBarMaxPillWidth, colW * PopoverLayoutConstants.HistoryBarWidthScreenRatio);
         float maxScaleY = (float)(maxKwh * PopoverLayoutConstants.HistoryBarAxisTopHeadroom);
 
         for (int i = 0; i < slots.Count; i++)
@@ -96,7 +103,7 @@ internal sealed class ScottPlotHistoryBarRenderer : IHistoryBarChartRenderer
             (DateOnly date, DailyTelemetrySummary? summary) = slots[i];
             float centerX = plotBounds.Left + (colW * i) + (colW / 2f);
             string dayLabel = i == slots.Count - 1
-                ? "Today"
+                ? LocalizationConstants.TodayShortLabel
                 : date.ToString("ddd", CultureInfo.InvariantCulture);
 
             if (summary is null || summary.EnergyKwh <= 0.0)
@@ -106,25 +113,25 @@ internal sealed class ScottPlotHistoryBarRenderer : IHistoryBarChartRenderer
                 var offRect = new SKRect(centerX - (pillW / 2f), barArea.Bottom - pillH, centerX + (pillW / 2f), barArea.Bottom);
                 using var offFill = new SKPaint
                 {
-                    Color = SKColor.Parse(palette.Border).WithAlpha(24),
+                    Color = SKColor.Parse(palette.Border).WithAlpha(PopoverLayoutConstants.HistoryPcOffFillAlpha),
                     IsAntialias = true
                 };
                 canvas.DrawRoundRect(offRect, pillR, pillR, offFill);
 
                 using var offStroke = new SKPaint
                 {
-                    Color = SKColor.Parse(palette.Border).WithAlpha(140),
+                    Color = SKColor.Parse(palette.Border).WithAlpha(PopoverLayoutConstants.HistoryPcOffStrokeAlpha),
                     Style = SKPaintStyle.Stroke,
                     StrokeWidth = PopoverLayoutConstants.StrokeThin,
-                    PathEffect = SKPathEffect.CreateDash([3f, 2.5f], 0f),
+                    PathEffect = SKPathEffect.CreateDash([PopoverLayoutConstants.HistoryPcOffDashOn, PopoverLayoutConstants.HistoryPcOffDashOff], 0f),
                     IsAntialias = true
                 };
                 canvas.DrawRoundRect(offRect, pillR, pillR, offStroke);
-                canvas.DrawText("—", centerX, offRect.Top - 5f, SKTextAlign.Center, microFont, mutedPaint);
+                canvas.DrawText(LocalizationConstants.PcOffDashSymbol, centerX, offRect.Top - PopoverLayoutConstants.HistoryPcOffEmDashGap, SKTextAlign.Center, microFont, mutedPaint);
             }
             else
             {
-                float barH = Math.Max(6f, (float)(summary.EnergyKwh / maxScaleY) * barArea.Height);
+                float barH = Math.Max(PopoverLayoutConstants.HistoryBarMinVisualHeight, (float)(summary.EnergyKwh / maxScaleY) * barArea.Height);
                 float barTop = barArea.Bottom - barH;
                 SKColor barColor = HistoryCardRenderer.ResolveKwhColor(summary.EnergyKwh, palette);
                 var capRect = new SKRect(
@@ -136,13 +143,19 @@ internal sealed class ScottPlotHistoryBarRenderer : IHistoryBarChartRenderer
                 canvas.DrawRoundRect(capRect, PopoverLayoutConstants.HistoryBarCornerRadius, PopoverLayoutConstants.HistoryBarCornerRadius, capPaint);
 
                 string barLabel = summary.EnergyKwh < 1.0
-                    ? string.Create(CultureInfo.InvariantCulture, $"{(int)Math.Round(summary.EnergyKwh * 1000.0)}w")
+                    ? string.Create(CultureInfo.InvariantCulture, $"{(int)Math.Round(summary.EnergyKwh * PopoverLayoutConstants.WattHoursPerKwh)}w")
                     : summary.EnergyKwh.ToString("0.0", CultureInfo.InvariantCulture);
                 using var valPaint = new SKPaint { Color = barColor, IsAntialias = true };
-                canvas.DrawText(barLabel, centerX, Math.Max(plotBounds.Top + 10f, barTop - 4f), SKTextAlign.Center, microFont, valPaint);
+                canvas.DrawText(
+                    barLabel,
+                    centerX,
+                    Math.Max(plotBounds.Top + PopoverLayoutConstants.HistoryBarLabelTopClamp, barTop - PopoverLayoutConstants.HistoryBarLabelGap),
+                    SKTextAlign.Center,
+                    microFont,
+                    valPaint);
             }
 
-            canvas.DrawText(dayLabel, centerX, plotBounds.Bottom - 2f, SKTextAlign.Center, microFont, mutedPaint);
+            canvas.DrawText(dayLabel, centerX, plotBounds.Bottom - PopoverLayoutConstants.HistoryBarDayLabelBottomInset, SKTextAlign.Center, microFont, mutedPaint);
         }
     }
 }
