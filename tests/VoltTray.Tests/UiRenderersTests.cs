@@ -435,6 +435,25 @@ public class UiRenderersTests
 
         Assert.Equal(684, DesignTokens.Sizes.PopoverCardHeight);
 
+        byte[] fiveDaysBgra = renderer.RenderBgra32(new PopoverRenderState(
+            vm,
+            UITheme.Dark,
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            UseAcrylicBackdrop: true,
+            ActiveHistoryTab: HistoryViewTab.FiveDays));
+        int stride = DesignTokens.Sizes.PopoverWidth * 4;
+        var upperColors = new HashSet<uint>();
+        for (int y = 20; y < 260; y += 4)
+        {
+            for (int x = 20; x < DesignTokens.Sizes.PopoverWidth - 20; x += 4)
+            {
+                int offset = (y * stride) + (x * 4);
+                upperColors.Add(BitConverter.ToUInt32(fiveDaysBgra, offset));
+            }
+        }
+        Assert.True(upperColors.Count > 25, $"Expected rich upper popover content (header/cards) with 5 Days active, found only {upperColors.Count} distinct colors.");
+
         TelemetryHistorySnapshot multiOutageHistory = history with
         {
             RecentOutages =

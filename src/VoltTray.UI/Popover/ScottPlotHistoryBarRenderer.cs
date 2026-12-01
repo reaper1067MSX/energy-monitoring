@@ -77,10 +77,15 @@ internal sealed class ScottPlotHistoryBarRenderer : IHistoryBarChartRenderer
 
         int renderW = Math.Max(1, (int)Math.Round(barArea.Width));
         int renderH = Math.Max(1, (int)Math.Round(barArea.Height));
-        canvas.Save();
-        canvas.Translate(barArea.Left, barArea.Top);
-        plot.Render(canvas, renderW, renderH);
-        canvas.Restore();
+        var chartInfo = new SKImageInfo(renderW, renderH, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using SKSurface? chartSurface = SKSurface.Create(chartInfo);
+        if (chartSurface != null)
+        {
+            chartSurface.Canvas.Clear(SKColors.Transparent);
+            plot.Render(chartSurface.Canvas, renderW, renderH);
+            using SKImage chartImage = chartSurface.Snapshot();
+            canvas.DrawImage(chartImage, barArea.Left, barArea.Top, SKSamplingOptions.Default);
+        }
 
         float colW = plotBounds.Width / slots.Count;
         float barW = Math.Min(34f, colW - 10f);
