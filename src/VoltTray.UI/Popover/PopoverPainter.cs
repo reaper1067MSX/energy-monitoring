@@ -37,9 +37,11 @@ public sealed class PopoverPainter : IPopoverView
     private DateTimeOffset? _lastHiddenAt;
     private long _lastShownTickMs;
     private TelemetryHistorySnapshot? _lastHistory;
+    private IReadOnlyList<PopoverTooltipHitZone>? _cachedTooltipZones;
     private HWND _hwnd;
     private HCURSOR _handCursor;
     private HCURSOR _arrowCursor;
+    private HCURSOR _helpCursor;
 
     public bool IsVisible { get; private set; }
     public UpsTelemetry? CurrentTelemetry { get; private set; }
@@ -109,6 +111,7 @@ public sealed class PopoverPainter : IPopoverView
         CurrentTheme = theme;
         CurrentIconRect = iconRect;
         _lastHistory = history;
+        _cachedTooltipZones = null;
         CurrentViewModel = PopoverViewModel.FromTelemetry(telemetry, history: history);
         CurrentBounds = CalculatePlacement(iconRect, edge, workArea, DesignTokens.Sizes.PopoverCardHeight);
         IsVisible = true;
@@ -150,7 +153,7 @@ public sealed class PopoverPainter : IPopoverView
         }
 
         PopoverActionId nextHovered = CreateHitTestLayout().HitTest(x, y);
-        IReadOnlyList<PopoverTooltipHitZone> zones = PopoverTooltipLayout.BuildZones(
+        IReadOnlyList<PopoverTooltipHitZone> zones = _cachedTooltipZones ??= PopoverTooltipLayout.BuildZones(
             DesignTokens.Sizes.PopoverWidth,
             DesignTokens.Sizes.PopoverCardHeight,
             ActiveHistoryTab,
@@ -231,6 +234,7 @@ public sealed class PopoverPainter : IPopoverView
                 _ => HistoryViewTab.FiveDays
             };
             ActiveTooltip = null;
+            _cachedTooltipZones = null;
             InvalidateNativeWindow();
             return true;
         }
@@ -316,6 +320,7 @@ public sealed class PopoverPainter : IPopoverView
         if (!_hwnd.IsNull)
         {
             PInvoke.InvalidateRect(_hwnd, (RECT?)null, false);
+            PInvoke.UpdateWindow(_hwnd);
         }
     }
 
@@ -363,6 +368,7 @@ public sealed class PopoverPainter : IPopoverView
 
         _handCursor = PInvoke.LoadCursor(default, PInvoke.IDC_HAND);
         _arrowCursor = PInvoke.LoadCursor(default, PInvoke.IDC_ARROW);
+        _helpCursor = PInvoke.LoadCursor(default, PInvoke.IDC_HELP);
         HMODULE hInstance = PInvoke.GetModuleHandle((PCWSTR)null);
         string title = CurrentViewModel?.Title ?? nameof(PopoverPainter);
 
@@ -468,7 +474,11 @@ public sealed class PopoverPainter : IPopoverView
             {
                 (int x, int y) = DecodePoint(lParam.Value);
                 HandlePointerMove(x, y);
-                HCURSOR cursor = HoveredAction != PopoverActionId.None ? _handCursor : _arrowCursor;
+                HCURSOR cursor = HoveredAction != PopoverActionId.None
+                    ? _handCursor
+                    : ActiveTooltip.HasValue
+                        ? _helpCursor
+                        : _arrowCursor;
                 if (!cursor.IsNull)
                 {
                     PInvoke.SetCursor(cursor);

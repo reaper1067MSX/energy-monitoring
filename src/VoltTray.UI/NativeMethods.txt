@@ -23,6 +23,7 @@ GetModuleHandle
 ShowWindow
 SetWindowPos
 InvalidateRect
+UpdateWindow
 BeginPaint
 EndPaint
 RegisterWindowMessage
@@ -70,6 +71,7 @@ WA_INACTIVE
 HWND_TOPMOST
 IDC_ARROW
 IDC_HAND
+IDC_HELP
 AC_SRC_OVER
 AC_SRC_ALPHA
 BI_COMPRESSION
