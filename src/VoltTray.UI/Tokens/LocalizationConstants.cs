@@ -120,9 +120,14 @@ public static class LocalizationConstants
     public const string DailyEnergyLabel = "Daily Energy (kWh)";
     public const string PcOffLegendLabel = "— = PC off";
     public const string MonthlyCalendarLabel = "Monthly Calendar (kWh/day)";
+    public const string MonthCalendarLegendOffLabel = "Off";
+    public const string MonthCalendarLegendOutageLabel = "Outage";
     public const string TotalKwhKpiLabel = "TOTAL kWh";
     public const string AvgPerDayKpiLabel = "AVG / DAY";
     public const string AvrFixesKpiLabel = "AVR FIXES";
     public const string OutagesKpiLabel = "OUTAGES";
     public const string NoOutagesRecordedLabel = "No outages recorded";
+    public const string NoOutagesSubtitleLabel = "Grid stability 100% — events appear here automatically";
+    public const string OutageGridRestoredLabel = "Grid restored";
+    public const string OutageAutoShutdownRiskLabel = "Auto-shutdown avoided";
 }

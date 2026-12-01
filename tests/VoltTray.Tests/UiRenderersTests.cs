@@ -432,5 +432,35 @@ public class UiRenderersTests
                 ActiveHistoryTab: tab));
             Assert.True(png.Length > 1000);
         }
+
+        Assert.Equal(684, DesignTokens.Sizes.PopoverCardHeight);
+
+        TelemetryHistorySnapshot multiOutageHistory = history with
+        {
+            RecentOutages =
+            [
+                new PowerOutageEvent(DateTimeOffset.UtcNow.AddDays(-1), 240, 25.10, 2),
+                new PowerOutageEvent(DateTimeOffset.UtcNow.AddDays(-5), 840, 23.40, 0),
+                new PowerOutageEvent(DateTimeOffset.UtcNow.AddDays(-12), 120, 25.80, 0)
+            ]
+        };
+        PopoverViewModel multiOutageVm = PopoverViewModel.FromTelemetry(telemetry, CultureInfo.InvariantCulture, multiOutageHistory);
+        byte[] outagesPng = renderer.RenderPng(new PopoverRenderState(
+            multiOutageVm,
+            UITheme.Dark,
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            UseAcrylicBackdrop: true,
+            ActiveHistoryTab: HistoryViewTab.OutageDays));
+        Assert.True(outagesPng.Length > 1000);
+
+        byte[] emptyOutagesPng = renderer.RenderPng(new PopoverRenderState(
+            PopoverViewModel.FromTelemetry(telemetry, CultureInfo.InvariantCulture, history: null),
+            UITheme.Light,
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            UseAcrylicBackdrop: false,
+            ActiveHistoryTab: HistoryViewTab.OutageDays));
+        Assert.True(emptyOutagesPng.Length > 1000);
     }
 }

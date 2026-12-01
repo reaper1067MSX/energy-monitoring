@@ -164,6 +164,25 @@ public class TaskbarPillTests
         Assert.Equal(UpsOperationalState.Paused, pill.LastTelemetry.State);
     }
 
+    [Fact]
+    public void Win32FullscreenStateProvider_CoversMonitor_DetectsBorderlessFullscreenAndIgnoresShellOrMaximized()
+    {
+        var monitor = new ViewRect(0, 0, 1920, 1080);
+
+        // Borderless fullscreen remote app (e.g. HelpWire) covering full monitor
+        Assert.True(Win32FullscreenStateProvider.CoversMonitor(new ViewRect(0, 0, 1920, 1080), monitor, "HelpWireWindowClass"));
+        Assert.True(Win32FullscreenStateProvider.CoversMonitor(new ViewRect(-2, -2, 1922, 1082), monitor, "Chrome_WidgetWin_1"));
+
+        // Standard maximized window stops at taskbar work area
+        Assert.False(Win32FullscreenStateProvider.CoversMonitor(new ViewRect(0, 0, 1920, 1032), monitor, "Chrome_WidgetWin_1"));
+
+        // Desktop, taskbar, and VoltTray windows must never trigger fullscreen suppression
+        Assert.False(Win32FullscreenStateProvider.CoversMonitor(monitor, monitor, "Progman"));
+        Assert.False(Win32FullscreenStateProvider.CoversMonitor(monitor, monitor, "WorkerW"));
+        Assert.False(Win32FullscreenStateProvider.CoversMonitor(monitor, monitor, "Shell_TrayWnd"));
+        Assert.False(Win32FullscreenStateProvider.CoversMonitor(monitor, monitor, "VoltTray_TaskbarPill"));
+    }
+
     private sealed class RecordingPillView : ITaskbarPillView
     {
         public event Action? OnPillLeftClicked { add { } remove { } }

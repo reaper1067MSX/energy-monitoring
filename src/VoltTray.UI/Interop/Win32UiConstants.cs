@@ -18,6 +18,11 @@ internal static class Win32UiConstants
     public const string ReBarWindowClass = "ReBarWindow32";
     public const string TaskSwWindowClass = "MSTaskSwWClass";
     public const string Win11CompositionBridgeClass = "Windows.UI.Composition.DesktopWindowContentBridge";
+    public const string ProgmanWindowClass = "Progman";
+    public const string WorkerWWindowClass = "WorkerW";
+    public const string SecondaryShellTrayWndClass = "Shell_SecondaryTrayWnd";
+    public const int ZOrderScanLimit = 64;
+    public const int ClassNameBufferLength = 128;
 
     public const int Dpi100 = 96;
     public const int Dpi125 = 120;

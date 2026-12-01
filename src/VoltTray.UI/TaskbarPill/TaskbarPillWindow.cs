@@ -701,6 +701,17 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
                     SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
                 _isWindowShown = true;
             }
+            else if (!_isParentedToShellTray && IsBuriedBehindShellTray())
+            {
+                PInvoke.SetWindowPos(
+                    _hwnd,
+                    new HWND((void*)-1),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
+            }
         }
         finally
         {
@@ -716,5 +727,36 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
 
             PInvoke.DeleteDC(memDc);
         }
+    }
+
+    private bool IsBuriedBehindShellTray()
+    {
+        if (_hwnd.IsNull)
+        {
+            return false;
+        }
+
+        HWND shellTray = FindTopLevelWindow(Win32UiConstants.ShellTrayWndClass);
+        if (shellTray.IsNull)
+        {
+            return false;
+        }
+
+        HWND cursor = _hwnd;
+        for (int i = 0; i < Win32UiConstants.ZOrderScanLimit; i++)
+        {
+            cursor = PInvoke.GetWindow(cursor, GET_WINDOW_CMD.GW_HWNDPREV);
+            if (cursor.IsNull)
+            {
+                return false;
+            }
+
+            if (cursor == shellTray)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

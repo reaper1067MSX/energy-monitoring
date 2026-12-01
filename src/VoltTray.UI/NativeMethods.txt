@@ -28,6 +28,10 @@ EndPaint
 RegisterWindowMessage
 FindWindow
 FindWindowEx
+GetWindow
+GetForegroundWindow
+MonitorFromWindow
+GetClassName
 GetWindowRect
 SetParent
 GetParent
