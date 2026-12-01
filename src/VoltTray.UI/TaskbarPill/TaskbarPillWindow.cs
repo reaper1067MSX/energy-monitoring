@@ -53,6 +53,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
     public ViewRect CurrentBounds { get; private set; }
     public int TaskbarRecoveryCount { get; private set; }
     internal bool IsTooltipRegistered { get; private set; }
+    internal bool IsTooltipVisible => !_tooltipHwnd.IsNull && PInvoke.IsWindowVisible(_tooltipHwnd);
 
     public TaskbarPillWindow(
         ITaskbarPillPlacementCalculator? placementCalculator = null,
@@ -172,12 +173,14 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
 
         if (msg == PInvoke.WM_LBUTTONUP)
         {
+            HideTrackingTooltip();
             OnPillLeftClicked?.Invoke();
             return true;
         }
 
         if (msg == PInvoke.WM_RBUTTONUP)
         {
+            HideTrackingTooltip();
             OnPillRightClicked?.Invoke();
             return true;
         }
@@ -302,6 +305,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
 
         if (!_hwnd.IsNull)
         {
+            HideTrackingTooltip();
             PInvoke.ShowWindow(_hwnd, SHOW_WINDOW_CMD.SW_HIDE);
         }
     }
@@ -486,7 +490,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             var toolInfo = new TTTOOLINFOW
             {
                 cbSize = GetToolInfoV2Size(),
-                uFlags = (TOOLTIP_FLAGS)(Win32UiConstants.TtfIdIsHwnd | Win32UiConstants.TtfSubclass),
+                uFlags = (TOOLTIP_FLAGS)(Win32UiConstants.TtfIdIsHwnd | Win32UiConstants.TtfTrack | Win32UiConstants.TtfAbsolute),
                 hwnd = _hwnd,
                 uId = (nuint)_hwnd.Value,
                 lpszText = new PWSTR(initialTextPtr)
@@ -556,6 +560,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
         if (needsRender)
         {
             ApplyTelemetryOnOwningThread();
+            ShowTrackingTooltip();
         }
     }
 
@@ -572,10 +577,51 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             }
         }
 
+        HideTrackingTooltip();
         if (needsRender)
         {
             ApplyTelemetryOnOwningThread();
         }
+    }
+
+    private unsafe void ShowTrackingTooltip()
+    {
+        if (_tooltipHwnd.IsNull || _hwnd.IsNull || string.IsNullOrWhiteSpace(_lastTooltipText))
+        {
+            return;
+        }
+
+        int x = Math.Max(Win32UiConstants.TooltipScreenEdgeMarginPx, CurrentBounds.Left);
+        int y = Math.Max(Win32UiConstants.TooltipScreenEdgeMarginPx, CurrentBounds.Top - Win32UiConstants.TooltipAbovePillOffsetPx);
+        nint packedPoint = ((nint)y << 16) | (nint)(x & 0xFFFF);
+        PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmTrackPosition, default, new LPARAM(packedPoint));
+
+        var toolInfo = new TTTOOLINFOW
+        {
+            cbSize = GetToolInfoV2Size(),
+            uFlags = (TOOLTIP_FLAGS)Win32UiConstants.TtfIdIsHwnd,
+            hwnd = _hwnd,
+            uId = (nuint)_hwnd.Value
+        };
+        PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmTrackActivate, new WPARAM(1), new LPARAM((nint)(&toolInfo)));
+        EnsureTooltipTopmost();
+    }
+
+    private unsafe void HideTrackingTooltip()
+    {
+        if (_tooltipHwnd.IsNull || _hwnd.IsNull)
+        {
+            return;
+        }
+
+        var toolInfo = new TTTOOLINFOW
+        {
+            cbSize = GetToolInfoV2Size(),
+            uFlags = (TOOLTIP_FLAGS)Win32UiConstants.TtfIdIsHwnd,
+            hwnd = _hwnd,
+            uId = (nuint)_hwnd.Value
+        };
+        PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmTrackActivate, default, new LPARAM((nint)(&toolInfo)));
     }
 
     private unsafe void AnchorToShellTray()

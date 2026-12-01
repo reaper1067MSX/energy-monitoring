@@ -51,12 +51,17 @@ internal static class Win32UiConstants
     public const uint TtsNoPrefix = 0x02u;
     public const uint TtmActivate = 0x0401u;
     public const uint TtmSetDelayTime = 0x0403u;
+    public const uint TtmTrackActivate = 0x0411u;
+    public const uint TtmTrackPosition = 0x0412u;
     public const uint TtdtInitial = 3u;
     public const uint TtmAddToolW = 0x0432u;
     public const uint TtmUpdateTipTextW = 0x0439u;
     public const uint TtmSetMaxTipWidth = 0x0418u;
     public const uint TtfIdIsHwnd = 0x0001u;
-    public const uint TtfSubclass = 0x0010u;
+    public const uint TtfTrack = 0x0020u;
+    public const uint TtfAbsolute = 0x0080u;
     public const int TooltipMaxWidthPx = 320;
     public const int TooltipInitialDelayMs = 300;
+    public const int TooltipAbovePillOffsetPx = 30;
+    public const int TooltipScreenEdgeMarginPx = 4;
 }

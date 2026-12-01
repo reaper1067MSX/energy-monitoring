@@ -36,6 +36,7 @@ GetWindowRect
 SetParent
 GetParent
 IsWindow
+IsWindowVisible
 UpdateLayeredWindow
 SHQueryUserNotificationState
 PostMessage

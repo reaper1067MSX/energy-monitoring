@@ -49,6 +49,11 @@ public partial class Win32UiIntegrationTests
         Thread.Sleep(200);
         Assert.True(pill.IsTooltipRegistered, "Win32 tooltip tool registration (TTM_ADDTOOLW) failed.");
 
+        pill.HandleWindowMessage(0x0200, IntPtr.Zero, IntPtr.Zero);
+        Assert.True(pill.IsTooltipVisible, "Tracking tooltip should become visible on WM_MOUSEMOVE.");
+        pill.HandleWindowMessage(0x02A3, IntPtr.Zero, IntPtr.Zero);
+        Assert.False(pill.IsTooltipVisible, "Tracking tooltip should hide on WM_MOUSELEAVE.");
+
         uint gdiBeforePolling = GetGuiResources(processHandle, 0);
         for (int i = 0; i < 20; i++)
         {
