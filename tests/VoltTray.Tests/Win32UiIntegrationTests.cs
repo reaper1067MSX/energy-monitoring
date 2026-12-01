@@ -26,33 +26,35 @@ public partial class Win32UiIntegrationTests
         var clock = new StrongBox<DateTimeOffset>(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
         using var tray = new TrayRenderer(isLightTaskbarProvider: () => false);
         using var popover = new PopoverPainter(enableNativeWindow: true, clock: () => clock.Value);
-        using var pill = new TaskbarPillWindow(
+        using var pillWindow = new TaskbarPillWindow(
             new TaskbarPillPlacementCalculator(),
             new TaskbarPillSurfaceRenderer(TrayIconRasterizer.CreateDefault()),
             new Win32FullscreenStateProvider(),
             isLightTaskbarProvider: () => false,
             enableNativeWindow: true);
+        var tooltipProvider = new Win32TrackingTooltipProvider();
+        using var pill = new TooltipTaskbarPillDecorator(pillWindow, tooltipProvider);
 
         // Warm up one-time Win32/DWM/Shell initialization and bounded surface pools before measuring per-frame delta.
-        RunFrameTick(tray, popover, pill, telemetry, anchor, workArea);
+        RunFrameTick(tray, popover, pill, pillWindow, telemetry, anchor, workArea);
         clock.Value = clock.Value.AddMilliseconds(400);
         for (int w = 0; w < 20; w++)
         {
             tray.UpdateIcon(telemetry.State, telemetry.BatteryPercentage, dpi: 96);
             tray.SetTooltip("VoltTray Smoke");
             pill.Update(telemetry);
-            pill.HandleWindowMessage(0x0400 + 102, IntPtr.Zero, IntPtr.Zero);
-            pill.HandleWindowMessage(0x02E0, (IntPtr)144, IntPtr.Zero);
+            pillWindow.HandleWindowMessage(0x0400 + 102, IntPtr.Zero, IntPtr.Zero);
+            pillWindow.HandleWindowMessage(0x02E0, (IntPtr)144, IntPtr.Zero);
         }
 
         // Allow asynchronous DWM/Shell surface initialization to settle before steady-state measurement.
         Thread.Sleep(200);
-        Assert.True(pill.IsTooltipRegistered, "Win32 tooltip tool registration (TTM_ADDTOOLW) failed.");
+        Assert.True(tooltipProvider.IsRegistered, "Win32 tooltip tool registration (TTM_ADDTOOLW) failed.");
 
-        pill.HandleWindowMessage(0x0200, IntPtr.Zero, IntPtr.Zero);
-        Assert.True(pill.IsTooltipVisible, "Tracking tooltip should become visible on WM_MOUSEMOVE.");
-        pill.HandleWindowMessage(0x02A3, IntPtr.Zero, IntPtr.Zero);
-        Assert.False(pill.IsTooltipVisible, "Tracking tooltip should hide on WM_MOUSELEAVE.");
+        pillWindow.HandleWindowMessage(0x0200, IntPtr.Zero, IntPtr.Zero);
+        Assert.True(tooltipProvider.IsVisible, "Tracking tooltip should become visible on WM_MOUSEMOVE.");
+        pillWindow.HandleWindowMessage(0x02A3, IntPtr.Zero, IntPtr.Zero);
+        Assert.False(tooltipProvider.IsVisible, "Tracking tooltip should hide on WM_MOUSELEAVE.");
 
         uint gdiBeforePolling = GetGuiResources(processHandle, 0);
         for (int i = 0; i < 20; i++)
@@ -60,8 +62,8 @@ public partial class Win32UiIntegrationTests
             tray.UpdateIcon(telemetry.State, telemetry.BatteryPercentage, dpi: 96);
             tray.SetTooltip("VoltTray Smoke");
             pill.Update(telemetry);
-            pill.HandleWindowMessage(0x0400 + 102, IntPtr.Zero, IntPtr.Zero);
-            pill.HandleWindowMessage(0x02E0, (IntPtr)144, IntPtr.Zero);
+            pillWindow.HandleWindowMessage(0x0400 + 102, IntPtr.Zero, IntPtr.Zero);
+            pillWindow.HandleWindowMessage(0x02E0, (IntPtr)144, IntPtr.Zero);
         }
         uint gdiAfterPolling = GetGuiResources(processHandle, 0);
 
@@ -78,7 +80,8 @@ public partial class Win32UiIntegrationTests
     private static void RunFrameTick(
         TrayRenderer tray,
         PopoverPainter popover,
-        TaskbarPillWindow pill,
+        ITaskbarPillView pill,
+        TaskbarPillWindow pillWindow,
         UpsTelemetry telemetry,
         ViewRect anchor,
         ViewRect workArea)
@@ -91,7 +94,7 @@ public partial class Win32UiIntegrationTests
         popover.Hide();
 
         pill.Update(telemetry);
-        pill.HandleWindowMessage(0x0400 + 102, IntPtr.Zero, IntPtr.Zero);
-        pill.HandleWindowMessage(0x02E0, (IntPtr)144, IntPtr.Zero);
+        pillWindow.HandleWindowMessage(0x0400 + 102, IntPtr.Zero, IntPtr.Zero);
+        pillWindow.HandleWindowMessage(0x02E0, (IntPtr)144, IntPtr.Zero);
     }
 }

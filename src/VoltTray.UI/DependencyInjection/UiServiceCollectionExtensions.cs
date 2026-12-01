@@ -40,12 +40,15 @@ public static class UiServiceCollectionExtensions
                 sp.GetRequiredService<ITrayIconRasterizer>(),
                 sp.GetRequiredService<ISvgIconLibrary>()));
             services.AddSingleton<IFullscreenStateProvider, Win32FullscreenStateProvider>();
-            services.AddSingleton<ITaskbarPillView>(sp => new TaskbarPillWindow(
-                sp.GetRequiredService<ITaskbarPillPlacementCalculator>(),
-                sp.GetRequiredService<ITaskbarPillSurfaceRenderer>(),
-                sp.GetRequiredService<IFullscreenStateProvider>(),
-                WindowsThemeDetector.IsLightTaskbar,
-                enableNativeWindow: true));
+            services.AddSingleton<ITaskbarTooltipProvider, Win32TrackingTooltipProvider>();
+            services.AddSingleton<ITaskbarPillView>(sp => new TooltipTaskbarPillDecorator(
+                new TaskbarPillWindow(
+                    sp.GetRequiredService<ITaskbarPillPlacementCalculator>(),
+                    sp.GetRequiredService<ITaskbarPillSurfaceRenderer>(),
+                    sp.GetRequiredService<IFullscreenStateProvider>(),
+                    WindowsThemeDetector.IsLightTaskbar,
+                    enableNativeWindow: true),
+                sp.GetRequiredService<ITaskbarTooltipProvider>()));
         }
 
         return services;

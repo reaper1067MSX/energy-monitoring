@@ -183,6 +183,50 @@ public class TaskbarPillTests
         Assert.False(Win32FullscreenStateProvider.CoversMonitor(monitor, monitor, "VoltTray_TaskbarPill"));
     }
 
+    [Fact]
+    public void TooltipTaskbarPillDecorator_DelegatesFormattedMessageAndHoverLifecycleToProvider()
+    {
+        UpsTelemetry telemetry = UpsTelemetry.CreateDefault() with
+        {
+            InputVoltageAc = 119.5,
+            OutputVoltageAc = 119.5,
+            BatteryPercentage = 88
+        };
+
+        var fakeProvider = new FakeTooltipProvider();
+        var pillWindow = new TaskbarPillWindow(enableNativeWindow: false);
+        using var decorator = new TooltipTaskbarPillDecorator(pillWindow, fakeProvider);
+
+        decorator.Update(telemetry);
+        Assert.NotNull(fakeProvider.LastMessage);
+        Assert.Contains("In 119.5V · Out 119.5V · Bat 88%", fakeProvider.LastMessage.Value.Format(), StringComparison.Ordinal);
+
+        pillWindow.HandleWindowMessage(0x0200, IntPtr.Zero, IntPtr.Zero);
+        Assert.Equal(1, fakeProvider.ShowCount);
+
+        pillWindow.HandleWindowMessage(0x02A3, IntPtr.Zero, IntPtr.Zero);
+        Assert.Equal(1, fakeProvider.HideCount);
+
+        decorator.Hide();
+        Assert.Equal(2, fakeProvider.HideCount);
+    }
+
+    private sealed class FakeTooltipProvider : ITaskbarTooltipProvider
+    {
+        public bool IsRegistered => true;
+        public bool IsVisible => ShowCount > HideCount;
+        public TooltipMessage? LastMessage { get; private set; }
+        public int ShowCount { get; private set; }
+        public int HideCount { get; private set; }
+
+        public void Attach(nint ownerWindowHandle) { }
+        public void Update(TooltipMessage message) => LastMessage = message;
+        public void ShowAt(ViewRect anchorBounds) => ShowCount++;
+        public void Hide() => HideCount++;
+        public void EnsureTopmost() { }
+        public void Dispose() { }
+    }
+
     private sealed class RecordingPillView : ITaskbarPillView
     {
         public event Action? OnPillLeftClicked { add { } remove { } }
