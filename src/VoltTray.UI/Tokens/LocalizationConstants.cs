@@ -121,6 +121,7 @@ public static class LocalizationConstants
     public const string PcOffLegendLabel = "— = PC off";
     public const string MonthlyCalendarLabel = "Monthly Calendar (kWh/day)";
     public const string MonthCalendarLegendOffLabel = "Off";
+    public const string MonthCalendarLegendSeparator = "·";
     public const string MonthCalendarLegendOutageLabel = "Outage";
     public const string TotalKwhKpiLabel = "TOTAL kWh";
     public const string AvgPerDayKpiLabel = "AVG / DAY";

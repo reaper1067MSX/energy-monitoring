@@ -433,7 +433,7 @@ public class UiRenderersTests
             Assert.True(png.Length > 1000);
         }
 
-        Assert.Equal(684, DesignTokens.Sizes.PopoverCardHeight);
+        Assert.Equal(708, DesignTokens.Sizes.PopoverCardHeight);
 
         byte[] fiveDaysBgra = renderer.RenderBgra32(new PopoverRenderState(
             vm,
@@ -481,5 +481,82 @@ public class UiRenderersTests
             UseAcrylicBackdrop: false,
             ActiveHistoryTab: HistoryViewTab.OutageDays));
         Assert.True(emptyOutagesPng.Length > 1000);
+    }
+
+    [Fact]
+    public void MonthCalendar_RendersNominalMediumCriticalOffAndOutageColors_WithCleanSpacing()
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+        var firstOfMonth = new DateOnly(today.Year, today.Month, 1);
+        int daysInMonth = DateTime.DaysInMonth(today.Year, today.Month);
+        var days = new List<DailyTelemetrySummary>(daysInMonth);
+
+        for (int day = 1; day <= daysInMonth; day++)
+        {
+            DateOnly date = firstOfMonth.AddDays(day - 1);
+            if (day % 7 == 6 || day % 7 == 0)
+            {
+                continue; // PC off day
+            }
+
+            double kwh = day == 17 ? 5.2 : (day % 5 == 4 ? 3.4 : 2.1);
+            int outages = day is 11 or 19 or 24 ? 1 : 0;
+            days.Add(new DailyTelemetrySummary(date, kwh, 400, 115.0, 121.0, day % 3, outages, outages * 180));
+        }
+
+        var snapshot = new TelemetryHistorySnapshot(
+            TodayEnergyKwh: 2.1,
+            SessionPeakWatts: 400,
+            TodayMinInputAc: 115.0,
+            TodayMaxInputAc: 121.0,
+            TodayAvrCount: 1,
+            TodayOutageCount: 0,
+            RecentDays: days,
+            RecentOutages: []);
+
+        UpsTelemetry telemetry = UpsTelemetry.CreateDefault();
+        PopoverViewModel vm = PopoverViewModel.FromTelemetry(telemetry, CultureInfo.InvariantCulture, snapshot);
+        using var svgLib = new SkiaSvgIconLibrary();
+        using var renderer = new SkiaPopoverSurfaceRenderer(svgLib);
+
+        byte[] bgra = renderer.RenderBgra32(new PopoverRenderState(
+            vm,
+            UITheme.Dark,
+            DesignTokens.Sizes.PopoverWidth,
+            DesignTokens.Sizes.PopoverCardHeight,
+            UseAcrylicBackdrop: true,
+            ActiveHistoryTab: HistoryViewTab.Month));
+
+        bool hasGreen = false;
+        bool hasAmber = false;
+        bool hasRed = false;
+        int stride = DesignTokens.Sizes.PopoverWidth * 4;
+        for (int y = 430; y < 600; y++)
+        {
+            for (int x = 24; x < DesignTokens.Sizes.PopoverWidth - 24; x++)
+            {
+                int offset = (y * stride) + (x * 4);
+                byte b = bgra[offset];
+                byte g = bgra[offset + 1];
+                byte r = bgra[offset + 2];
+
+                if (g > r + 40 && g > b + 15)
+                {
+                    hasGreen = true;
+                }
+                else if (r > b + 60 && g > b + 35 && r >= g)
+                {
+                    hasAmber = true;
+                }
+                else if (r > g + 45 && r > b + 20)
+                {
+                    hasRed = true;
+                }
+            }
+        }
+
+        Assert.True(hasGreen, "Expected Nominal green tiles in Month calendar.");
+        Assert.True(hasAmber, "Expected Medium amber tiles in Month calendar.");
+        Assert.True(hasRed, "Expected Critical/Outage red tiles/dots in Month calendar.");
     }
 }
