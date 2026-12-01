@@ -36,7 +36,6 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
 
     private HWND _hwnd;
     private HWND _tooltipHwnd;
-    private uint _toolInfoSize;
     private UpsTelemetry? _lastTelemetry;
     private string? _lastTooltipText;
     private bool _isParentedToShellTray;
@@ -486,7 +485,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
         {
             var toolInfo = new TTTOOLINFOW
             {
-                cbSize = (uint)sizeof(TTTOOLINFOW),
+                cbSize = GetToolInfoV2Size(),
                 uFlags = (TOOLTIP_FLAGS)(Win32UiConstants.TtfIdIsHwnd | Win32UiConstants.TtfSubclass),
                 hwnd = _hwnd,
                 uId = (nuint)_hwnd.Value,
@@ -494,13 +493,6 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             };
 
             LRESULT added = PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmAddToolW, default, new LPARAM((nint)(&toolInfo)));
-            if (added.Value == 0)
-            {
-                toolInfo.cbSize = (uint)(sizeof(TTTOOLINFOW) - sizeof(nint));
-                added = PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmAddToolW, default, new LPARAM((nint)(&toolInfo)));
-            }
-
-            _toolInfoSize = toolInfo.cbSize;
             IsTooltipRegistered = added.Value != 0;
             if (IsTooltipRegistered)
             {
@@ -521,7 +513,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
         {
             var toolInfo = new TTTOOLINFOW
             {
-                cbSize = _toolInfoSize != 0 ? _toolInfoSize : (uint)sizeof(TTTOOLINFOW),
+                cbSize = GetToolInfoV2Size(),
                 uFlags = (TOOLTIP_FLAGS)Win32UiConstants.TtfIdIsHwnd,
                 hwnd = _hwnd,
                 uId = (nuint)_hwnd.Value,
@@ -531,6 +523,9 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView
             PInvoke.SendMessage(_tooltipHwnd, Win32UiConstants.TtmUpdateTipTextW, default, new LPARAM((nint)(&toolInfo)));
         }
     }
+
+    // TTTOOLINFOW_V2_SIZE excludes the v6-only lpReserved pointer so both ComCtl32 v6 and v5.82 hosts accept it on the first call.
+    private static unsafe uint GetToolInfoV2Size() => (uint)(sizeof(TTTOOLINFOW) - sizeof(nint));
 
     private void HandleMouseMove()
     {
