@@ -14,6 +14,19 @@ public static class LocalizationConstants
     public const int VkEscape = 0x1B;
     public const int VkSpace = 0x20;
 
+    public const string TooltipOnlineEn = "{model} · Online · {battery}% · Load {load}%";
+    public const string TooltipOnlineEs = "{model} · En línea · {battery} % · Carga {load} %";
+    public const string TooltipOnBatteryEn = "{model} · On battery · {battery}% · Runtime {runtime}";
+    public const string TooltipOnBatteryEs = "{model} · En batería · {battery} % · Autonomía {runtime}";
+    public const string TooltipAvrEn = "{model} · AVR Active · {battery}% · Output {volts} V";
+    public const string TooltipAvrEs = "{model} · Regulación AVR · {battery} % · Salida {volts} V";
+    public const string TooltipFaultEn = "{model} · UPS Fault · Inspect device";
+    public const string TooltipFaultEs = "{model} · Falla del UPS · Inspeccione el equipo";
+    public const string TooltipNoCommEn = "{model} · No communication · Check USB cable";
+    public const string TooltipNoCommEs = "{model} · Sin comunicación · Verifique cable USB";
+    public const string TooltipPausedEn = "{model} · Monitoring paused · Resumes in {minutes} min";
+    public const string TooltipPausedEs = "{model} · Monitoreo pausado · Se reanuda en {minutes} min";
+
     public const string StatusOnlineEn = "Online";
     public const string StatusOnlineEs = "En línea";
     public const string StatusOnBatteryEn = "On battery";
@@ -26,6 +39,20 @@ public static class LocalizationConstants
     public const string StatusNoCommEs = "Sin comunicación";
     public const string StatusPausedEn = "Paused";
     public const string StatusPausedEs = "Pausado";
+    public const string StatusDryRunBadgeEn = "Simulation";
+    public const string StatusDryRunBadgeEs = "Simulación";
+
+    public const string CardDefaultTitle = "VoltTray UPS";
+    public const string CardLastReadEn = "Last reading: {seconds} s ago";
+    public const string CardLastReadEs = "Última lectura: hace {seconds} s";
+    public const string CardDetailsEn = "Details";
+    public const string CardDetailsEs = "Detalles";
+    public const string CardPausedBannerEn = "USB monitoring paused. Will resume in {minutes} min.";
+    public const string CardPausedBannerEs = "Monitoreo USB pausado. Se reanudará en {minutes} min.";
+    public const string CardPausedResumeEn = "Resume";
+    public const string CardPausedResumeEs = "Reanudar";
+    public const string CardDryRunBannerEn = "Simulation mode active (Dry-Run). PC will not shut down.";
+    public const string CardDryRunBannerEs = "Modo simulación activo (Dry-Run). El PC no se apagará.";
 
     public const string GridSectionEn = "Grid & Inverter";
     public const string GridSectionEs = "Red e Inversor";
@@ -46,6 +73,9 @@ public static class LocalizationConstants
     public const string LoadCapacitySuffixEs = "carga";
     public const string LoadOfSeparatorEn = "of";
     public const string LoadOfSeparatorEs = "de";
+    // TODO(pending): sync Layout A & extra menu i18n keys to Assets/volttray-handoff/i18n/strings.{en,es}.json
+    public const string FaultRefLabelEn = "Fault Ref";
+    public const string FaultRefLabelEs = "Ref Umbral";
     public const string LastFaultLabelEn = "Last fault";
     public const string LastFaultLabelEs = "Últ. falla";
     public const string ModeLabelEn = "Mode";
@@ -67,6 +97,7 @@ public static class LocalizationConstants
 
     public const string BatteryTestEn = "Battery test";
     public const string BatteryTestEs = "Prueba de batería";
+    // TODO(pending): bind {seconds} countdown from strings.{en,es}.json once UpsTelemetry tracks self-test remaining seconds
     public const string BatteryTestRunningEn = "Test in progress";
     public const string BatteryTestRunningEs = "Prueba en curso";
     public const string MuteAlarmEn = "Mute alarm";
@@ -89,63 +120,130 @@ public static class LocalizationConstants
     public const string ExitCancelEn = "Cancel";
     public const string ExitCancelEs = "Cancelar";
 
-    public const string MenuOpenEn = "Open";
-    public const string MenuOpenEs = "Abrir panel";
-    public const string MenuUsbMonitoringEn = "USB monitoring active";
-    public const string MenuUsbMonitoringEs = "Monitoreo USB activo";
-    public const string MenuBatteryTestEn = "Battery test (10s)";
-    public const string MenuBatteryTestEs = "Prueba de batería (10s)";
+    public const string MenuOpenEn = "Open VoltTray";
+    public const string MenuOpenEs = "Abrir VoltTray";
+    public const string MenuUsbMonitoringEn = "USB monitoring";
+    public const string MenuUsbMonitoringEs = "Monitoreo USB";
+    public const string MenuBatteryTestEn = "Battery test (10 s)";
+    public const string MenuBatteryTestEs = "Prueba de batería (10 s)";
     public const string MenuMuteAlarmEn = "Mute alarm";
     public const string MenuMuteAlarmEs = "Silenciar alarma";
+    // TODO(pending): sync Layout A & extra menu i18n keys to Assets/volttray-handoff/i18n/strings.{en,es}.json
     public const string MenuDarkModeEn = "Dark mode";
     public const string MenuDarkModeEs = "Modo oscuro";
     public const string MenuCompactIconEn = "Compact icon (Ring)";
     public const string MenuCompactIconEs = "Ícono compacto (Anillo)";
-    public const string MenuExitEn = "Exit VoltTray...";
-    public const string MenuExitEs = "Salir de VoltTray...";
+    // TODO(pending): post-MVP settings window
+    public const string MenuSettingsEn = "Settings…";
+    public const string MenuSettingsEs = "Configuración…";
+    public const string MenuExitEn = "Exit VoltTray";
+    public const string MenuExitEs = "Salir de VoltTray";
 
+    public const string ToastOutageTitleEn = "Power outage detected";
+    public const string ToastOutageTitleEs = "Corte de energía detectado";
+    public const string ToastOutageBodyEn = "UPS is operating on battery ({battery}%). Estimated runtime: ≈ {minutes} min.";
+    public const string ToastOutageBodyEs = "El UPS está operando en batería ({battery} %). Autonomía estimada: ≈ {minutes} min.";
+    public const string ToastLowBatteryTitleEn = "Critical low battery";
+    public const string ToastLowBatteryTitleEs = "Batería baja crítica";
+    public const string ToastLowBatteryBodyEn = "UPS battery reached critical level. Initiating safe system shutdown.";
+    public const string ToastLowBatteryBodyEs = "La batería del UPS ha alcanzado el nivel crítico. Se iniciará el apagado seguro del equipo.";
+    public const string ToastWeakBatteryTitleEn = "Weak battery warning";
+    public const string ToastWeakBatteryTitleEs = "Advertencia de batería débil";
+    public const string ToastWeakBatteryBodyEn = "Battery voltage drop detected while utility power is present. Consider replacing batteries.";
+    public const string ToastWeakBatteryBodyEs = "Se detectó caída de tensión en la batería con red eléctrica presente. Considere reemplazar las baterías.";
+    public const string ToastRestoreTitleEn = "Utility power restored";
+    public const string ToastRestoreTitleEs = "Energía de red restaurada";
+    public const string ToastRestoreBodyEn = "Main electrical supply is normal. UPS is operating online.";
+    public const string ToastRestoreBodyEs = "El suministro eléctrico se ha normalizado. El UPS opera nuevamente en línea.";
+    public const string ToastDryRunTitleEn = "Shutdown simulation (Dry-Run)";
+    public const string ToastDryRunTitleEs = "Simulación de apagado (Dry-Run)";
+    public const string ToastDryRunBodyEn = "Emergency shutdown condition was met. PC will not shut down due to simulation mode.";
+    public const string ToastDryRunBodyEs = "Se cumplió la condición de apagado por emergencia. El equipo no se apagará debido al modo simulación.";
+
+    // TODO(pending): sync Layout A & extra menu i18n keys to Assets/volttray-handoff/i18n/strings.{en,es}.json
     public const string AcRangeLabel = "AC Range";
+    public const string AcRangeLabelEs = "Rango AC";
     public const string EventsLabel = "Events";
+    public const string EventsLabelEs = "Eventos";
     public const string StageLabel = "Stage";
+    public const string StageLabelEs = "Etapa";
     public const string StageFloatLabel = "Float";
+    public const string StageFloatLabelEs = "Flotación";
     public const string StageChargingLabel = "Charging";
+    public const string StageChargingLabelEs = "Cargando";
     public const string StageDischargingLabel = "Discharging";
+    public const string StageDischargingLabelEs = "Descargando";
     public const string FreeKpiLabel = "FREE";
+    public const string FreeKpiLabelEs = "LIBRE";
     public const string SessionMaxKpiLabel = "SESSION MAX";
+    public const string SessionMaxKpiLabelEs = "MÁX SESIÓN";
     public const string TodayKpiLabel = "TODAY";
+    public const string TodayKpiLabelEs = "HOY";
     public const string HistorySectionTitle = "Energy & Grid History";
+    public const string HistorySectionTitleEs = "Historial de Energía y Red";
     public const string HistoryTab5DaysLabel = "5 Days";
+    public const string HistoryTab5DaysLabelEs = "5 Días";
     public const string HistoryTabMonthLabel = "Month";
+    public const string HistoryTabMonthLabelEs = "Mes";
     public const string HistoryTabOutagesLabel = "Outage Days";
+    public const string HistoryTabOutagesLabelEs = "Cortes";
     public const string DailyEnergyLabel = "Daily Energy (kWh)";
+    public const string DailyEnergyLabelEs = "Energía diaria (kWh)";
     public const string PcOffLegendLabel = "— = PC off";
+    public const string PcOffLegendLabelEs = "— = PC apagado";
     public const string PcOffDashSymbol = "—";
     public const string TodayShortLabel = "Today";
+    public const string TodayShortLabelEs = "Hoy";
     public const string MonthlyCalendarLabel = "Monthly Calendar (kWh/day)";
+    public const string MonthlyCalendarLabelEs = "Calendario mensual (kWh/día)";
     public const string MonthCalendarLegendOffLabel = "Off";
+    public const string MonthCalendarLegendOffLabelEs = "Apagado";
     public const string MonthCalendarLegendSeparator = "·";
     public const string MonthCalendarLegendOutageLabel = "Outage";
+    public const string MonthCalendarLegendOutageLabelEs = "Corte";
     public const string TotalKwhKpiLabel = "TOTAL kWh";
+    public const string TotalKwhKpiLabelEs = "TOTAL kWh";
     public const string AvgPerDayKpiLabel = "AVG / DAY";
+    public const string AvgPerDayKpiLabelEs = "PROM / DÍA";
     public const string AvrFixesKpiLabel = "AVR FIXES";
+    public const string AvrFixesKpiLabelEs = "EVENTOS AVR";
     public const string OutagesKpiLabel = "OUTAGES";
+    public const string OutagesKpiLabelEs = "CORTES";
     public const string NoOutagesRecordedLabel = "No outages recorded";
+    public const string NoOutagesRecordedLabelEs = "Sin cortes registrados";
     public const string NoOutagesSubtitleLabel = "Grid stability 100% — events appear here automatically";
+    public const string NoOutagesSubtitleLabelEs = "Estabilidad de red 100 % — los eventos aparecen aquí automáticamente";
     public const string OutageGridRestoredLabel = "Grid restored";
+    public const string OutageGridRestoredLabelEs = "Red restaurada";
     public const string OutageAutoShutdownRiskLabel = "Auto-shutdown avoided";
+    public const string OutageAutoShutdownRiskLabelEs = "Apagado auto. evitado";
 
     public const string TipAcRange = "Lowest and highest AC wall voltage recorded today.";
+    public const string TipAcRangeEs = "Tensión AC mínima y máxima registrada hoy en la red.";
     public const string TipEvents = "AVR = Automatic Voltage Regulation fixes (grid sag/surge corrected without battery). Outages = real power cuts.";
+    public const string TipEventsEs = "AVR = correcciones automáticas de voltaje sin usar batería. Cortes = interrupciones reales de red.";
     public const string TipPeukertRuntime = "Estimated runtime at current load using Peukert's non-linear lead-acid discharge curve.";
+    public const string TipPeukertRuntimeEs = "Autonomía estimada a la carga actual usando la curva no lineal de Peukert para plomo-ácido.";
     public const string TipStage = "Float = 100% charged (gentle ~13.8V maintenance). Charging = recharging after outage. Discharging = running on battery.";
+    public const string TipStageEs = "Flotación = 100 % cargada (~13.8 V). Cargando = recarga tras corte. Descargando = en batería.";
     public const string TipHealthRint = "Battery health & internal resistance (Rint) measured from voltage sag during self-test or outage.";
+    public const string TipHealthRintEs = "Salud y resistencia interna (Rint) medidas por caída de tensión durante prueba o corte.";
     public const string TipFree = "Remaining UPS capacity before reaching the 1200 W hardware ceiling.";
+    public const string TipFreeEs = "Capacidad restante del UPS antes de alcanzar el límite de hardware de 1200 W.";
     public const string TipSessionMax = "Highest PC power draw recorded in this active session.";
+    public const string TipSessionMaxEs = "Mayor consumo de potencia del PC registrado en esta sesión activa.";
     public const string TipToday = "Total energy consumed today so far (Watts integrated over time).";
+    public const string TipTodayEs = "Energía total consumida hoy hasta el momento (vatios integrados en el tiempo).";
     public const string TipDailyEnergy = "Each bar shows total electricity (kWh) consumed by your setup on that day. Dashed slot means PC was off.";
+    public const string TipDailyEnergyEs = "Cada barra muestra la electricidad total (kWh) consumida ese día. El trazo discontinuo indica PC apagado.";
     public const string TipMonthlyCalendar = "30-day activity calendar. Blank dashed days mean the PC was off; dots mark power outages.";
+    public const string TipMonthlyCalendarEs = "Calendario de actividad de 30 días. Los días vacíos indican PC apagado; los puntos marcan cortes.";
     public const string TipTotalKwh = "Total energy consumed across the selected period (excluding off days).";
+    public const string TipTotalKwhEs = "Energía total consumida en el período seleccionado (excluyendo días apagado).";
     public const string TipAvgPerDay = "Average daily kWh across days the PC was actually used.";
+    public const string TipAvgPerDayEs = "Promedio diario en kWh durante los días en que el PC estuvo encendido.";
     public const string TipAvrFixes = "Automatic Voltage Regulation events (grid sag/surge fixed without battery).";
+    public const string TipAvrFixesEs = "Eventos de Regulación Automática de Voltaje (bajas/alzas corregidas sin batería).";
     public const string TipOutages = "Total power cuts where the UPS switched to battery.";
+    public const string TipOutagesEs = "Cortes eléctricos totales en los que el UPS conmutó a batería.";
 }

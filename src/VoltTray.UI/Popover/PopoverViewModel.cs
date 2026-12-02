@@ -75,10 +75,8 @@ public sealed record PopoverViewModel(
         string runtimeText = RuntimeDisplayFormatter.FormatRuntimeString(telemetry.EstimatedRuntimeMinutes)
             ?? LocalizationConstants.UnavailablePlaceholder;
 
-        bool hasDistinctFaultRef = telemetry.FaultReferenceVoltageAc.HasValue &&
-                                   Math.Abs(telemetry.FaultReferenceVoltageAc.Value - telemetry.InputVoltageAc) >= 0.05;
-        string? faultRefText = hasDistinctFaultRef
-            ? FormattableString.Invariant($"{telemetry.FaultReferenceVoltageAc!.Value:F1} V")
+        string? faultRefText = telemetry.FaultReferenceVoltageAc.HasValue
+            ? FormattableString.Invariant($"{telemetry.FaultReferenceVoltageAc.Value:F1} V")
             : null;
         string? temperatureText = telemetry.TemperatureCelsius.HasValue
             ? FormattableString.Invariant($"{telemetry.TemperatureCelsius.Value:F1} °C")

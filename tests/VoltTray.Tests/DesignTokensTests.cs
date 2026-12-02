@@ -11,11 +11,13 @@ public class DesignTokensTests
     [InlineData(UpsOperationalState.OnBattery, false, "#FFB84D")]
     [InlineData(UpsOperationalState.ChargingAvr, false, "#7CC4FF")]
     [InlineData(UpsOperationalState.Fault, false, "#FF7B72")]
+    [InlineData(UpsOperationalState.Paused, false, "#FFB84D")]
     [InlineData(UpsOperationalState.CommunicationsLost, false, "#9AA0A6")]
     [InlineData(UpsOperationalState.LineNormal, true, "#137A2C")]
     [InlineData(UpsOperationalState.OnBattery, true, "#A65600")]
     [InlineData(UpsOperationalState.ChargingAvr, true, "#005FB8")]
     [InlineData(UpsOperationalState.Fault, true, "#C42B1C")]
+    [InlineData(UpsOperationalState.Paused, true, "#A65600")]
     [InlineData(UpsOperationalState.CommunicationsLost, true, "#5F6368")]
     public void TrayStateColors_ResolveCorrectlyForTaskbarThemes(UpsOperationalState state, bool lightTaskbar, string expectedHex)
     {
@@ -29,7 +31,7 @@ public class DesignTokensTests
         var dark = DesignTokens.GetPalette(UITheme.Dark);
         var light = DesignTokens.GetPalette(UITheme.Light);
 
-        // 26 verified normative color pairs
+        // 28 verified normative color pairs
         var colorPairs = new (string Name, string Foreground, string Background)[]
         {
             // Dark theme pairs
@@ -57,6 +59,7 @@ public class DesignTokensTests
             ("TrayDark: OnBattery on Taskbar", DesignTokens.GetTrayStateColor(UpsOperationalState.OnBattery, false), dark.Taskbar),
             ("TrayDark: Avr on Taskbar", DesignTokens.GetTrayStateColor(UpsOperationalState.ChargingAvr, false), dark.Taskbar),
             ("TrayDark: Fault on Taskbar", DesignTokens.GetTrayStateColor(UpsOperationalState.Fault, false), dark.Taskbar),
+            ("TrayDark: Paused on Taskbar", DesignTokens.GetTrayStateColor(UpsOperationalState.Paused, false), dark.Taskbar),
             ("TrayDark: NoComm on Taskbar", DesignTokens.GetTrayStateColor(UpsOperationalState.CommunicationsLost, false), dark.Taskbar),
 
             // Tray state light taskbar pairs
@@ -64,10 +67,11 @@ public class DesignTokensTests
             ("TrayLight: OnBattery on Taskbar", DesignTokens.GetTrayStateColor(UpsOperationalState.OnBattery, true), light.Taskbar),
             ("TrayLight: Avr on Taskbar", DesignTokens.GetTrayStateColor(UpsOperationalState.ChargingAvr, true), light.Taskbar),
             ("TrayLight: Fault on Taskbar", DesignTokens.GetTrayStateColor(UpsOperationalState.Fault, true), light.Taskbar),
+            ("TrayLight: Paused on Taskbar", DesignTokens.GetTrayStateColor(UpsOperationalState.Paused, true), light.Taskbar),
             ("TrayLight: NoComm on Taskbar", DesignTokens.GetTrayStateColor(UpsOperationalState.CommunicationsLost, true), light.Taskbar),
         };
 
-        Assert.Equal(26, colorPairs.Length);
+        Assert.Equal(28, colorPairs.Length);
 
         foreach (var (name, fg, bg) in colorPairs)
         {
