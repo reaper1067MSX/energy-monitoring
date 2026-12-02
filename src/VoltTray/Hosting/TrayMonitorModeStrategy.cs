@@ -3,6 +3,7 @@ using VoltTray.Core.Telemetry;
 using VoltTray.Infrastructure.DependencyInjection;
 using VoltTray.Infrastructure.Hid;
 using VoltTray.Shared;
+using VoltTray.UI.Hosting;
 
 namespace VoltTray.Hosting;
 
@@ -29,15 +30,14 @@ public sealed class TrayMonitorModeStrategy : IApplicationModeStrategy
         try
         {
             UpsModelProfile modelProfile = ResolveModelProfile(_options);
-            using var bootstrapper = new TrayMonitorBootstrapper(_options, () => CreateUpsDevicePort(_options, modelProfile));
-            IHostLifecycle lifecycle = bootstrapper.Lifecycle;
-
-            lifecycle.ExitAction = () => Win32MessagePump.PostQuit(ApplicationExitCodes.Success);
-            lifecycle.Start(_options.PollingIntervalMs);
-
-            int exitCode = Win32MessagePump.Run();
-            lifecycle.Stop();
-            return exitCode;
+            return AvaloniaDesktopHost.Run(shutdown =>
+            {
+                var bootstrapper = new TrayMonitorBootstrapper(_options, () => CreateUpsDevicePort(_options, modelProfile));
+                IHostLifecycle lifecycle = bootstrapper.Lifecycle;
+                lifecycle.ExitAction = () => shutdown(ApplicationExitCodes.Success);
+                lifecycle.Start(_options.PollingIntervalMs);
+                return bootstrapper;
+            });
         }
         finally
         {
