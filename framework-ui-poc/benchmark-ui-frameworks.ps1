@@ -25,7 +25,7 @@ public static extern uint GetGuiResources(System.IntPtr hProcess, uint uiFlags);
 
 $PocRoot = $PSScriptRoot
 $CpuCoreCount = [Math]::Max(1, [Environment]::ProcessorCount)
-$CanonicalOrder = @('Baseline', 'Avalonia-Software', 'Avalonia-GPU', 'WebView2-OnDemand', 'WPF-Fluent')
+$CanonicalOrder = @('Baseline', 'Avalonia-Software', 'Avalonia-GPU', 'WebView2-OnDemand', 'WPF-Fluent', 'MewUI-MewCharts', 'MewUI-ScottPlot')
 
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 
@@ -103,6 +103,34 @@ function Get-TargetConfig {
                 IsNativeAot = $false
             }
         }
+        'MewUI-MewCharts' {
+            return [ordered]@{
+                Name = 'MewUI-MewCharts'
+                ProjectPath = Join-Path $PocRoot 'VoltTray.Poc.MewUI\VoltTray.Poc.MewUI.csproj'
+                PublishDir = Join-Path $PocRoot 'VoltTray.Poc.MewUI\bin\publish-mewcharts'
+                PublishDirSecondary = $null
+                ExeName = 'VoltTray.Poc.MewUI.exe'
+                ExtraArgs = @()
+                PublishMode = 'MewUiMewCharts'
+                PackagingNote = 'Self-contained trimmed single-file (MewCharts + zero SkiaSharp; EnableAotAnalyzer=true)'
+                HasExternalRuntime = $false
+                IsNativeAot = $false
+            }
+        }
+        'MewUI-ScottPlot' {
+            return [ordered]@{
+                Name = 'MewUI-ScottPlot'
+                ProjectPath = Join-Path $PocRoot 'VoltTray.Poc.MewUI\VoltTray.Poc.MewUI.csproj'
+                PublishDir = Join-Path $PocRoot 'VoltTray.Poc.MewUI\bin\publish-scottplot'
+                PublishDirSecondary = $null
+                ExeName = 'VoltTray.Poc.MewUI.exe'
+                ExtraArgs = @()
+                PublishMode = 'MewUiScottPlot'
+                PackagingNote = 'Self-contained trimmed single-file (ScottPlot 5 + SkiaSharp; EnableAotAnalyzer=true)'
+                HasExternalRuntime = $false
+                IsNativeAot = $false
+            }
+        }
         default {
             throw "Unknown target '$TargetName'. Valid targets: $($CanonicalOrder -join ', ')"
         }
@@ -144,6 +172,20 @@ function Invoke-TargetPublish {
                         -o $Config.PublishDirSecondary | Out-Host
                     if ($LASTEXITCODE -ne 0) { throw "dotnet publish (untrimmed) failed for $($Config.Name) (exit $LASTEXITCODE)" }
                 }
+            }
+            'MewUiMewCharts' {
+                & dotnet publish $Config.ProjectPath -c Release -r win-x64 --self-contained true `
+                    -p:ChartEngine=MewCharts -p:PublishSingleFile=true -p:PublishTrimmed=true -p:IncludeNativeLibrariesForSelfExtract=true `
+                    -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:CopyOutputSymbolsToPublishDirectory=false `
+                    -p:EnableAotAnalyzer=true -o $Config.PublishDir | Out-Host
+                if ($LASTEXITCODE -ne 0) { throw "dotnet publish (MewCharts) failed for $($Config.Name) (exit $LASTEXITCODE)" }
+            }
+            'MewUiScottPlot' {
+                & dotnet publish $Config.ProjectPath -c Release -r win-x64 --self-contained true `
+                    -p:ChartEngine=ScottPlot -p:PublishSingleFile=true -p:PublishTrimmed=true -p:IncludeNativeLibrariesForSelfExtract=true `
+                    -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:CopyOutputSymbolsToPublishDirectory=false `
+                    -p:EnableAotAnalyzer=true -o $Config.PublishDir | Out-Host
+                if ($LASTEXITCODE -ne 0) { throw "dotnet publish (ScottPlot) failed for $($Config.Name) (exit $LASTEXITCODE)" }
             }
             default {
                 & dotnet publish $Config.ProjectPath -c Release -r win-x64 --self-contained true -o $Config.PublishDir | Out-Host

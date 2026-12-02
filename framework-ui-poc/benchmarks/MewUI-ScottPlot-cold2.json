@@ -1,0 +1,37 @@
+﻿{
+  "framework": "MewUI 0.22.1 (ScottPlot5)",
+  "renderMode": "Default",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 1,
+  "settleSeconds": 0,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 338.862,
+      "tabSwitchMs": 45.476,
+      "tooltipHoverMs": 74.299,
+      "themeToggleMs": 15.621,
+      "closeMs": 15.211
+    }
+  ],
+  "meanOpenLatencyMs": 338.862,
+  "p95OpenLatencyMs": 338.862,
+  "maxOpenLatencyMs": 338.862,
+  "meanTabSwitchLatencyMs": 45.476,
+  "p95TabSwitchLatencyMs": 45.476,
+  "maxTabSwitchLatencyMs": 45.476,
+  "preBenchmarkWorkingSetBytes": 34451456,
+  "preBenchmarkPrivateMemoryBytes": 10764288,
+  "preBenchmarkManagedHeapBytes": 429992,
+  "postGcWorkingSetBytes": 65859584,
+  "postGcPrivateMemoryBytes": 19283968,
+  "postGcManagedHeapBytes": 1451840,
+  "memoryDeltaBytes": 8519680,
+  "gcGen0Count": 2,
+  "gcGen1Count": 2,
+  "gcGen2Count": 2,
+  "completedUtc": "2026-12-02T04:29:38.7709822+00:00",
+  "notes": "MewUI 0.22.1 Layout A (ScottPlot5, Default backend)."
+}

@@ -187,3 +187,40 @@ Tolerance bands from `ORIGINAL_REQUEST.md` / `rfc-ui-framework-evaluation.md`:
 - [x] **Reproducible full-tree Release benchmark (`600s` + `20` cycles + `30s` settle)**: `benchmark-ui-frameworks.ps1` executed against all **5** targets (`Baseline`, `Avalonia-Software`, `Avalonia-GPU`, `WebView2-OnDemand`, `WPF-Fluent`) measuring full process tree standby RAM/CPU/GPU, 20 cycles with `Stopwatch` latencies, post-GC RAM/GDI/handles, publish size, and cold start.
 - [x] **Three-tier Tolerance-Band evaluation**: All 5 targets explicitly scored against **Target / Acceptable Tolerance / Kill** in both `benchmarks/benchmark-summary.{json,csv}` and §4 above.
 - [x] **Layout A declarative parity & R5 decision**: Each finalist POC implements the Layout A slice (`5 Days` `ScottPlot 5`, dynamic `Month` grid with per-day tooltips, `Outage Days`, Dark/Light toggle, `TrayIcon`, `2s` polling) using its native declarative syntax, contrasted against `src/VoltTray.UI` LOC/architecture with a clear evidence-backed recommendation.
+
+---
+
+## 8. Addendum (`spike/mewui-poc`): MewUI `0.22.1` (`MewCharts` vs `ScottPlot 5`) vs Avalonia `12.2.1` (`Software`)
+
+> **Measurement Note**: Both `MewUI` variants were measured on branch `spike/mewui-poc` in `Release` `win-x64` (`PublishTrimmed=true`, `PublishSingleFile=true`, `MewUIBackend=Gdi`, `EnableAotAnalyzer=true`) with **`120s` standby** (vs `600s` for the initial 5 targets), **`20` interaction cycles**, and **`30s` post-GC settle**.
+> **NuGet `0.22.1` Gap**: Contrary to upstream GitHub `main` docs, `Aprillz.MewUI` `0.22.1` on NuGet does **not** yet ship `TrayIcon` (requiring `Win32TrayHost` via `Shell_NotifyIconW` `[LibraryImport]`, and explicit `Win32Platform.Register()` / `GdiBackend.Register()` calls so trimming preserves platform/backend initialization).
+
+### 8.1 Measured Comparison vs `Baseline` & `Avalonia-Software`
+
+| Metric | `Baseline` (`Win32 + SkiaSharp`) | `Avalonia-Software` (`12.2.1`) | `MewUI-MewCharts` (`0.22.1`) | `MewUI-ScottPlot` (`0.22.1`) |
+|---|---:|---:|---:|---:|
+| **Standby Private WS (`MB`)** | `11.71` *(Target)* | `22.75` *(Target)* | **`5.85`** *(Target)* | **`5.92`** *(Target)* |
+| **Idle CPU (`%`)** | `0.011%` *(Target)* | `0.010%` *(Target)* | `0.018%` *(Target)* | **`0.009%`** *(Target)* |
+| **Idle GPU Processes** | `0` *(Target)* | `0` *(Target)* | `0` *(Target)* | `0` *(Target)* |
+| **Warm Open Mean / P95 (`ms`)** | `13.38 / 9.11` *(Target)* | `39.08 / 31.97` *(Target)* | `32.10 / 42.06` *(Target)* | `32.88 / 16.73` *(Target)* |
+| **2-Tab Switch Mean / P95 (`ms`)** | `19.86 / 23.95` *(Target)* | `38.87 / 56.95` *(Acceptable)* | `35.15 / 51.98` *(Acceptable)* | **`31.25 / 35.55`** *(Target)* |
+| **Post-Settle Tree Private WS (`MB`)** | `21.04` | `50.21` | `32.80` | `37.20` |
+| **Post-Settle GDI Objects** | `45` | `24` | `27` | `27` |
+| **Cold Start Warm (`ms`)** | `657.89` | `2,063.65` | `1,060.52` | `1,060.41` |
+| **Published `win-x64` Exe (`MB`)** | `90.71` *(Acceptable)* | `20.28` *(Target, trimmed)* | **`11.53`** *(Target, zero Skia)* | `16.89` *(Target, trimmed)* |
+| **Authored UI LOC (excl. runner)** | `5,039` raw | `2,066` raw | **~820** raw | **~843** raw |
+| **Overall Tolerance Verdict** | **Acceptable** | **Acceptable** | **Acceptable** | **Target** |
+
+### 8.2 Chart Engine Delimitation: `ScottPlot 5` vs `Aprillz.MewUI.MewCharts`
+
+| Criterion | `Aprillz.MewUI.MewCharts` (`0.22.1`) | `ScottPlot 5.1.59` (`SkiaSharp` / `AvaPlot`) |
+|---|---|---|
+| **SkiaSharp Dependency** | **None** (`0` native `libSkiaSharp.dll`) | Requires `SkiaSharp` (`+5.36 MB` exe: `16.89 MB` vs `11.53 MB`) |
+| **Standby RAM Impact** | `5.85 MB` | `5.92 MB` (`+0.07 MB` — negligible in standby) |
+| **Warm Tab-Switch P95 Latency** | `51.98 ms` *(Acceptable)* | **`35.55 ms`** *(Target — 16.4 ms faster)* |
+| **API Ergonomics & Layout A Parity** | `LiveChartsCore` Cartesian wrapper (`ColumnSeries<double>`); built for animated series rather than static rounded bar pills + dashed PC-off markers | Full pixel/axis control (`BarPlot`, `NumericManual` ticks, frameless layout, exact severity colors, shared directly with existing `VoltTray` logic) |
+| **v2 Readiness (24h Zoom / Pan)** | Built-in interactive hover tooltips & zoom via `LiveChartsCore` | Built-in zoom/pan + consistent rendering across `SkiaSharp` / `Avalonia` / `MewUI` |
+
+**Delimitation Verdict**:
+- **Inside `MewUI`**: `MewUI-ScottPlot` actually achieved the **only `Target` overall score** across all 7 targets (`5.92 MB` standby, `0.009%` CPU, `16.73 ms` P95 open, `35.55 ms` P95 tab switch, `16.89 MB` trimmed exe). Removing `SkiaSharp` via `MewCharts` saves **`5.36 MB`** on disk (`11.53 MB` vs `16.89 MB`), at the cost of `16.4 ms` slower P95 tab-switch (`51.98 ms`) and less direct control over VoltTray's custom bar/PC-off styling. Unless strict `< 12 MB` binary size is mandatory, **`ScottPlot 5` remains the cleaner chart engine** (and avoids rewriting existing `ScottPlot` chart code).
+- **MewUI vs Avalonia for Production v2**: Empirically, **MewUI `0.22.1` (`Gdi`) beats Avalonia on raw footprint** (`5.9 MB` vs `22.75 MB` standby; `~820–843` vs `2,066` LOC; `11.5–16.9 MB` vs `20.28 MB` binary). However, **Avalonia `12.2.1` (`Software`)** still wins on **production maturity & ecosystem safety** (`TrayIcon`, XAML/AXAML tooling, `Avalonia.Headless.XUnit`, Win11 `AcrylicBlur`, and commercial/multi-maintainer backing vs MewUI `0.22.1` pre-1.0 API churn, missing `TrayIcon` in `0.22.1` NuGet, and single-maintainer bus factor). Choose **Avalonia (`Software`)** for low-risk maintainability, or **MewUI + `ScottPlot 5`** only if extreme `< 10 MB` standby RAM is prioritized over framework maturity.

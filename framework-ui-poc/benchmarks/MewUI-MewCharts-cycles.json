@@ -1,0 +1,189 @@
+﻿{
+  "framework": "MewUI 0.22.1 (MewCharts)",
+  "renderMode": "Default",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 20,
+  "settleSeconds": 30,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 303.159,
+      "tabSwitchMs": 60.121,
+      "tooltipHoverMs": 69.392,
+      "themeToggleMs": 16.081,
+      "closeMs": 14.927
+    },
+    {
+      "cycleIndex": 2,
+      "openMs": 27.469,
+      "tabSwitchMs": 35.993,
+      "tooltipHoverMs": 73.052,
+      "themeToggleMs": 15.679,
+      "closeMs": 15.319
+    },
+    {
+      "cycleIndex": 3,
+      "openMs": 14.624,
+      "tabSwitchMs": 31.622,
+      "tooltipHoverMs": 77.377,
+      "themeToggleMs": 15.657,
+      "closeMs": 16.515
+    },
+    {
+      "cycleIndex": 4,
+      "openMs": 13.032,
+      "tabSwitchMs": 35.207,
+      "tooltipHoverMs": 73.073,
+      "themeToggleMs": 15.919,
+      "closeMs": 15.159
+    },
+    {
+      "cycleIndex": 5,
+      "openMs": 14.077,
+      "tabSwitchMs": 34.584,
+      "tooltipHoverMs": 59.587,
+      "themeToggleMs": 15.403,
+      "closeMs": 15.442
+    },
+    {
+      "cycleIndex": 6,
+      "openMs": 13.971,
+      "tabSwitchMs": 42.189,
+      "tooltipHoverMs": 67.244,
+      "themeToggleMs": 15.534,
+      "closeMs": 15.59
+    },
+    {
+      "cycleIndex": 7,
+      "openMs": 14.32,
+      "tabSwitchMs": 31.131,
+      "tooltipHoverMs": 77.226,
+      "themeToggleMs": 15.573,
+      "closeMs": 15.462
+    },
+    {
+      "cycleIndex": 8,
+      "openMs": 15.085,
+      "tabSwitchMs": 18.699,
+      "tooltipHoverMs": 76.698,
+      "themeToggleMs": 13.445,
+      "closeMs": 15.528
+    },
+    {
+      "cycleIndex": 9,
+      "openMs": 15.538,
+      "tabSwitchMs": 37.477,
+      "tooltipHoverMs": 73.933,
+      "themeToggleMs": 14.42,
+      "closeMs": 13.276
+    },
+    {
+      "cycleIndex": 10,
+      "openMs": 15.157,
+      "tabSwitchMs": 30.966,
+      "tooltipHoverMs": 77.548,
+      "themeToggleMs": 15.854,
+      "closeMs": 16.012
+    },
+    {
+      "cycleIndex": 11,
+      "openMs": 14.611,
+      "tabSwitchMs": 36.993,
+      "tooltipHoverMs": 71.106,
+      "themeToggleMs": 15.738,
+      "closeMs": 15.342
+    },
+    {
+      "cycleIndex": 12,
+      "openMs": 15.37,
+      "tabSwitchMs": 42.324,
+      "tooltipHoverMs": 66.259,
+      "themeToggleMs": 2.751,
+      "closeMs": 16.9
+    },
+    {
+      "cycleIndex": 13,
+      "openMs": 22.364,
+      "tabSwitchMs": 23.689,
+      "tooltipHoverMs": 57.352,
+      "themeToggleMs": 15.461,
+      "closeMs": 15.69
+    },
+    {
+      "cycleIndex": 14,
+      "openMs": 16.4,
+      "tabSwitchMs": 37.278,
+      "tooltipHoverMs": 69.053,
+      "themeToggleMs": 15.636,
+      "closeMs": 15.572
+    },
+    {
+      "cycleIndex": 15,
+      "openMs": 14.731,
+      "tabSwitchMs": 31.187,
+      "tooltipHoverMs": 77.578,
+      "themeToggleMs": 15.391,
+      "closeMs": 15.69
+    },
+    {
+      "cycleIndex": 16,
+      "openMs": 14.703,
+      "tabSwitchMs": 35.439,
+      "tooltipHoverMs": 73.131,
+      "themeToggleMs": 17.693,
+      "closeMs": 13.01
+    },
+    {
+      "cycleIndex": 17,
+      "openMs": 25.143,
+      "tabSwitchMs": 24.9,
+      "tooltipHoverMs": 73.554,
+      "themeToggleMs": 23.222,
+      "closeMs": 10.878
+    },
+    {
+      "cycleIndex": 18,
+      "openMs": 42.056,
+      "tabSwitchMs": 51.984,
+      "tooltipHoverMs": 73.102,
+      "themeToggleMs": 15.139,
+      "closeMs": 15.517
+    },
+    {
+      "cycleIndex": 19,
+      "openMs": 15.697,
+      "tabSwitchMs": 30.482,
+      "tooltipHoverMs": 78.089,
+      "themeToggleMs": 15.502,
+      "closeMs": 16.107
+    },
+    {
+      "cycleIndex": 20,
+      "openMs": 14.567,
+      "tabSwitchMs": 30.782,
+      "tooltipHoverMs": 62.605,
+      "themeToggleMs": 15.546,
+      "closeMs": 15.626
+    }
+  ],
+  "meanOpenLatencyMs": 32.104,
+  "p95OpenLatencyMs": 42.056,
+  "maxOpenLatencyMs": 303.159,
+  "meanTabSwitchLatencyMs": 35.152,
+  "p95TabSwitchLatencyMs": 51.984,
+  "maxTabSwitchLatencyMs": 60.121,
+  "preBenchmarkWorkingSetBytes": 35430400,
+  "preBenchmarkPrivateMemoryBytes": 10887168,
+  "preBenchmarkManagedHeapBytes": 478256,
+  "postGcWorkingSetBytes": 78241792,
+  "postGcPrivateMemoryBytes": 32595968,
+  "postGcManagedHeapBytes": 1708616,
+  "memoryDeltaBytes": 21708800,
+  "gcGen0Count": 3,
+  "gcGen1Count": 2,
+  "gcGen2Count": 2,
+  "completedUtc": "2026-12-02T04:29:21.9347017+00:00",
+  "notes": "MewUI 0.22.1 Layout A (MewCharts, Default backend)."
+}

@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>VoltTray.Poc.MewUI</RootNamespace>
+    <AssemblyName>VoltTray.Poc.MewUI</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <MewUIBackend>Gdi</MewUIBackend>
+    <ChartEngine Condition="'$(ChartEngine)' == ''">MewCharts</ChartEngine>
+    <DefineConstants Condition="'$(ChartEngine)' == 'MewCharts'">$(DefineConstants);CHART_ENGINE_MEWCHARTS</DefineConstants>
+    <DefineConstants Condition="'$(ChartEngine)' == 'ScottPlot'">$(DefineConstants);CHART_ENGINE_SCOTTPLOT</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VoltTray.Poc.Shared\VoltTray.Poc.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aprillz.MewUI" Version="0.22.1" />
+    <PackageReference Include="Aprillz.MewUI.Svg" Version="0.22.1" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(ChartEngine)' == 'MewCharts'">
+    <PackageReference Include="Aprillz.MewUI.MewCharts" Version="0.22.1" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(ChartEngine)' == 'ScottPlot'">
+    <PackageReference Include="Aprillz.MewUI.Skia" Version="0.22.1" />
+    <PackageReference Include="ScottPlot" Version="5.1.59" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <TrimmerRootAssembly Include="Aprillz.MewUI.Platform.Win32" />
+    <TrimmerRootAssembly Include="Aprillz.MewUI.Backend.Gdi" />
+  </ItemGroup>
+
+</Project>

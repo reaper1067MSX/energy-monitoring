@@ -1,0 +1,37 @@
+﻿{
+  "framework": "MewUI 0.22.1 (MewCharts)",
+  "renderMode": "Default",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 1,
+  "settleSeconds": 0,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 309.422,
+      "tabSwitchMs": 25.793,
+      "tooltipHoverMs": 75.104,
+      "themeToggleMs": 15.539,
+      "closeMs": 15.452
+    }
+  ],
+  "meanOpenLatencyMs": 309.422,
+  "p95OpenLatencyMs": 309.422,
+  "maxOpenLatencyMs": 309.422,
+  "meanTabSwitchLatencyMs": 25.793,
+  "p95TabSwitchLatencyMs": 25.793,
+  "maxTabSwitchLatencyMs": 25.793,
+  "preBenchmarkWorkingSetBytes": 35577856,
+  "preBenchmarkPrivateMemoryBytes": 11128832,
+  "preBenchmarkManagedHeapBytes": 486880,
+  "postGcWorkingSetBytes": 65179648,
+  "postGcPrivateMemoryBytes": 20602880,
+  "postGcManagedHeapBytes": 1383040,
+  "memoryDeltaBytes": 9474048,
+  "gcGen0Count": 2,
+  "gcGen1Count": 2,
+  "gcGen2Count": 2,
+  "completedUtc": "2026-12-02T04:26:46.2440991+00:00",
+  "notes": "MewUI 0.22.1 Layout A (MewCharts, Default backend)."
+}
