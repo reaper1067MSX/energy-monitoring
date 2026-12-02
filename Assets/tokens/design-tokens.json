@@ -22,6 +22,6 @@
       "taskbar": "#F3F3F3", "icon": "#1A1A1A"
     }
   },
-  "trayStateColors": { "online": "#6CCB5F", "onBattery": "#FFB84D", "avr": "#7CC4FF", "fault": "#FF7B72", "noComm": "#9AA0A6" },
-  "trayStateColorsLight": { "online": "#137A2C", "onBattery": "#A65600", "avr": "#005FB8", "fault": "#C42B1C", "noComm": "#5F6368" }
+  "trayStateColors": { "online": "#6CCB5F", "onBattery": "#FFB84D", "avr": "#7CC4FF", "fault": "#FF7B72", "noComm": "#9AA0A6", "paused": "#FFB84D" },
+  "trayStateColorsLight": { "online": "#137A2C", "onBattery": "#A65600", "avr": "#005FB8", "fault": "#C42B1C", "noComm": "#5F6368", "paused": "#A65600" }
 }

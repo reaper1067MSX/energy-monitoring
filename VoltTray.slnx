@@ -7,5 +7,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/VoltTray.Tests/VoltTray.Tests.csproj" />
+    <Project Path="tests/VoltTray.UiTests/VoltTray.UiTests.csproj" />
   </Folder>
 </Solution>
