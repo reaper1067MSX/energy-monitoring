@@ -55,9 +55,7 @@ public sealed record PopoverViewModel(
         CultureInfo? culture = null,
         TelemetryHistorySnapshot? history = null)
     {
-        CultureInfo resolvedCulture = culture ?? CultureInfo.CurrentUICulture;
-        bool isSpanish = resolvedCulture.TwoLetterISOLanguageName
-            .Equals(LocalizationConstants.SpanishCulturePrefix, StringComparison.OrdinalIgnoreCase);
+        bool isSpanish = UiLocalizationCatalog.IsSpanish(culture);
 
         string title = string.IsNullOrWhiteSpace(telemetry.BankSpec.Label)
             ? ApplicationDefaults.DefaultUpsDisplayName

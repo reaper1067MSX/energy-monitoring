@@ -248,11 +248,12 @@ public class UiRenderersTests
         Assert.Equal(iconBefore, renderer.CurrentHIcon);
     }
 
+    public static IEnumerable<object[]> AllSvgIconNamesData() =>
+        SvgIconConstants.AllIconNames.Select(name => new object[] { name });
+
     [Theory]
-    [InlineData(SvgIconConstants.TrayOnline)]
-    [InlineData(SvgIconConstants.StatusCheck)]
-    [InlineData(SvgIconConstants.TelemetryGrid)]
-    public void SkiaSvgIconLibrary_LoadsAndRasterizesEmbeddedHandoffSvgs_AsPremultipliedArgb(string iconName)
+    [MemberData(nameof(AllSvgIconNamesData))]
+    public void SkiaSvgIconLibrary_LoadsAndRasterizesAll26HandoffIcons_AsPremultipliedArgb(string iconName)
     {
         using ISvgIconLibrary library = new SkiaSvgIconLibrary();
         uint[]? pixels = library.RenderArgbPixels(iconName, 24, SKColors.White);
@@ -269,6 +270,43 @@ public class UiRenderersTests
             Assert.True(r <= a && g <= a && b <= a);
         });
     }
+
+    [Fact]
+    public void SkiaSvgIconLibrary_PreservesTwoToneDetail_ForTintedDialogWarning_AndTrayOnBatteryDigits()
+    {
+        using ISvgIconLibrary library = new SkiaSvgIconLibrary();
+
+        uint[]? lightTintedWarning = library.RenderArgbPixels(SvgIconConstants.DialogWarning, 24, SKColor.Parse("#FFB84D"));
+        uint[]? darkTintedWarning = library.RenderArgbPixels(SvgIconConstants.DialogWarning, 24, SKColor.Parse("#005FB8"));
+        uint[]? onBattery = library.RenderArgbPixels(SvgIconConstants.TrayOnBattery, 24);
+
+        Assert.NotNull(lightTintedWarning);
+        Assert.NotNull(darkTintedWarning);
+        Assert.NotNull(onBattery);
+
+        Assert.True(CountDistinctOpaqueColors(lightTintedWarning) > 1);
+        Assert.True(CountDistinctOpaqueColors(darkTintedWarning) > 1);
+        Assert.True(CountDistinctOpaqueColors(onBattery) > 1);
+    }
+
+    [Fact]
+    public void UiLocalizationCatalog_ResolvesEnglishAndSpanishFromLocalizationConstants()
+    {
+        CultureInfo english = CultureInfo.GetCultureInfo("en-US");
+        CultureInfo spanish = CultureInfo.GetCultureInfo("es-ES");
+
+        Assert.False(UiLocalizationCatalog.IsSpanish(english));
+        Assert.True(UiLocalizationCatalog.IsSpanish(spanish));
+        Assert.Equal(
+            LocalizationConstants.ExitTitleEn,
+            UiLocalizationCatalog.Resolve(LocalizationConstants.ExitTitleEn, LocalizationConstants.ExitTitleEs, english));
+        Assert.Equal(
+            LocalizationConstants.ExitTitleEs,
+            UiLocalizationCatalog.Resolve(LocalizationConstants.ExitTitleEn, LocalizationConstants.ExitTitleEs, spanish));
+    }
+
+    private static int CountDistinctOpaqueColors(uint[] pixels) =>
+        pixels.Where(px => (px >> 24) == 0xFF).Distinct().Count();
 
     [Fact]
     public void SkiaPopoverSurfaceRenderer_RendersDistinctLightAndDarkSplitCockpitCards_AndHandlesUnavailableMetrics()

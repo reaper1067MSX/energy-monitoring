@@ -49,8 +49,7 @@ internal sealed class Win32ContextMenu : IContextMenuView
 
         try
         {
-            bool isSpanish = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName
-                .Equals(LocalizationConstants.SpanishCulturePrefix, StringComparison.OrdinalIgnoreCase);
+            bool isSpanish = UiLocalizationCatalog.IsSpanish();
 
             string openLabel = isSpanish ? LocalizationConstants.MenuOpenEs : LocalizationConstants.MenuOpenEn;
             string usbLabel = isSpanish ? LocalizationConstants.MenuUsbMonitoringEs : LocalizationConstants.MenuUsbMonitoringEn;
