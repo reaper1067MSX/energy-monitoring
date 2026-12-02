@@ -1,0 +1,924 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:popover="using:VoltTray.UI.Popover"
+        xmlns:scott="using:ScottPlot.Avalonia"
+        x:Class="VoltTray.UI.Popover.PopoverWindow"
+        x:ClassModifier="internal"
+        x:DataType="popover:AvaloniaPopoverViewModel"
+        x:CompileBindings="True"
+        Title="{Binding Title}"
+        Width="372"
+        SizeToContent="Height"
+        ShowInTaskbar="False"
+        CanResize="False"
+        Topmost="True"
+        WindowDecorations="None"
+        WindowStartupLocation="Manual"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        FontFamily="Segoe UI Variable, Segoe UI, system-ui, sans-serif">
+
+  <Window.Styles>
+    <Style Selector="Button.tabBtn">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="6,2" />
+      <Setter Property="FontSize" Value="10.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.actionBtn">
+      <Setter Property="Height" Value="44" />
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="{DynamicResource ButtonSecondaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.actionBtn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+
+    <Style Selector="ProgressBar.loadProgress">
+      <Setter Property="Height" Value="8" />
+      <Setter Property="MinHeight" Value="8" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+  </Window.Styles>
+
+  <Border x:Name="CardRootBorder"
+          Width="372"
+          CornerRadius="8"
+          BorderThickness="1"
+          Padding="16"
+          Background="{Binding CardSurfaceBrush}"
+          BorderBrush="{DynamicResource FrameBorderBrush}">
+
+    <StackPanel Spacing="12">
+
+      <!-- Header -->
+      <Border BorderBrush="{DynamicResource DividerBrush}"
+              BorderThickness="0,0,0,1"
+              Padding="0,0,0,8">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+            <TextBlock x:Name="HeaderTitleText"
+                       Text="{Binding Title}"
+                       FontSize="16"
+                       FontWeight="Bold"
+                       TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource TextBrush}" />
+            <TextBlock Text="{Binding BankSubtitle}"
+                       FontSize="11.5"
+                       TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource TextMutedBrush}" />
+          </StackPanel>
+
+          <Border x:Name="DryRunBadge"
+                  Grid.Column="1"
+                  Height="24"
+                  CornerRadius="12"
+                  Padding="8,0"
+                  Margin="6,0,6,0"
+                  Background="{DynamicResource CyanChipBgBrush}"
+                  BorderBrush="{DynamicResource AccentBrush}"
+                  BorderThickness="1"
+                  VerticalAlignment="Center"
+                  IsVisible="{Binding IsDryRun}">
+            <TextBlock Text="{Binding DryRunBadgeLabel}"
+                       FontSize="10.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource CyanTextBrush}"
+                       VerticalAlignment="Center" />
+          </Border>
+
+          <Border x:Name="StatusChip"
+                  Grid.Column="2"
+                  Height="24"
+                  CornerRadius="12"
+                  Padding="10,0"
+                  Background="{Binding ChipBackgroundBrush}"
+                  BorderBrush="{Binding ChipForegroundBrush}"
+                  BorderThickness="1"
+                  VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <TemplatedControl Width="14"
+                                Height="14"
+                                Foreground="{Binding ChipForegroundBrush}"
+                                Template="{DynamicResource IconTemplate.StatusCheck}"
+                                IsVisible="{Binding IsOnlineStatusIconVisible}" />
+              <TextBlock Text="{Binding StatusLabel}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{Binding ChipForegroundBrush}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- Stackable Operational Banners -->
+      <Border x:Name="DryRunBanner"
+              CornerRadius="6"
+              Padding="10,8"
+              BorderThickness="1"
+              Background="{DynamicResource BannerAccentBgBrush}"
+              BorderBrush="{DynamicResource BannerAccentBorderBrush}"
+              IsVisible="{Binding IsDryRun}">
+        <TextBlock Text="{Binding DryRunBannerText}"
+                   FontSize="11"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource CyanTextBrush}" />
+      </Border>
+
+      <Border x:Name="PausedBanner"
+              CornerRadius="6"
+              Padding="10,8"
+              BorderThickness="1"
+              Background="{DynamicResource BannerWarningBgBrush}"
+              BorderBrush="{DynamicResource BannerWarningBorderBrush}"
+              IsVisible="{Binding IsPausedBannerVisible}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <TemplatedControl Grid.Column="0"
+                            Width="15"
+                            Height="15"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource WarningBrush}"
+                            Template="{DynamicResource IconTemplate.ActionPause}" />
+          <TextBlock Grid.Column="1"
+                     Text="{Binding PausedBannerText}"
+                     FontSize="11"
+                     TextWrapping="Wrap"
+                     VerticalAlignment="Center"
+                     Foreground="{DynamicResource WarningBrush}" />
+          <Button x:Name="ResumeMonitoringButton"
+                  Grid.Column="2"
+                  Height="28"
+                  Padding="10,0"
+                  CornerRadius="6"
+                  FontSize="11"
+                  FontWeight="SemiBold"
+                  Background="{DynamicResource ButtonSecondaryBrush}"
+                  BorderBrush="{DynamicResource BannerWarningBorderBrush}"
+                  BorderThickness="1"
+                  Foreground="{DynamicResource WarningBrush}"
+                  Command="{Binding ResumeMonitoringCommand}"
+                  Content="{Binding PausedResumeLabel}"
+                  AutomationProperties.Name="{Binding PausedResumeLabel}"
+                  Cursor="Hand"
+                  VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <Border x:Name="OperationalBanner"
+              CornerRadius="6"
+              Padding="10,8"
+              BorderThickness="1"
+              Background="{Binding OperationalBannerBackgroundBrush}"
+              BorderBrush="{Binding OperationalBannerBorderBrush}"
+              IsVisible="{Binding IsOperationalBannerVisible}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+          <Panel Grid.Column="0" Width="15" Height="15" VerticalAlignment="Center">
+            <TemplatedControl Width="15"
+                              Height="15"
+                              Foreground="{Binding OperationalBannerForegroundBrush}"
+                              Template="{DynamicResource IconTemplate.DialogWarning}"
+                              IsVisible="{Binding !IsNoCommBanner}" />
+            <TemplatedControl Width="15"
+                              Height="15"
+                              Foreground="{Binding OperationalBannerForegroundBrush}"
+                              Template="{DynamicResource IconTemplate.MenuUsb}"
+                              IsVisible="{Binding IsNoCommBanner}" />
+          </Panel>
+          <TextBlock Grid.Column="1"
+                     Text="{Binding OperationalBannerText}"
+                     FontSize="11"
+                     TextWrapping="Wrap"
+                     VerticalAlignment="Center"
+                     Foreground="{Binding OperationalBannerForegroundBrush}" />
+        </Grid>
+      </Border>
+
+      <!-- 50/50 Split Cockpit (Grid & Inverter | Battery) -->
+      <Grid ColumnDefinitions="*,12,*">
+
+        <!-- Left Card: Grid & Inverter -->
+        <Border Grid.Column="0"
+                CornerRadius="8"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource BorderBrush}"
+                Background="{Binding InsetSurfaceBrush}"
+                Padding="12">
+          <StackPanel Spacing="0">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <TemplatedControl Grid.Column="0"
+                                Width="14"
+                                Height="14"
+                                Margin="0,0,5,0"
+                                Foreground="{DynamicResource AccentBrush}"
+                                Template="{DynamicResource IconTemplate.TelemetryGrid}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding GridSectionTitle}"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         TextTrimming="CharacterEllipsis"
+                         Foreground="{DynamicResource TextBrush}"
+                         VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2"
+                         Text="{Binding FrequencyText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource AccentBrush}"
+                         VerticalAlignment="Center" />
+            </Grid>
+
+            <TextBlock Margin="0,8,0,0"
+                       Text="{Binding InputAcMicroLabel}"
+                       FontSize="9.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextMutedBrush}" />
+
+            <TextBlock Margin="0,2,0,0"
+                       Text="{Binding InputVoltageText}"
+                       FontSize="21"
+                       FontWeight="Bold"
+                       Foreground="{Binding InputVoltageBrush}" />
+
+            <Grid x:Name="FaultReferenceRow"
+                  ColumnDefinitions="*,Auto"
+                  Margin="0,3,0,0"
+                  IsVisible="{Binding HasFaultReference}">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding FaultRefLabel}"
+                         FontSize="10.5"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding FaultReferenceText}"
+                         FontSize="10.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+            </Grid>
+
+            <Border Height="1"
+                    Margin="0,8,0,8"
+                    Background="{DynamicResource DividerBrush}" />
+
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,5">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding OutputLabel}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding OutputVoltageText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource OkBrush}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,5">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding ModeLabel}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding RegulationModeText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{Binding GridStateBrush}" />
+            </Grid>
+
+            <Grid x:Name="TemperatureRow"
+                  ColumnDefinitions="Auto,*,Auto"
+                  Margin="0,0,0,5"
+                  IsVisible="{Binding HasTemperature}">
+              <TemplatedControl Grid.Column="0"
+                                Width="12"
+                                Height="12"
+                                Margin="0,0,4,0"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextMutedBrush}"
+                                Template="{DynamicResource IconTemplate.TelemetryTemperature}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding TemperatureLabel}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="2"
+                         Text="{Binding TemperatureText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto"
+                  Margin="0,0,0,5"
+                  Background="Transparent"
+                  ToolTip.Tip="{Binding TipAcRange}">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding AcRangeLabel}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding AcRangeText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto"
+                  Background="Transparent"
+                  ToolTip.Tip="{Binding TipEvents}">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding EventsLabel}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding GridEventsText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{Binding GridEventsBrush}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- Right Card: Battery -->
+        <Border Grid.Column="2"
+                CornerRadius="8"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource BorderBrush}"
+                Background="{Binding InsetSurfaceBrush}"
+                Padding="12">
+          <StackPanel Spacing="0">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <TemplatedControl Grid.Column="0"
+                                Width="14"
+                                Height="14"
+                                Margin="0,0,5,0"
+                                Foreground="{Binding GridStateBrush}"
+                                Template="{DynamicResource IconTemplate.TelemetryBatteryBank}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding BatterySectionTitle}"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}"
+                         VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2"
+                         Text="{Binding BatteryVoltageText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{Binding GridStateBrush}"
+                         VerticalAlignment="Center" />
+            </Grid>
+
+            <StackPanel Margin="0,8,0,0"
+                        Background="Transparent"
+                        ToolTip.Tip="{Binding TipPeukertRuntime}">
+              <TextBlock Text="{Binding RuntimeMicroLabel}"
+                         FontSize="9.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Margin="0,2,0,0"
+                         Text="{Binding RuntimeText}"
+                         FontSize="21"
+                         FontWeight="Bold"
+                         Foreground="{Binding GridStateBrush}" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding CapacityLabel}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding BatteryPercentageText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}" />
+            </Grid>
+
+            <Border Height="1"
+                    Margin="0,6,0,6"
+                    Background="{DynamicResource DividerBrush}" />
+
+            <Grid ColumnDefinitions="*,Auto"
+                  Margin="0,0,0,4"
+                  Background="Transparent"
+                  ToolTip.Tip="{Binding TipStage}">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding StageLabel}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding ChargeStageText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{Binding ChargeStageBrush}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,3">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding Cell1Label}"
+                         FontSize="11"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding Cell1Text}"
+                         FontSize="11"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding Cell2Label}"
+                         FontSize="11"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding Cell2Text}"
+                         FontSize="11"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}" />
+            </Grid>
+
+            <TextBlock Text="{Binding BatteryFooterText}"
+                       FontSize="10.5"
+                       TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource TextMutedBrush}"
+                       ToolTip.Tip="{Binding TipHealthRint}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Active Load Band -->
+      <Border CornerRadius="8"
+              BorderThickness="1"
+              BorderBrush="{DynamicResource BorderBrush}"
+              Background="{Binding InsetSurfaceBrush}"
+              Padding="12">
+        <StackPanel Spacing="0">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+            <TemplatedControl Grid.Column="0"
+                              Width="15"
+                              Height="15"
+                              Margin="0,0,6,0"
+                              Foreground="{DynamicResource WarningBrush}"
+                              Template="{DynamicResource IconTemplate.TelemetryLoad}" />
+            <TextBlock Grid.Column="1"
+                       Text="{Binding ActiveLoadSectionTitle}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextBrush}"
+                       VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2"
+                       Text="{Binding LoadPercentageText}"
+                       FontSize="13"
+                       FontWeight="Bold"
+                       Foreground="{Binding LoadSeverityBrush}"
+                       Margin="0,0,6,0"
+                       VerticalAlignment="Center" />
+            <TextBlock Grid.Column="3"
+                       Text="{Binding ActiveLoadCeilingText}"
+                       FontSize="11"
+                       Foreground="{DynamicResource TextMutedBrush}"
+                       VerticalAlignment="Center" />
+          </Grid>
+
+          <ProgressBar x:Name="LoadProgressBar"
+                       Classes="loadProgress"
+                       Margin="0,8,0,0"
+                       Minimum="0"
+                       Maximum="100"
+                       Value="{Binding LoadPercentage}"
+                       Foreground="{Binding LoadSeverityBrush}"
+                       Background="{DynamicResource DividerBrush}"
+                       AutomationProperties.Name="{Binding ActiveLoadSectionTitle}" />
+
+          <Border Height="1"
+                  Margin="0,8,0,6"
+                  Background="{DynamicResource DividerBrush}" />
+
+          <Grid ColumnDefinitions="*,*,*">
+            <StackPanel Grid.Column="0"
+                        Background="Transparent"
+                        ToolTip.Tip="{Binding TipFree}">
+              <TextBlock Text="{Binding FreeKpiLabel}"
+                         FontSize="9.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Text="{Binding FreeWattsText}"
+                         FontSize="12"
+                         FontWeight="Bold"
+                         Foreground="{Binding FreeWattsBrush}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1"
+                        Background="Transparent"
+                        ToolTip.Tip="{Binding TipSessionMax}">
+              <TextBlock Text="{Binding SessionMaxKpiLabel}"
+                         FontSize="9.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Text="{Binding SessionMaxWattsText}"
+                         FontSize="12"
+                         FontWeight="Bold"
+                         Foreground="{Binding SessionMaxBrush}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="2"
+                        Background="Transparent"
+                        ToolTip.Tip="{Binding TipToday}">
+              <TextBlock Text="{Binding TodayKpiLabel}"
+                         FontSize="9.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Text="{Binding TodayUsageText}"
+                         FontSize="12"
+                         FontWeight="Bold"
+                         Foreground="{Binding TodayUsageBrush}" />
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Energy & Grid History Card (252 px) -->
+      <Border Height="252"
+              CornerRadius="8"
+              BorderThickness="1"
+              BorderBrush="{DynamicResource BorderBrush}"
+              Background="{Binding InsetSurfaceBrush}"
+              Padding="12">
+        <Grid RowDefinitions="24,*,44">
+
+          <!-- History Header + Segmented Tabs -->
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0"
+                       Text="{Binding HistorySectionTitle}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource TextBrush}"
+                       VerticalAlignment="Center" />
+
+            <Border Grid.Column="1"
+                    CornerRadius="7"
+                    Padding="3,2"
+                    Background="{DynamicResource TabTrackBrush}"
+                    VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button x:Name="Tab5DaysButton"
+                        Classes="tabBtn"
+                        Width="46"
+                        Height="20"
+                        Command="{Binding SelectFiveDaysCommand}"
+                        Background="{Binding Tab5DaysBg}"
+                        Foreground="{Binding Tab5DaysFg}"
+                        Content="{Binding Tab5DaysLabel}"
+                        AutomationProperties.Name="{Binding Tab5DaysLabel}" />
+                <Button x:Name="TabMonthButton"
+                        Classes="tabBtn"
+                        Width="44"
+                        Height="20"
+                        Command="{Binding SelectMonthCommand}"
+                        Background="{Binding TabMonthBg}"
+                        Foreground="{Binding TabMonthFg}"
+                        Content="{Binding TabMonthLabel}"
+                        AutomationProperties.Name="{Binding TabMonthLabel}" />
+                <Button x:Name="TabOutagesButton"
+                        Classes="tabBtn"
+                        Width="72"
+                        Height="20"
+                        Command="{Binding SelectOutagesCommand}"
+                        Background="{Binding TabOutagesBg}"
+                        Foreground="{Binding TabOutagesFg}"
+                        Content="{Binding TabOutagesLabel}"
+                        AutomationProperties.Name="{Binding TabOutagesLabel}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- Tab Content Area -->
+          <Panel Grid.Row="1" Margin="0,6,0,4">
+
+            <!-- Tab 1: 5 Days -->
+            <Grid x:Name="FiveDaysPanel" RowDefinitions="18,*" IsVisible="{Binding IsFiveDaysVisible}">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="{Binding DailyEnergyLabel}"
+                           FontSize="10.5"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           VerticalAlignment="Center"
+                           ToolTip.Tip="{Binding TipDailyEnergy}" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding PcOffLegendLabel}"
+                           FontSize="10"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           VerticalAlignment="Center" />
+              </Grid>
+
+              <Grid Grid.Row="1" RowDefinitions="18,*,18">
+                <scott:AvaPlot x:Name="FiveDayPlot"
+                               Grid.Row="1"
+                               IsHitTestVisible="False" />
+
+                <ItemsControl x:Name="FiveDayOverlayItems"
+                              Grid.RowSpan="3"
+                              ItemsSource="{Binding FiveDaySlotItems}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="5" Rows="1" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="popover:FiveDaySlotItem">
+                      <Grid RowDefinitions="18,*,18"
+                            Background="Transparent"
+                            ToolTip.Tip="{Binding TooltipText}">
+                        <TextBlock Grid.Row="0"
+                                   Text="{Binding ValueLabel}"
+                                   Foreground="{Binding ValueBrush}"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                        <Rectangle Grid.Row="1"
+                                   Width="48"
+                                   Height="6"
+                                   RadiusX="3"
+                                   RadiusY="3"
+                                   Fill="{Binding PcOffFillBrush}"
+                                   Stroke="{Binding PcOffStrokeBrush}"
+                                   StrokeThickness="1"
+                                   StrokeDashArray="3,2"
+                                   VerticalAlignment="Bottom"
+                                   Margin="0,0,0,4"
+                                   IsVisible="{Binding IsPcOff}" />
+                        <TextBlock Grid.Row="2"
+                                   Text="{Binding DayLabel}"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   FontSize="10"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+            </Grid>
+
+            <!-- Tab 2: Month Calendar -->
+            <Grid x:Name="MonthPanel" RowDefinitions="18,14,*" IsVisible="{Binding IsMonthVisible}">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="{Binding MonthlyCalendarLabel}"
+                           FontSize="10.5"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           VerticalAlignment="Center"
+                           ToolTip.Tip="{Binding TipMonthlyCalendar}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                  <Rectangle Width="8"
+                             Height="8"
+                             RadiusX="1.8"
+                             RadiusY="1.8"
+                             Stroke="{DynamicResource TextMutedBrush}"
+                             StrokeThickness="1"
+                             StrokeDashArray="2,1.5" />
+                  <TextBlock Text="{Binding MonthLegendOffLabel}"
+                             FontSize="10"
+                             Foreground="{DynamicResource TextMutedBrush}" />
+                  <TextBlock Text="{Binding MonthLegendSeparator}"
+                             FontSize="10"
+                             Foreground="{DynamicResource TextMutedBrush}" />
+                  <Ellipse Width="6" Height="6" Fill="{DynamicResource DangerBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding MonthLegendOutageLabel}"
+                             FontSize="10"
+                             Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+              </Grid>
+
+              <ItemsControl Grid.Row="1" ItemsSource="{Binding WeekdayHeaders}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="7" Rows="1" ColumnSpacing="5" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding}"
+                               FontSize="9.5"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               HorizontalAlignment="Center" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <ItemsControl x:Name="MonthCalendarItems"
+                            Grid.Row="2"
+                            ItemsSource="{Binding MonthDayItems}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid x:DataType="popover:AvaloniaPopoverViewModel"
+                                 Columns="7"
+                                 Rows="{Binding MonthRows}"
+                                 FirstColumn="{Binding MonthFirstColumn}"
+                                 RowSpacing="5"
+                                 ColumnSpacing="5" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="popover:MonthDayCellItem">
+                    <Border CornerRadius="5"
+                            Background="{Binding CellBackgroundBrush}"
+                            ToolTip.Tip="{Binding TooltipText}">
+                      <Panel>
+                        <Border CornerRadius="5"
+                                BorderThickness="1"
+                                BorderBrush="{Binding CellBorderBrush}"
+                                IsVisible="{Binding !IsPcOff}" />
+                        <Rectangle RadiusX="5"
+                                   RadiusY="5"
+                                   Stroke="{Binding CellBorderBrush}"
+                                   StrokeThickness="1"
+                                   StrokeDashArray="3,2"
+                                   IsVisible="{Binding IsPcOff}" />
+                        <TextBlock Text="{Binding DayText}"
+                                   Foreground="{Binding DayForegroundBrush}"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                        <Ellipse Width="6"
+                                 Height="6"
+                                 Fill="{Binding OutageDotBrush}"
+                                 HorizontalAlignment="Right"
+                                 VerticalAlignment="Top"
+                                 Margin="0,3,3,0"
+                                 IsVisible="{Binding HasOutage}" />
+                      </Panel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+
+            <!-- Tab 3: Outage Days -->
+            <Panel x:Name="OutagesPanel" IsVisible="{Binding IsOutagesVisible}">
+              <ItemsControl x:Name="OutageListItems"
+                            ItemsSource="{Binding OutageItems}"
+                            IsVisible="{Binding !HasNoOutages}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="popover:OutageRowItem">
+                    <StackPanel Spacing="3" Margin="0,4,0,4">
+                      <TextBlock Text="{Binding TitleText}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 Foreground="{Binding TitleBrush}" />
+                      <TextBlock Text="{Binding DetailText}"
+                                 FontSize="11"
+                                 Foreground="{DynamicResource TextMutedBrush}" />
+                      <Border Height="1"
+                              Margin="0,6,0,0"
+                              Background="{DynamicResource DividerBrush}"
+                              IsVisible="{Binding ShowDivider}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <StackPanel VerticalAlignment="Center"
+                          HorizontalAlignment="Center"
+                          Spacing="4"
+                          IsVisible="{Binding HasNoOutages}">
+                <TextBlock Text="{Binding NoOutagesRecordedLabel}"
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextBrush}"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding NoOutagesSubtitleLabel}"
+                           FontSize="11"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           HorizontalAlignment="Center" />
+              </StackPanel>
+            </Panel>
+          </Panel>
+
+          <!-- Footer KPI Strip -->
+          <Border Grid.Row="2"
+                  BorderBrush="{DynamicResource DividerBrush}"
+                  BorderThickness="0,1,0,0"
+                  Padding="0,6,0,0"
+                  IsVisible="{Binding HasPeriodKpis}">
+            <Grid ColumnDefinitions="*,*,*,*">
+              <StackPanel Grid.Column="0"
+                          Background="Transparent"
+                          ToolTip.Tip="{Binding TipTotalKwh}">
+                <TextBlock Text="{Binding TotalKwhKpiLabel}"
+                           FontSize="9"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Text="{Binding TotalKwhText}"
+                           FontSize="11.5"
+                           FontWeight="Bold"
+                           Foreground="{Binding TotalKwhBrush}" />
+              </StackPanel>
+
+              <StackPanel Grid.Column="1"
+                          Background="Transparent"
+                          ToolTip.Tip="{Binding TipAvgPerDay}">
+                <TextBlock Text="{Binding AvgPerDayKpiLabel}"
+                           FontSize="9"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Text="{Binding AvgPerDayText}"
+                           FontSize="11.5"
+                           FontWeight="Bold"
+                           Foreground="{Binding AvgPerDayBrush}" />
+              </StackPanel>
+
+              <StackPanel Grid.Column="2"
+                          Background="Transparent"
+                          ToolTip.Tip="{Binding TipAvrFixes}">
+                <TextBlock Text="{Binding AvrFixesKpiLabel}"
+                           FontSize="9"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Text="{Binding AvrFixesText}"
+                           FontSize="11.5"
+                           FontWeight="Bold"
+                           Foreground="{Binding AvrFixesBrush}" />
+              </StackPanel>
+
+              <StackPanel Grid.Column="3"
+                          Background="Transparent"
+                          ToolTip.Tip="{Binding TipOutages}">
+                <TextBlock Text="{Binding OutagesKpiLabel}"
+                           FontSize="9"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Text="{Binding OutagesText}"
+                           FontSize="11.5"
+                           FontWeight="Bold"
+                           Foreground="{Binding OutagesBrush}" />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- Bottom Action Dock (44 px) -->
+      <Grid ColumnDefinitions="*,12,*">
+        <Button x:Name="SelfTestButton"
+                Grid.Column="0"
+                Classes="actionBtn"
+                BorderBrush="{DynamicResource SelfTestBorderBrush}"
+                Command="{Binding SelfTestCommand}"
+                AutomationProperties.Name="{Binding SelfTestButtonLabel}">
+          <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+            <TemplatedControl Width="15"
+                              Height="15"
+                              Foreground="{DynamicResource AccentBrush}"
+                              Template="{DynamicResource IconTemplate.MenuBatteryTest}" />
+            <TextBlock Text="{Binding SelfTestButtonLabel}"
+                       Foreground="{DynamicResource AccentBrush}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button x:Name="ToggleBeeperButton"
+                Grid.Column="2"
+                Classes="actionBtn"
+                Command="{Binding ToggleBeeperCommand}"
+                AutomationProperties.Name="{Binding BeeperButtonLabel}">
+          <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+            <Panel Width="15" Height="15" VerticalAlignment="Center">
+              <TemplatedControl Width="15"
+                                Height="15"
+                                Foreground="{Binding BeeperIconForeground}"
+                                Template="{DynamicResource IconTemplate.TelemetryBeeper}"
+                                IsVisible="{Binding !IsBeeperMuted}" />
+              <TemplatedControl Width="15"
+                                Height="15"
+                                Foreground="{Binding BeeperIconForeground}"
+                                Template="{DynamicResource IconTemplate.TelemetryBeeperMute}"
+                                IsVisible="{Binding IsBeeperMuted}" />
+            </Panel>
+            <TextBlock Text="{Binding BeeperButtonLabel}"
+                       Foreground="{Binding BeeperButtonForeground}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+    </StackPanel>
+  </Border>
+</Window>
