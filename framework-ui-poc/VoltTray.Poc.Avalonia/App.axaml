@@ -1,0 +1,70 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fluent2="using:Avalonia.Themes.Fluent2"
+             x:Class="VoltTray.Poc.Avalonia.App"
+             RequestedThemeVariant="Dark">
+
+  <Application.Styles>
+    <fluent2:Fluent2Theme />
+
+    <Style Selector="ToolTip">
+      <Setter Property="Background" Value="{DynamicResource TooltipBgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TooltipTextBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="9,6" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="MaxWidth" Value="230" />
+    </Style>
+  </Application.Styles>
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="SurfaceBrush" Color="#1B1D24" />
+          <SolidColorBrush x:Key="AcrylicSurfaceBrush" Color="#CC1B1D24" />
+          <SolidColorBrush x:Key="SurfaceInsetBrush" Color="#A8262933" />
+          <SolidColorBrush x:Key="BorderBrush" Color="#323644" />
+          <SolidColorBrush x:Key="BorderStrongBrush" Color="#434859" />
+          <SolidColorBrush x:Key="FrameBorderBrush" Color="#434859" />
+          <SolidColorBrush x:Key="DividerBrush" Color="#50323644" />
+          <SolidColorBrush x:Key="TextBrush" Color="#F4F4F5" />
+          <SolidColorBrush x:Key="TextMutedBrush" Color="#A1A1AA" />
+          <SolidColorBrush x:Key="AccentBrush" Color="#38BDF8" />
+          <SolidColorBrush x:Key="ButtonSecondaryBrush" Color="#252832" />
+          <SolidColorBrush x:Key="HoverBrush" Color="#303442" />
+          <SolidColorBrush x:Key="OkBrush" Color="#34D399" />
+          <SolidColorBrush x:Key="WarningBrush" Color="#FBBF24" />
+          <SolidColorBrush x:Key="DangerBrush" Color="#FB7185" />
+          <SolidColorBrush x:Key="TabTrackBrush" Color="#37A1A1AA" />
+          <SolidColorBrush x:Key="TooltipBgBrush" Color="#09090B" />
+          <SolidColorBrush x:Key="TooltipTextBrush" Color="#F4F4F5" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="SurfaceBrush" Color="#F8FAFC" />
+          <SolidColorBrush x:Key="AcrylicSurfaceBrush" Color="#DAF8FAFC" />
+          <SolidColorBrush x:Key="SurfaceInsetBrush" Color="#BAFFFFFF" />
+          <SolidColorBrush x:Key="BorderBrush" Color="#DCE2EC" />
+          <SolidColorBrush x:Key="BorderStrongBrush" Color="#CBD5E1" />
+          <SolidColorBrush x:Key="FrameBorderBrush" Color="#CBD5E1" />
+          <SolidColorBrush x:Key="DividerBrush" Color="#50CBD5E1" />
+          <SolidColorBrush x:Key="TextBrush" Color="#18181B" />
+          <SolidColorBrush x:Key="TextMutedBrush" Color="#52525B" />
+          <SolidColorBrush x:Key="AccentBrush" Color="#0369A1" />
+          <SolidColorBrush x:Key="ButtonSecondaryBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="HoverBrush" Color="#F1F5F9" />
+          <SolidColorBrush x:Key="OkBrush" Color="#047857" />
+          <SolidColorBrush x:Key="WarningBrush" Color="#B45309" />
+          <SolidColorBrush x:Key="DangerBrush" Color="#BE123C" />
+          <SolidColorBrush x:Key="TabTrackBrush" Color="#3752525B" />
+          <SolidColorBrush x:Key="TooltipBgBrush" Color="#09090B" />
+          <SolidColorBrush x:Key="TooltipTextBrush" Color="#F4F4F5" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+</Application>

@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoltTray</title>
+  <style>
+    :root {
+      --vt-surface: #1B1D24;
+      --vt-surface-inset: #262933;
+      --vt-border: #323644;
+      --vt-border-strong: #434859;
+      --vt-divider: rgba(50, 54, 68, 0.55);
+      --vt-tab-track: rgba(50, 54, 68, 0.35);
+      --vt-tab-active: rgba(255, 255, 255, 0.14);
+      --vt-text: #F4F4F5;
+      --vt-text-muted: #A1A1AA;
+      --vt-accent: #38BDF8;
+      --vt-on-accent: #082F49;
+      --vt-btn-secondary: #252832;
+      --vt-hover: #303442;
+      --vt-danger: #FB7185;
+      --vt-warning: #FBBF24;
+      --vt-ok: #34D399;
+      --vt-tooltip-bg: #09090B;
+      --vt-tooltip-text: #F4F4F5;
+      --vt-off-fill: rgba(161, 161, 170, 0.08);
+      --vt-off-border: rgba(161, 161, 170, 0.38);
+      --vt-ok-fill: rgba(52, 211, 153, 0.20);
+      --vt-ok-border: rgba(52, 211, 153, 0.52);
+      --vt-warn-fill: rgba(251, 191, 36, 0.20);
+      --vt-warn-border: rgba(251, 191, 36, 0.52);
+      --vt-danger-fill: rgba(251, 113, 133, 0.22);
+      --vt-danger-border: rgba(251, 113, 133, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 400px;
+      height: 708px;
+      overflow: hidden;
+      background: transparent;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      color: var(--vt-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .popover-shell {
+      width: 400px;
+      height: 708px;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid var(--vt-border);
+      background: var(--vt-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+
+    /* Band 1: Header (48px) */
+    .header {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--vt-divider);
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .header-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--vt-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-sub {
+      font-size: 11.5px;
+      color: var(--vt-text-muted);
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .theme-btn {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 12px;
+      border: 1px solid var(--vt-border);
+      background: var(--vt-btn-secondary);
+      color: var(--vt-text-muted);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .theme-btn:hover {
+      background: var(--vt-hover);
+      color: var(--vt-text);
+    }
+
+    .status-chip {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Band 2: Split Cockpit (186px) */
+    .split-grid {
+      height: 186px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .card {
+      background: var(--vt-surface-inset);
+      border: 1px solid var(--vt-border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--vt-text);
+    }
+
+    .card-badge {
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .micro-label {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--vt-text-muted);
+      text-transform: uppercase;
+    }
+
+    .hero-value {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.15;
+      margin-top: 2px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--vt-divider);
+      margin: 8px 0;
+      flex-shrink: 0;
+    }
+
+    .divider-sm {
+      height: 1px;
+      background: var(--vt-divider);
+      margin: 6px 0;
+      flex-shrink: 0;
+    }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kv-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      line-height: 1.25;
+    }
+
+    .kv-row.compact {
+      font-size: 11px;
+    }
+
+    .kv-label {
+      color: var(--vt-text-muted);
+    }
+
+    .kv-val {
+      font-weight: 600;
+    }
+
+    .bat-footer {
+      margin-top: 3px;
+      font-size: 10.5px;
+      color: var(--vt-text-muted);
+    }
+
+    /* Band 3: Active Load (98px) */
+    .load-card {
+      height: 98px;
+      flex-shrink: 0;
+    }
+
+    .load-head-right {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .load-pct {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .load-ceiling {
+      font-size: 11px;
+      color: var(--vt-text-muted);
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 4px;
+      background: var(--vt-divider);
+      margin-top: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .progress-fill {
+      height: 8px;
+      border-radius: 4px;
+      transition: width 120ms ease;
+    }
+
+    .kpi-3col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .kpi-val {
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    /* Band 4: Energy & Grid History (~250px) */
+    .history-card {
+      flex: 1;
+      min-height: 248px;
+      justify-content: space-between;
+    }
+
+    .history-head {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tab-track {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 3px;
+      border-radius: 7px;
+      background: var(--vt-tab-track);
+    }
+
+    .tab-btn {
+      height: 20px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--vt-text-muted);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+    }
+
+    .tab-btn.w-5d { width: 46px; }
+    .tab-btn.w-month { width: 44px; }
+    .tab-btn.w-outages { width: 72px; }
+
+    .tab-btn.active {
+      background: var(--vt-tab-active);
+      color: var(--vt-text);
+    }
+
+    .history-body {
+      flex: 1;
+      min-height: 0;
+      margin: 6px 0 4px 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .subhead-row {
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--vt-text-muted);
+      flex-shrink: 0;
+    }
+
+    .legend-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+    }
+
+    .legend-off-box {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      border: 1px dashed var(--vt-text-muted);
+      display: inline-block;
+    }
+
+    .legend-outage-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--vt-danger);
+      display: inline-block;
+    }
+
+    /* 5 Days Chart Area */
+    .five-day-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: grid;
+      grid-template-rows: 18px 1fr 18px;
+    }
+
+    .five-day-svg-layer {
+      grid-row: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+      pointer-events: none;
+    }
+
+    .five-day-svg-layer svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .five-day-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .five-day-slot {
+      display: grid;
+      grid-template-rows: 18px 1fr 18px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .slot-val {
+      grid-row: 1;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    .slot-pcoff-pill {
+      grid-row: 2;
+      align-self: end;
+      margin-bottom: 4px;
+      width: 48px;
+      height: 6px;
+      border-radius: 3px;
+      border: 1px dashed var(--vt-off-border);
+      background: var(--vt-off-fill);
+    }
+
+    .slot-day {
+      grid-row: 3;
+      font-size: 10px;
+      color: var(--vt-text-muted);
+    }
+
+    /* Month Calendar Grid */
+    .month-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .weekday-row {
+      height: 14px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      text-align: center;
+      font-size: 9.5px;
+      color: var(--vt-text-muted);
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .calendar-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: repeat(var(--month-rows, 5), 1fr);
+      gap: 5px;
+    }
+
+    .cal-cell {
+      position: relative;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    .cal-cell.pc-off {
+      background: var(--vt-off-fill);
+      border-style: dashed;
+      border-color: var(--vt-off-border);
+      color: var(--vt-text-muted);
+    }
+
+    .cal-cell.sev-nominal {
+      background: var(--vt-ok-fill);
+      border-color: var(--vt-ok-border);
+      color: var(--vt-ok);
+    }
+
+    .cal-cell.sev-medium {
+      background: var(--vt-warn-fill);
+      border-color: var(--vt-warn-border);
+      color: var(--vt-warning);
+    }
+
+    .cal-cell.sev-critical {
+      background: var(--vt-danger-fill);
+      border-color: var(--vt-danger-border);
+      color: var(--vt-danger);
+    }
+
+    .outage-dot {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--vt-danger);
+    }
+
+    /* Outage Days View */
+    .outage-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .outage-row {
+      padding: 6px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      border-bottom: 1px solid var(--vt-divider);
+    }
+
+    .outage-row:last-child {
+      border-bottom: none;
+    }
+
+    .outage-title {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .outage-detail {
+      font-size: 11px;
+      color: var(--vt-text-muted);
+    }
+
+    .outage-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .outage-empty-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--vt-text);
+    }
+
+    .outage-empty-sub {
+      font-size: 11px;
+      color: var(--vt-text-muted);
+    }
+
+    /* History Footer KPI Strip (44px) */
+    .history-kpis {
+      height: 44px;
+      border-top: 1px solid var(--vt-divider);
+      padding-top: 6px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .history-kpi-label {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--vt-text-muted);
+      letter-spacing: 0.03em;
+    }
+
+    .history-kpi-val {
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* Band 5: Action Dock (44px, with 14px effective top gap = 12px flex gap + 2px margin-top) */
+    .action-dock {
+      height: 44px;
+      margin-top: 2px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      height: 44px;
+      border-radius: 12px;
+      background: var(--vt-btn-secondary);
+      border: 1px solid var(--vt-border-strong);
+      color: var(--vt-text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .action-btn.primary {
+      border-color: var(--vt-accent);
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: var(--vt-hover);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .vt-tip {
+      cursor: help;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Floating Tooltip */
+    #vt-tooltip {
+      position: fixed;
+      z-index: 9999;
+      max-width: 230px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--vt-tooltip-bg);
+      color: var(--vt-tooltip-text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      font-size: 10.5px;
+      line-height: 1.35;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 70ms ease;
+      white-space: normal;
+    }
+
+    #vt-tooltip.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="popover-shell" id="shell">
+    <!-- Band 1: Header -->
+    <header class="header">
+      <div class="header-left">
+        <div class="header-title" id="hdr-title">VoltTray</div>
+        <div class="header-sub" id="hdr-sub">2× 12V · 24V · 9Ah</div>
+      </div>
+      <div class="header-right">
+        <button type="button" class="theme-btn vt-tip" id="btn-theme" data-tip="Toggle Dark / Light theme">Light</button>
+        <div class="status-chip" id="hdr-status">Online</div>
+      </div>
+    </header>
+
+    <!-- Band 2: Split Cockpit -->
+    <section class="split-grid">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" id="lbl-grid-title">Grid &amp; Inverter</span>
+          <span class="card-badge" id="grid-freq">60.0 Hz</span>
+        </div>
+        <div class="micro-label" id="lbl-input-ac" style="margin-top: 8px;">INPUT AC</div>
+        <div class="hero-value" id="grid-input-v">117.3 V AC</div>
+        <div class="divider"></div>
+        <div class="kv-list">
+          <div class="kv-row">
+            <span class="kv-label" id="lbl-output">Output</span>
+            <span class="kv-val" id="grid-output-v">117.3 V</span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label" id="lbl-mode">Mode</span>
+            <span class="kv-val" id="grid-mode">Line-Int</span>
+          </div>
+          <div class="kv-row vt-tip" id="row-ac-range">
+            <span class="kv-label" id="lbl-ac-range">AC Range</span>
+            <span class="kv-val" id="grid-ac-range">115–121V</span>
+          </div>
+          <div class="kv-row vt-tip" id="row-events">
+            <span class="kv-label" id="lbl-events">Events</span>
+            <span class="kv-val" id="grid-events">0 AVR · 0 Out</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" id="lbl-bat-title">Battery</span>
+          <span class="card-badge" id="bat-v">27.41 V</span>
+        </div>
+        <div class="vt-tip" id="row-runtime" style="margin-top: 8px;">
+          <div class="micro-label" id="lbl-runtime">PEUKERT RUNTIME</div>
+          <div class="hero-value" id="bat-runtime">≈ 32 min</div>
+        </div>
+        <div class="kv-row" style="margin-top: 4px;">
+          <span class="kv-label" id="lbl-capacity">Capacity</span>
+          <span class="kv-val" id="bat-pct">100%</span>
+        </div>
+        <div class="divider-sm"></div>
+        <div class="kv-list" style="gap: 3px;">
+          <div class="kv-row vt-tip" id="row-stage">
+            <span class="kv-label" id="lbl-stage">Stage</span>
+            <span class="kv-val" id="bat-stage">Float</span>
+          </div>
+          <div class="kv-row compact">
+            <span class="kv-label" id="lbl-cell1">Bat 1</span>
+            <span class="kv-val" id="bat-cell1">13.70 V</span>
+          </div>
+          <div class="kv-row compact">
+            <span class="kv-label" id="lbl-cell2">Bat 2</span>
+            <span class="kv-val" id="bat-cell2">13.70 V</span>
+          </div>
+        </div>
+        <div class="bat-footer vt-tip" id="bat-footer">216 Wh · 14% load</div>
+      </div>
+    </section>
+
+    <!-- Band 3: Active Load -->
+    <section class="card load-card">
+      <div class="card-head">
+        <span class="card-title" id="lbl-load-title">Active Load</span>
+        <div class="load-head-right">
+          <span class="load-pct" id="load-pct">14%</span>
+          <span class="load-ceiling" id="load-ceiling">(168 W of 1200W)</span>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="load-bar" style="width: 14%;"></div>
+      </div>
+      <div class="divider-sm" style="margin-top: 8px;"></div>
+      <div class="kpi-3col">
+        <div class="vt-tip" id="kpi-free">
+          <div class="micro-label" id="lbl-free">FREE</div>
+          <div class="kpi-val" id="val-free">1032 W</div>
+        </div>
+        <div class="vt-tip" id="kpi-session-max">
+          <div class="micro-label" id="lbl-session-max">SESSION MAX</div>
+          <div class="kpi-val" id="val-session-max">412 W</div>
+        </div>
+        <div class="vt-tip" id="kpi-today">
+          <div class="micro-label" id="lbl-today">TODAY</div>
+          <div class="kpi-val" id="val-today">1.8 kWh</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 4: Energy & Grid History -->
+    <section class="card history-card">
+      <div class="history-head">
+        <span class="card-title" id="lbl-history-title">Energy &amp; Grid History</span>
+        <div class="tab-track">
+          <button type="button" class="tab-btn w-5d" id="tab-5d">5 Days</button>
+          <button type="button" class="tab-btn w-month" id="tab-month">Month</button>
+          <button type="button" class="tab-btn w-outages" id="tab-outages">Outage Days</button>
+        </div>
+      </div>
+
+      <div class="history-body">
+        <!-- View 1: 5 Days -->
+        <div id="view-5d" style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+          <div class="subhead-row">
+            <span class="vt-tip" id="lbl-daily-energy">Daily Energy (kWh)</span>
+            <span id="lbl-pc-off">— = PC off</span>
+          </div>
+          <div class="five-day-wrap">
+            <div class="five-day-svg-layer" id="five-day-svg"></div>
+            <div class="five-day-overlay" id="five-day-overlay"></div>
+          </div>
+        </div>
+
+        <!-- View 2: Month -->
+        <div id="view-month" class="month-wrap hidden">
+          <div class="subhead-row">
+            <span class="vt-tip" id="lbl-monthly-cal">Monthly Calendar (kWh/day)</span>
+            <span class="legend-row">
+              <span class="legend-off-box"></span>
+              <span id="lbl-legend-off">Off</span>
+              <span>·</span>
+              <span class="legend-outage-dot"></span>
+              <span id="lbl-legend-outage">Outage</span>
+            </span>
+          </div>
+          <div class="weekday-row" id="weekday-headers"></div>
+          <div class="calendar-grid" id="history-calendar"></div>
+        </div>
+
+        <!-- View 3: Outage Days -->
+        <div id="view-outages" class="outage-list hidden"></div>
+      </div>
+
+      <!-- Footer KPIs (visible on 5 Days & Month only) -->
+      <div class="history-kpis" id="history-kpis">
+        <div class="vt-tip" id="kpi-total-kwh">
+          <div class="history-kpi-label" id="lbl-total-kwh">TOTAL kWh</div>
+          <div class="history-kpi-val" id="val-total-kwh">8.9 kWh</div>
+        </div>
+        <div class="vt-tip" id="kpi-avg-day">
+          <div class="history-kpi-label" id="lbl-avg-day">AVG / DAY</div>
+          <div class="history-kpi-val" id="val-avg-day">2.2 kWh</div>
+        </div>
+        <div class="vt-tip" id="kpi-avr-fixes">
+          <div class="history-kpi-label" id="lbl-avr-fixes">AVR FIXES</div>
+          <div class="history-kpi-val" id="val-avr-fixes">6</div>
+        </div>
+        <div class="vt-tip" id="kpi-outages">
+          <div class="history-kpi-label" id="lbl-outages">OUTAGES</div>
+          <div class="history-kpi-val" id="val-outages">2</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 5: Action Dock -->
+    <footer class="action-dock">
+      <button type="button" class="action-btn primary" id="btn-self-test">Battery test</button>
+      <button type="button" class="action-btn" id="btn-mute">Mute alarm</button>
+    </footer>
+
+    <div id="vt-tooltip" role="tooltip"></div>
+  </div>
+
+  <script>
+    window.__INITIAL_PAYLOAD__ = /*__INITIAL_PAYLOAD__*/null;
+
+    (function () {
+      const tipEl = document.getElementById('vt-tooltip');
+      let copyInitialized = false;
+      let currentActiveTab = 'FiveDays';
+
+      function postToHost(msg) {
+        if (window.chrome && window.chrome.webview) {
+          window.chrome.webview.postMessage(msg);
+        }
+      }
+
+      function ackAfterPaint(ackType, seq) {
+        if (!ackType) return;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            postToHost({ type: ackType, value: 'ok', seq: seq || null });
+          });
+        });
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.substring(0, 2), 16);
+        const g = parseInt(clean.substring(2, 4), 16);
+        const b = parseInt(clean.substring(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      function severityColor(sev, palette) {
+        if (sev === 'Critical') return palette.danger;
+        if (sev === 'Medium') return palette.warning;
+        return palette.ok;
+      }
+
+      function operationalColor(opState, palette) {
+        if (opState === 'Fault' || opState === 'BatteryLow') return palette.danger;
+        if (opState === 'OnBattery' || opState === 'ChargingAvr' || opState === 'Paused') return palette.warning;
+        if (opState === 'LineNormal') return palette.ok;
+        return palette.textMuted;
+      }
+
+      function showTooltipFor(target) {
+        const text = target && target.getAttribute('data-tip');
+        if (!text) return false;
+
+        tipEl.textContent = text;
+        tipEl.classList.add('visible');
+
+        const rect = target.getBoundingClientRect();
+        const tipRect = tipEl.getBoundingClientRect();
+        let left = rect.left + (rect.width / 2) - (tipRect.width / 2);
+        left = Math.max(8, Math.min(400 - tipRect.width - 8, left));
+
+        let top = rect.top - tipRect.height - 7;
+        if (top < 8) {
+          top = Math.min(708 - tipRect.height - 8, rect.bottom + 7);
+        }
+
+        tipEl.style.left = `${Math.round(left)}px`;
+        tipEl.style.top = `${Math.round(top)}px`;
+        return true;
+      }
+
+      function hideTooltip() {
+        tipEl.classList.remove('visible');
+      }
+
+      document.addEventListener('mouseover', (e) => {
+        const target = e.target && e.target.closest ? e.target.closest('.vt-tip') : null;
+        if (target) {
+          showTooltipFor(target);
+        }
+      });
+
+      document.addEventListener('mouseout', (e) => {
+        const target = e.target && e.target.closest ? e.target.closest('.vt-tip') : null;
+        if (target) {
+          hideTooltip();
+        }
+      });
+
+      function applyCopy(copy) {
+        if (!copy || copyInitialized) return;
+        copyInitialized = true;
+
+        document.getElementById('lbl-grid-title').textContent = copy.gridSectionTitle;
+        document.getElementById('lbl-bat-title').textContent = copy.batterySectionTitle;
+        document.getElementById('lbl-load-title').textContent = copy.activeLoadSectionTitle;
+        document.getElementById('lbl-history-title').textContent = copy.historySectionTitle;
+        document.getElementById('lbl-input-ac').textContent = copy.inputAcMicroLabel;
+        document.getElementById('lbl-output').textContent = copy.outputLabel;
+        document.getElementById('lbl-mode').textContent = copy.modeLabel;
+        document.getElementById('lbl-ac-range').textContent = copy.acRangeLabel;
+        document.getElementById('lbl-events').textContent = copy.eventsLabel;
+        document.getElementById('lbl-runtime').textContent = copy.runtimeMicroLabel;
+        document.getElementById('lbl-capacity').textContent = copy.capacityLabel;
+        document.getElementById('lbl-stage').textContent = copy.stageLabel;
+        document.getElementById('lbl-cell1').textContent = copy.cell1Label;
+        document.getElementById('lbl-cell2').textContent = copy.cell2Label;
+        document.getElementById('lbl-free').textContent = copy.freeKpiLabel;
+        document.getElementById('lbl-session-max').textContent = copy.sessionMaxKpiLabel;
+        document.getElementById('lbl-today').textContent = copy.todayKpiLabel;
+        document.getElementById('tab-5d').textContent = copy.historyTab5DaysLabel;
+        document.getElementById('tab-month').textContent = copy.historyTabMonthLabel;
+        document.getElementById('tab-outages').textContent = copy.historyTabOutagesLabel;
+        document.getElementById('lbl-daily-energy').textContent = copy.dailyEnergyLabel;
+        document.getElementById('lbl-pc-off').textContent = copy.pcOffLegendLabel;
+        document.getElementById('lbl-monthly-cal').textContent = copy.monthlyCalendarLabel;
+        document.getElementById('lbl-legend-off').textContent = copy.monthCalendarLegendOffLabel;
+        document.getElementById('lbl-legend-outage').textContent = copy.monthCalendarLegendOutageLabel;
+        document.getElementById('lbl-total-kwh').textContent = copy.totalKwhKpiLabel;
+        document.getElementById('lbl-avg-day').textContent = copy.avgPerDayKpiLabel;
+        document.getElementById('lbl-avr-fixes').textContent = copy.avrFixesKpiLabel;
+        document.getElementById('lbl-outages').textContent = copy.outagesKpiLabel;
+
+        document.getElementById('row-ac-range').setAttribute('data-tip', copy.tipAcRange);
+        document.getElementById('row-events').setAttribute('data-tip', copy.tipEvents);
+        document.getElementById('row-runtime').setAttribute('data-tip', copy.tipPeukertRuntime);
+        document.getElementById('row-stage').setAttribute('data-tip', copy.tipStage);
+        document.getElementById('bat-footer').setAttribute('data-tip', copy.tipHealthRint);
+        document.getElementById('kpi-free').setAttribute('data-tip', copy.tipFree);
+        document.getElementById('kpi-session-max').setAttribute('data-tip', copy.tipSessionMax);
+        document.getElementById('kpi-today').setAttribute('data-tip', copy.tipToday);
+        document.getElementById('lbl-daily-energy').setAttribute('data-tip', copy.tipDailyEnergy);
+        document.getElementById('lbl-monthly-cal').setAttribute('data-tip', copy.tipMonthlyCalendar);
+        document.getElementById('kpi-total-kwh').setAttribute('data-tip', copy.tipTotalKwh);
+        document.getElementById('kpi-avg-day').setAttribute('data-tip', copy.tipAvgPerDay);
+        document.getElementById('kpi-avr-fixes').setAttribute('data-tip', copy.tipAvrFixes);
+        document.getElementById('kpi-outages').setAttribute('data-tip', copy.tipOutages);
+
+        const whEl = document.getElementById('weekday-headers');
+        whEl.innerHTML = '';
+        for (const h of copy.weekdayHeaders) {
+          const s = document.createElement('span');
+          s.textContent = h;
+          whEl.appendChild(s);
+        }
+      }
+
+      function applyPalette(layout) {
+        const p = layout.palette;
+        const isDark = layout.themeMode === 'Dark';
+        const root = document.documentElement.style;
+        root.setProperty('--vt-surface', p.surface);
+        root.setProperty('--vt-surface-inset', p.surfaceInset);
+        root.setProperty('--vt-border', p.border);
+        root.setProperty('--vt-border-strong', p.borderStrong);
+        root.setProperty('--vt-divider', hexToRgba(p.border, isDark ? 0.55 : 0.70));
+        root.setProperty('--vt-tab-track', hexToRgba(p.border, 0.35));
+        root.setProperty('--vt-tab-active', isDark ? 'rgba(255,255,255,0.14)' : 'rgba(24,24,27,0.10)');
+        root.setProperty('--vt-text', p.text);
+        root.setProperty('--vt-text-muted', p.textMuted);
+        root.setProperty('--vt-accent', p.accent);
+        root.setProperty('--vt-on-accent', p.onAccent);
+        root.setProperty('--vt-btn-secondary', p.buttonSecondary);
+        root.setProperty('--vt-hover', p.hover);
+        root.setProperty('--vt-danger', p.danger);
+        root.setProperty('--vt-warning', p.warning);
+        root.setProperty('--vt-ok', p.ok);
+        root.setProperty('--vt-tooltip-bg', p.tooltipBg);
+        root.setProperty('--vt-tooltip-text', p.tooltipText);
+        root.setProperty('--vt-off-fill', hexToRgba(p.textMuted, 0.08));
+        root.setProperty('--vt-off-border', hexToRgba(p.textMuted, 0.40));
+        root.setProperty('--vt-ok-fill', hexToRgba(p.ok, 0.20));
+        root.setProperty('--vt-ok-border', hexToRgba(p.ok, 0.52));
+        root.setProperty('--vt-warn-fill', hexToRgba(p.warning, 0.20));
+        root.setProperty('--vt-warn-border', hexToRgba(p.warning, 0.52));
+        root.setProperty('--vt-danger-fill', hexToRgba(p.danger, 0.22));
+        root.setProperty('--vt-danger-border', hexToRgba(p.danger, 0.55));
+      }
+
+      function applyPayload(payload) {
+        if (!payload || !payload.layout) return;
+        applyCopy(payload.copy);
+
+        const l = payload.layout;
+        const p = l.palette;
+        currentActiveTab = l.activeTab;
+        applyPalette(l);
+
+        // Header
+        document.getElementById('hdr-title').textContent = l.header.title;
+        document.getElementById('hdr-sub').textContent = l.header.bankSubtitle;
+        document.getElementById('btn-theme').textContent = l.themeMode === 'Dark' ? 'Light' : 'Dark';
+
+        const chip = document.getElementById('hdr-status');
+        chip.textContent = l.header.statusLabel;
+        chip.style.background = l.header.chipBackgroundHex;
+        chip.style.color = l.header.chipForegroundHex;
+        chip.style.borderColor = hexToRgba(l.header.chipForegroundHex, 0.35);
+
+        // Grid & Inverter
+        const stateColor = operationalColor(l.header.state, p);
+        const freqEl = document.getElementById('grid-freq');
+        freqEl.textContent = l.grid.frequencyText;
+        freqEl.style.color = p.accent;
+        document.getElementById('grid-input-v').textContent = l.grid.inputVoltageText;
+        const outEl = document.getElementById('grid-output-v');
+        outEl.textContent = l.grid.outputVoltageText;
+        outEl.style.color = p.ok;
+        const modeEl = document.getElementById('grid-mode');
+        modeEl.textContent = l.grid.regulationModeText;
+        modeEl.style.color = stateColor;
+        document.getElementById('grid-ac-range').textContent = l.grid.acRangeText;
+        const eventsEl = document.getElementById('grid-events');
+        eventsEl.textContent = l.grid.eventsText;
+        eventsEl.style.color = severityColor(l.grid.eventsSeverity, p);
+
+        // Battery
+        const batVEl = document.getElementById('bat-v');
+        batVEl.textContent = l.battery.batteryVoltageText;
+        batVEl.style.color = stateColor;
+        const rtEl = document.getElementById('bat-runtime');
+        rtEl.textContent = l.battery.runtimeText;
+        rtEl.style.color = stateColor;
+        document.getElementById('bat-pct').textContent = l.battery.batteryPercentageText;
+        const stageEl = document.getElementById('bat-stage');
+        stageEl.textContent = l.battery.chargeStageText;
+        stageEl.style.color = severityColor(l.battery.chargeStageSeverity, p);
+        document.getElementById('bat-cell1').textContent = l.battery.cell1Text;
+        document.getElementById('bat-cell2').textContent = l.battery.cell2Text;
+        document.getElementById('bat-footer').textContent = `${l.battery.bankEnergyWhText} · ${l.load.loadPercentageText} load`;
+
+        // Active Load
+        const loadColor = severityColor(l.load.loadSeverity, p);
+        const loadPctEl = document.getElementById('load-pct');
+        loadPctEl.textContent = l.load.loadPercentageText;
+        loadPctEl.style.color = loadColor;
+        document.getElementById('load-ceiling').textContent = l.load.activeLoadCeilingText;
+        const loadBar = document.getElementById('load-bar');
+        loadBar.style.width = `${l.load.loadPercentage}%`;
+        loadBar.style.background = loadColor;
+
+        const freeEl = document.getElementById('val-free');
+        freeEl.textContent = l.load.freeWattsText;
+        freeEl.style.color = severityColor(l.load.freeWattsSeverity, p);
+        const smaxEl = document.getElementById('val-session-max');
+        smaxEl.textContent = l.load.sessionMaxWattsText;
+        smaxEl.style.color = severityColor(l.load.sessionMaxSeverity, p);
+        const todayEl = document.getElementById('val-today');
+        todayEl.textContent = l.load.todayUsageText;
+        todayEl.style.color = severityColor(l.load.todayUsageSeverity, p);
+
+        // History Tabs
+        document.getElementById('tab-5d').classList.toggle('active', l.activeTab === 'FiveDays');
+        document.getElementById('tab-month').classList.toggle('active', l.activeTab === 'Month');
+        document.getElementById('tab-outages').classList.toggle('active', l.activeTab === 'OutageDays');
+
+        document.getElementById('view-5d').classList.toggle('hidden', l.activeTab !== 'FiveDays');
+        document.getElementById('view-month').classList.toggle('hidden', l.activeTab !== 'Month');
+        document.getElementById('view-outages').classList.toggle('hidden', l.activeTab !== 'OutageDays');
+
+        // 5 Days
+        if (l.activeTab === 'FiveDays') {
+          document.getElementById('five-day-svg').innerHTML = payload.fiveDayChartSvg || '';
+          const overlay = document.getElementById('five-day-overlay');
+          overlay.innerHTML = '';
+          for (const slot of l.fiveDayBars) {
+            const cell = document.createElement('div');
+            cell.className = 'five-day-slot vt-tip';
+            cell.setAttribute('data-tip', slot.tooltipText);
+
+            const val = document.createElement('span');
+            val.className = 'slot-val';
+            val.textContent = slot.valueLabel;
+            val.style.color = slot.isPcOff ? p.textMuted : severityColor(slot.severity, p);
+            cell.appendChild(val);
+
+            if (slot.isPcOff) {
+              const pill = document.createElement('div');
+              pill.className = 'slot-pcoff-pill';
+              cell.appendChild(pill);
+            }
+
+            const day = document.createElement('span');
+            day.className = 'slot-day';
+            day.textContent = slot.dayLabel;
+            cell.appendChild(day);
+            overlay.appendChild(cell);
+          }
+        }
+
+        // Month
+        if (l.activeTab === 'Month') {
+          const cal = document.getElementById('history-calendar');
+          cal.style.setProperty('--month-rows', String(l.monthRows));
+          cal.innerHTML = '';
+
+          const cells = l.monthCells || [];
+          const leadingCols = cells.length > 0 ? cells[0].column : 0;
+          for (let i = 0; i < leadingCols; i++) {
+            const spacer = document.createElement('div');
+            cal.appendChild(spacer);
+          }
+
+          for (const cell of cells) {
+            const div = document.createElement('div');
+            const sevCls = cell.isPcOff
+              ? 'pc-off'
+              : (cell.severity === 'Critical' ? 'sev-critical' : (cell.severity === 'Medium' ? 'sev-medium' : 'sev-nominal'));
+            div.className = `cal-cell vt-tip ${sevCls}`;
+            div.setAttribute('data-tip', cell.tooltipText);
+            div.textContent = String(cell.day);
+
+            if (cell.outageCount > 0) {
+              const dot = document.createElement('span');
+              dot.className = 'outage-dot';
+              div.appendChild(dot);
+            }
+            cal.appendChild(div);
+          }
+        }
+
+        // Outage Days
+        if (l.activeTab === 'OutageDays') {
+          const list = document.getElementById('view-outages');
+          list.innerHTML = '';
+          const rows = l.outageRows || [];
+          if (rows.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'outage-empty';
+            const t = document.createElement('div');
+            t.className = 'outage-empty-title';
+            t.textContent = (payload.copy && payload.copy.noOutagesRecordedLabel) || 'No outages recorded';
+            const s = document.createElement('div');
+            s.className = 'outage-empty-sub';
+            s.textContent = (payload.copy && payload.copy.noOutagesSubtitleLabel) || 'Grid stability 100% — events appear here automatically';
+            empty.appendChild(t);
+            empty.appendChild(s);
+            list.appendChild(empty);
+          } else {
+            for (const r of rows) {
+              const row = document.createElement('div');
+              row.className = 'outage-row';
+              const t = document.createElement('div');
+              t.className = 'outage-title';
+              t.textContent = r.titleText;
+              t.style.color = severityColor(r.severity, p);
+              const d = document.createElement('div');
+              d.className = 'outage-detail';
+              d.textContent = r.detailText;
+              row.appendChild(t);
+              row.appendChild(d);
+              list.appendChild(row);
+            }
+          }
+        }
+
+        // Footer KPIs
+        const kpisEl = document.getElementById('history-kpis');
+        if (l.periodKpis && l.activeTab !== 'OutageDays') {
+          kpisEl.classList.remove('hidden');
+          const k = l.periodKpis;
+          const tKwh = document.getElementById('val-total-kwh');
+          tKwh.textContent = k.totalKwhText;
+          tKwh.style.color = severityColor(k.totalKwhSeverity, p);
+          const avg = document.getElementById('val-avg-day');
+          avg.textContent = k.avgPerDayText;
+          avg.style.color = severityColor(k.avgPerDaySeverity, p);
+          const avr = document.getElementById('val-avr-fixes');
+          avr.textContent = k.avrFixesText;
+          avr.style.color = severityColor(k.avrFixesSeverity, p);
+          const out = document.getElementById('val-outages');
+          out.textContent = k.outagesText;
+          out.style.color = severityColor(k.outagesSeverity, p);
+        } else {
+          kpisEl.classList.add('hidden');
+        }
+
+        // Action Dock
+        const selfTestBtn = document.getElementById('btn-self-test');
+        selfTestBtn.textContent = l.actionDock.selfTestButtonLabel;
+        selfTestBtn.disabled = l.actionDock.isTestInProgress;
+
+        const muteBtn = document.getElementById('btn-mute');
+        muteBtn.textContent = l.actionDock.beeperButtonLabel;
+        muteBtn.style.color = l.actionDock.isBeeperMuted ? p.textMuted : p.ok;
+
+        ackAfterPaint(payload.ackType, payload.seq);
+      }
+
+      function probeDayTooltips(count, seq) {
+        const cells = Array.from(document.querySelectorAll('#history-calendar .cal-cell[data-tip]')).slice(0, count);
+        let probed = 0;
+        for (const cell of cells) {
+          cell.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
+          cell.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+          if (tipEl.classList.contains('visible') && tipEl.textContent && tipEl.textContent.length > 0) {
+            probed++;
+          }
+          cell.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+          cell.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }));
+        }
+        hideTooltip();
+        ackAfterPaint('hoverDone', seq ? `${seq}:${probed}` : String(probed));
+        return probed;
+      }
+
+      window.voltTray = {
+        applyPayload,
+        probeDayTooltips,
+        getActiveTab: () => currentActiveTab
+      };
+
+      document.getElementById('tab-5d').addEventListener('click', () => postToHost({ type: 'tabSwitch', value: 'FiveDays' }));
+      document.getElementById('tab-month').addEventListener('click', () => postToHost({ type: 'tabSwitch', value: 'Month' }));
+      document.getElementById('tab-outages').addEventListener('click', () => postToHost({ type: 'tabSwitch', value: 'OutageDays' }));
+      document.getElementById('btn-theme').addEventListener('click', () => postToHost({ type: 'themeToggle' }));
+      document.getElementById('btn-self-test').addEventListener('click', () => postToHost({ type: 'batteryTest' }));
+      document.getElementById('btn-mute').addEventListener('click', () => postToHost({ type: 'muteAlarm' }));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          postToHost({ type: 'close' });
+        }
+      });
+
+      if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.addEventListener('message', (e) => {
+          applyPayload(e.data);
+        });
+      }
+
+      if (window.__INITIAL_PAYLOAD__) {
+        applyPayload(window.__INITIAL_PAYLOAD__);
+      }
+    })();
+  </script>
+</body>
+</html>

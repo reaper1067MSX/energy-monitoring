@@ -1,0 +1,736 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VoltTray.Poc.Avalonia.ViewModels"
+        xmlns:tokens="using:VoltTray.Poc.Shared.Tokens"
+        xmlns:scott="using:ScottPlot.Avalonia"
+        x:Class="VoltTray.Poc.Avalonia.Views.PopoverWindow"
+        x:DataType="vm:PopoverViewModel"
+        x:CompileBindings="True"
+        Title="{Binding Title}"
+        Width="400"
+        Height="708"
+        ShowInTaskbar="False"
+        CanResize="False"
+        Topmost="True"
+        WindowDecorations="None"
+        TransparencyLevelHint="AcrylicBlur"
+        Background="Transparent"
+        FontFamily="Segoe UI Variable, Segoe UI, sans-serif">
+
+  <Window.Styles>
+    <Style Selector="Button.tabBtn">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="6,2" />
+      <Setter Property="FontSize" Value="10.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.actionBtn">
+      <Setter Property="Height" Value="44" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="{DynamicResource ButtonSecondaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.actionBtn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+  </Window.Styles>
+
+  <Border Width="400"
+          Height="708"
+          CornerRadius="16"
+          BorderThickness="1"
+          Padding="16"
+          Background="{DynamicResource AcrylicSurfaceBrush}"
+          BorderBrush="{DynamicResource FrameBorderBrush}">
+
+    <Grid RowDefinitions="48,12,186,12,98,12,252,14,44">
+
+      <!-- Row 0: Header -->
+      <Border Grid.Row="0"
+              BorderBrush="{DynamicResource DividerBrush}"
+              BorderThickness="0,0,0,1"
+              Padding="0,0,0,8">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="{Binding Title}"
+                       FontSize="16"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource TextBrush}" />
+            <TextBlock Text="{Binding BankSubtitle}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource TextMutedBrush}" />
+          </StackPanel>
+
+          <Button x:Name="ThemeToggleButton"
+                  Grid.Column="1"
+                  Command="{Binding ToggleThemeCommand}"
+                  Content="{Binding ThemeToggleText}"
+                  Height="24"
+                  Padding="8,2"
+                  Margin="0,0,6,0"
+                  CornerRadius="12"
+                  FontSize="10.5"
+                  FontWeight="SemiBold"
+                  Background="{DynamicResource ButtonSecondaryBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}"
+                  BorderThickness="1"
+                  Foreground="{DynamicResource TextMutedBrush}"
+                  VerticalAlignment="Center"
+                  Cursor="Hand"
+                  ToolTip.Tip="Toggle Dark / Light theme" />
+
+          <Border Grid.Column="2"
+                  Height="24"
+                  CornerRadius="12"
+                  Padding="10,0"
+                  Background="{Binding ChipBackgroundBrush}"
+                  BorderBrush="{Binding ChipForegroundBrush}"
+                  BorderThickness="1"
+                  VerticalAlignment="Center">
+            <TextBlock Text="{Binding StatusLabel}"
+                       FontSize="11.5"
+                       FontWeight="SemiBold"
+                       Foreground="{Binding ChipForegroundBrush}"
+                       VerticalAlignment="Center" />
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- Row 2: 50/50 Split Cockpit (Grid & Inverter | Battery) -->
+      <Grid Grid.Row="2" ColumnDefinitions="*,12,*">
+
+        <!-- Left Card: Grid & Inverter -->
+        <Border Grid.Column="0"
+                CornerRadius="12"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource BorderBrush}"
+                Background="{DynamicResource SurfaceInsetBrush}"
+                Padding="12">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0"
+                         Text="{x:Static tokens:PocCopyTokens.GridSectionTitle}"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding FrequencyText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource AccentBrush}" />
+            </Grid>
+
+            <TextBlock Grid.Row="1"
+                       Margin="0,8,0,0"
+                       Text="{x:Static tokens:PocCopyTokens.InputAcMicroLabel}"
+                       FontSize="9.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextMutedBrush}" />
+
+            <TextBlock Grid.Row="2"
+                       Margin="0,2,0,0"
+                       Text="{Binding InputVoltageText}"
+                       FontSize="22"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource TextBrush}" />
+
+            <Border Grid.Row="3"
+                    Height="1"
+                    Margin="0,8,0,8"
+                    Background="{DynamicResource DividerBrush}" />
+
+            <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="0,0,0,5">
+              <TextBlock Grid.Column="0"
+                         Text="{x:Static tokens:PocCopyTokens.OutputLabel}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding OutputVoltageText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource OkBrush}" />
+            </Grid>
+
+            <Grid Grid.Row="5" ColumnDefinitions="*,Auto" Margin="0,0,0,5">
+              <TextBlock Grid.Column="0"
+                         Text="{x:Static tokens:PocCopyTokens.ModeLabel}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding RegulationModeText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{Binding GridStateBrush}" />
+            </Grid>
+
+            <Grid Grid.Row="6" RowDefinitions="Auto,Auto">
+              <Grid Grid.Row="0"
+                    ColumnDefinitions="*,Auto"
+                    Margin="0,0,0,5"
+                    Background="Transparent"
+                    ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipAcRange}">
+                <TextBlock Grid.Column="0"
+                           Text="{x:Static tokens:PocCopyTokens.AcRangeLabel}"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding AcRangeText}"
+                           FontSize="11.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextBrush}" />
+              </Grid>
+
+              <Grid Grid.Row="1"
+                    ColumnDefinitions="*,Auto"
+                    Background="Transparent"
+                    ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipEvents}">
+                <TextBlock Grid.Column="0"
+                           Text="{x:Static tokens:PocCopyTokens.EventsLabel}"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding EventsText}"
+                           FontSize="11.5"
+                           FontWeight="SemiBold"
+                           Foreground="{Binding EventsBrush}" />
+              </Grid>
+            </Grid>
+          </Grid>
+        </Border>
+
+        <!-- Right Card: Battery -->
+        <Border Grid.Column="2"
+                CornerRadius="12"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource BorderBrush}"
+                Background="{DynamicResource SurfaceInsetBrush}"
+                Padding="12">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0"
+                         Text="{x:Static tokens:PocCopyTokens.BatterySectionTitle}"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding BatteryVoltageText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{Binding GridStateBrush}" />
+            </Grid>
+
+            <StackPanel Grid.Row="1"
+                        Margin="0,8,0,0"
+                        Background="Transparent"
+                        ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipPeukertRuntime}">
+              <TextBlock Text="{x:Static tokens:PocCopyTokens.RuntimeMicroLabel}"
+                         FontSize="9.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Margin="0,2,0,0"
+                         Text="{Binding RuntimeText}"
+                         FontSize="22"
+                         FontWeight="Bold"
+                         Foreground="{Binding GridStateBrush}" />
+            </StackPanel>
+
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+              <TextBlock Grid.Column="0"
+                         Text="{x:Static tokens:PocCopyTokens.CapacityLabel}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding BatteryPercentageText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}" />
+            </Grid>
+
+            <Border Grid.Row="3"
+                    Height="1"
+                    Margin="0,6,0,6"
+                    Background="{DynamicResource DividerBrush}" />
+
+            <Grid Grid.Row="4"
+                  ColumnDefinitions="*,Auto"
+                  Margin="0,0,0,4"
+                  Background="Transparent"
+                  ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipStage}">
+              <TextBlock Grid.Column="0"
+                         Text="{x:Static tokens:PocCopyTokens.StageLabel}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding ChargeStageText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{Binding ChargeStageBrush}" />
+            </Grid>
+
+            <Grid Grid.Row="5" ColumnDefinitions="*,Auto" Margin="0,0,0,3">
+              <TextBlock Grid.Column="0"
+                         Text="{x:Static tokens:PocCopyTokens.Cell1Label}"
+                         FontSize="11"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding Cell1Text}"
+                         FontSize="11"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}" />
+            </Grid>
+
+            <Grid Grid.Row="6" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+              <TextBlock Grid.Column="0"
+                         Text="{x:Static tokens:PocCopyTokens.Cell2Label}"
+                         FontSize="11"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding Cell2Text}"
+                         FontSize="11"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}" />
+            </Grid>
+
+            <TextBlock Grid.Row="7"
+                       Text="{Binding BatteryFooterText}"
+                       FontSize="10.5"
+                       Foreground="{DynamicResource TextMutedBrush}"
+                       ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipHealthRint}" />
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Row 4: Active Load Band -->
+      <Border Grid.Row="4"
+              CornerRadius="12"
+              BorderThickness="1"
+              BorderBrush="{DynamicResource BorderBrush}"
+              Background="{DynamicResource SurfaceInsetBrush}"
+              Padding="12">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto">
+            <TextBlock Grid.Column="0"
+                       Text="{x:Static tokens:PocCopyTokens.ActiveLoadSectionTitle}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextBrush}" />
+            <TextBlock Grid.Column="1"
+                       Text="{Binding LoadPercentageText}"
+                       FontSize="13"
+                       FontWeight="Bold"
+                       Foreground="{Binding LoadSeverityBrush}"
+                       Margin="0,0,6,0" />
+            <TextBlock Grid.Column="2"
+                       Text="{Binding ActiveLoadCeilingText}"
+                       FontSize="11"
+                       Foreground="{DynamicResource TextMutedBrush}"
+                       VerticalAlignment="Center" />
+          </Grid>
+
+          <Border Grid.Row="1"
+                  Height="8"
+                  Margin="0,8,0,0"
+                  CornerRadius="4"
+                  Background="{DynamicResource DividerBrush}"
+                  HorizontalAlignment="Stretch">
+            <Border Width="{Binding LoadBarFillWidth}"
+                    Height="8"
+                    CornerRadius="4"
+                    HorizontalAlignment="Left"
+                    Background="{Binding LoadSeverityBrush}" />
+          </Border>
+
+          <Border Grid.Row="2"
+                  Height="1"
+                  Margin="0,8,0,6"
+                  Background="{DynamicResource DividerBrush}" />
+
+          <Grid Grid.Row="3" ColumnDefinitions="*,*,*">
+            <StackPanel Grid.Column="0"
+                        Background="Transparent"
+                        ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipFree}">
+              <TextBlock Text="{x:Static tokens:PocCopyTokens.FreeKpiLabel}"
+                         FontSize="9.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Text="{Binding FreeWattsText}"
+                         FontSize="12"
+                         FontWeight="Bold"
+                         Foreground="{Binding FreeWattsBrush}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1"
+                        Background="Transparent"
+                        ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipSessionMax}">
+              <TextBlock Text="{x:Static tokens:PocCopyTokens.SessionMaxKpiLabel}"
+                         FontSize="9.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Text="{Binding SessionMaxWattsText}"
+                         FontSize="12"
+                         FontWeight="Bold"
+                         Foreground="{Binding SessionMaxBrush}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="2"
+                        Background="Transparent"
+                        ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipToday}">
+              <TextBlock Text="{x:Static tokens:PocCopyTokens.TodayKpiLabel}"
+                         FontSize="9.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Text="{Binding TodayUsageText}"
+                         FontSize="12"
+                         FontWeight="Bold"
+                         Foreground="{Binding TodayUsageBrush}" />
+            </StackPanel>
+          </Grid>
+        </Grid>
+      </Border>
+
+      <!-- Row 6: Energy & Grid History Card (252 px) -->
+      <Border Grid.Row="6"
+              CornerRadius="12"
+              BorderThickness="1"
+              BorderBrush="{DynamicResource BorderBrush}"
+              Background="{DynamicResource SurfaceInsetBrush}"
+              Padding="12">
+        <Grid RowDefinitions="24,*,44">
+
+          <!-- History Header + Segmented Tabs -->
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0"
+                       Text="{x:Static tokens:PocCopyTokens.HistorySectionTitle}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextBrush}"
+                       VerticalAlignment="Center" />
+
+            <Border Grid.Column="1"
+                    CornerRadius="7"
+                    Padding="3,2"
+                    Background="{DynamicResource TabTrackBrush}"
+                    VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button x:Name="Tab5DaysButton"
+                        Classes="tabBtn"
+                        Width="46"
+                        Height="20"
+                        Command="{Binding SelectFiveDaysCommand}"
+                        Background="{Binding Tab5DaysBg}"
+                        Foreground="{Binding Tab5DaysFg}"
+                        Content="{x:Static tokens:PocCopyTokens.HistoryTab5DaysLabel}" />
+                <Button x:Name="TabMonthButton"
+                        Classes="tabBtn"
+                        Width="44"
+                        Height="20"
+                        Command="{Binding SelectMonthCommand}"
+                        Background="{Binding TabMonthBg}"
+                        Foreground="{Binding TabMonthFg}"
+                        Content="{x:Static tokens:PocCopyTokens.HistoryTabMonthLabel}" />
+                <Button x:Name="TabOutagesButton"
+                        Classes="tabBtn"
+                        Width="72"
+                        Height="20"
+                        Command="{Binding SelectOutagesCommand}"
+                        Background="{Binding TabOutagesBg}"
+                        Foreground="{Binding TabOutagesFg}"
+                        Content="{x:Static tokens:PocCopyTokens.HistoryTabOutagesLabel}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- Tab Content Area -->
+          <Panel Grid.Row="1" Margin="0,6,0,4">
+
+            <!-- Tab 1: 5 Days (ScottPlot.Avalonia + slot labels + PC-off pill + tooltips) -->
+            <Grid RowDefinitions="18,*" IsVisible="{Binding IsFiveDaysVisible}">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="{x:Static tokens:PocCopyTokens.DailyEnergyLabel}"
+                           FontSize="10.5"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           VerticalAlignment="Center"
+                           ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipDailyEnergy}" />
+                <TextBlock Grid.Column="1"
+                           Text="{x:Static tokens:PocCopyTokens.PcOffLegendLabel}"
+                           FontSize="10"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           VerticalAlignment="Center" />
+              </Grid>
+
+              <Grid Grid.Row="1" RowDefinitions="18,*,18">
+                <scott:AvaPlot x:Name="FiveDayPlot"
+                               Grid.Row="1"
+                               IsHitTestVisible="False" />
+
+                <ItemsControl x:Name="FiveDayOverlayItems"
+                              Grid.RowSpan="3"
+                              ItemsSource="{Binding FiveDaySlotItems}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="5" Rows="1" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FiveDaySlotItem">
+                      <Grid RowDefinitions="18,*,18"
+                            Background="Transparent"
+                            ToolTip.Tip="{Binding TooltipText}">
+                        <TextBlock Grid.Row="0"
+                                   Text="{Binding ValueLabel}"
+                                   Foreground="{Binding ValueBrush}"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                        <Rectangle Grid.Row="1"
+                                   Width="48"
+                                   Height="6"
+                                   RadiusX="3"
+                                   RadiusY="3"
+                                   Fill="{Binding PcOffFillBrush}"
+                                   Stroke="{Binding PcOffStrokeBrush}"
+                                   StrokeThickness="1"
+                                   StrokeDashArray="3,2"
+                                   VerticalAlignment="Bottom"
+                                   Margin="0,0,0,4"
+                                   IsVisible="{Binding IsPcOff}" />
+                        <TextBlock Grid.Row="2"
+                                   Text="{Binding DayLabel}"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   FontSize="10"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+            </Grid>
+
+            <!-- Tab 2: Month Calendar (Dynamic 7x5 / 7x6 UniformGrid) -->
+            <Grid RowDefinitions="18,14,*" IsVisible="{Binding IsMonthVisible}">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="{x:Static tokens:PocCopyTokens.MonthlyCalendarLabel}"
+                           FontSize="10.5"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           VerticalAlignment="Center"
+                           ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipMonthlyCalendar}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                  <Rectangle Width="8"
+                             Height="8"
+                             RadiusX="1.8"
+                             RadiusY="1.8"
+                             Stroke="{DynamicResource TextMutedBrush}"
+                             StrokeThickness="1"
+                             StrokeDashArray="2,1.5" />
+                  <TextBlock Text="{x:Static tokens:PocCopyTokens.MonthCalendarLegendOffLabel}"
+                             FontSize="10"
+                             Foreground="{DynamicResource TextMutedBrush}" />
+                  <TextBlock Text="{x:Static tokens:PocCopyTokens.MonthCalendarLegendSeparator}"
+                             FontSize="10"
+                             Foreground="{DynamicResource TextMutedBrush}" />
+                  <Ellipse Width="6" Height="6" Fill="{DynamicResource DangerBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{x:Static tokens:PocCopyTokens.MonthCalendarLegendOutageLabel}"
+                             FontSize="10"
+                             Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+              </Grid>
+
+              <!-- Weekday headers M T W T F S S -->
+              <UniformGrid Grid.Row="1" Columns="7" Rows="1" ColumnSpacing="5">
+                <TextBlock Text="M" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="T" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="W" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="T" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="F" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="S" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="S" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+              </UniformGrid>
+
+              <ItemsControl x:Name="MonthCalendarItems"
+                            Grid.Row="2"
+                            ItemsSource="{Binding MonthDayItems}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid x:DataType="vm:PopoverViewModel"
+                                 Columns="7"
+                                 Rows="{Binding MonthRows}"
+                                 FirstColumn="{Binding MonthFirstColumn}"
+                                 RowSpacing="5"
+                                 ColumnSpacing="5" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:MonthDayCellItem">
+                    <Border CornerRadius="5"
+                            Background="{Binding CellBackgroundBrush}"
+                            ToolTip.Tip="{Binding TooltipText}">
+                      <Panel>
+                        <Border CornerRadius="5"
+                                BorderThickness="1"
+                                BorderBrush="{Binding CellBorderBrush}"
+                                IsVisible="{Binding !IsPcOff}" />
+                        <Rectangle RadiusX="5"
+                                   RadiusY="5"
+                                   Stroke="{Binding CellBorderBrush}"
+                                   StrokeThickness="1"
+                                   StrokeDashArray="3,2"
+                                   IsVisible="{Binding IsPcOff}" />
+                        <TextBlock Text="{Binding DayText}"
+                                   Foreground="{Binding DayForegroundBrush}"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                        <Ellipse Width="6"
+                                 Height="6"
+                                 Fill="{Binding OutageDotBrush}"
+                                 HorizontalAlignment="Right"
+                                 VerticalAlignment="Top"
+                                 Margin="0,3,3,0"
+                                 IsVisible="{Binding HasOutage}" />
+                      </Panel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+
+            <!-- Tab 3: Outage Days -->
+            <Panel IsVisible="{Binding IsOutagesVisible}">
+              <ItemsControl ItemsSource="{Binding OutageItems}"
+                            IsVisible="{Binding !HasNoOutages}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:OutageRowItem">
+                    <StackPanel Spacing="3" Margin="0,4,0,4">
+                      <TextBlock Text="{Binding TitleText}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 Foreground="{Binding TitleBrush}" />
+                      <TextBlock Text="{Binding DetailText}"
+                                 FontSize="11"
+                                 Foreground="{DynamicResource TextMutedBrush}" />
+                      <Border Height="1"
+                              Margin="0,6,0,0"
+                              Background="{DynamicResource DividerBrush}"
+                              IsVisible="{Binding ShowDivider}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <StackPanel VerticalAlignment="Center"
+                          HorizontalAlignment="Center"
+                          Spacing="4"
+                          IsVisible="{Binding HasNoOutages}">
+                <TextBlock Text="{x:Static tokens:PocCopyTokens.NoOutagesRecordedLabel}"
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextBrush}"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="{x:Static tokens:PocCopyTokens.NoOutagesSubtitleLabel}"
+                           FontSize="11"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           HorizontalAlignment="Center" />
+              </StackPanel>
+            </Panel>
+          </Panel>
+
+          <!-- Footer KPI Strip (44 px, hidden on Outage Days) -->
+          <Border Grid.Row="2"
+                  BorderBrush="{DynamicResource DividerBrush}"
+                  BorderThickness="0,1,0,0"
+                  Padding="0,6,0,0"
+                  IsVisible="{Binding HasPeriodKpis}">
+            <Grid ColumnDefinitions="*,*,*,*">
+              <StackPanel Grid.Column="0"
+                          Background="Transparent"
+                          ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipTotalKwh}">
+                <TextBlock Text="{x:Static tokens:PocCopyTokens.TotalKwhKpiLabel}"
+                           FontSize="9"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Text="{Binding TotalKwhText}"
+                           FontSize="11.5"
+                           FontWeight="Bold"
+                           Foreground="{Binding TotalKwhBrush}" />
+              </StackPanel>
+
+              <StackPanel Grid.Column="1"
+                          Background="Transparent"
+                          ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipAvgPerDay}">
+                <TextBlock Text="{x:Static tokens:PocCopyTokens.AvgPerDayKpiLabel}"
+                           FontSize="9"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Text="{Binding AvgPerDayText}"
+                           FontSize="11.5"
+                           FontWeight="Bold"
+                           Foreground="{Binding AvgPerDayBrush}" />
+              </StackPanel>
+
+              <StackPanel Grid.Column="2"
+                          Background="Transparent"
+                          ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipAvrFixes}">
+                <TextBlock Text="{x:Static tokens:PocCopyTokens.AvrFixesKpiLabel}"
+                           FontSize="9"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Text="{Binding AvrFixesText}"
+                           FontSize="11.5"
+                           FontWeight="Bold"
+                           Foreground="{Binding AvrFixesBrush}" />
+              </StackPanel>
+
+              <StackPanel Grid.Column="3"
+                          Background="Transparent"
+                          ToolTip.Tip="{x:Static tokens:PocCopyTokens.TipOutages}">
+                <TextBlock Text="{x:Static tokens:PocCopyTokens.OutagesKpiLabel}"
+                           FontSize="9"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Text="{Binding OutagesText}"
+                           FontSize="11.5"
+                           FontWeight="Bold"
+                           Foreground="{Binding OutagesBrush}" />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- Row 8: Action Dock (44 px) -->
+      <Grid Grid.Row="8" ColumnDefinitions="*,12,*">
+        <Button Grid.Column="0"
+                Classes="actionBtn"
+                BorderBrush="{DynamicResource AccentBrush}"
+                Command="{Binding SelfTestCommand}"
+                IsEnabled="{Binding CanRunSelfTest}"
+                Content="{Binding SelfTestButtonLabel}" />
+        <Button Grid.Column="2"
+                Classes="actionBtn"
+                Command="{Binding ToggleBeeperCommand}"
+                Foreground="{Binding BeeperButtonForeground}"
+                Content="{Binding BeeperButtonLabel}" />
+      </Grid>
+
+    </Grid>
+  </Border>
+</Window>
