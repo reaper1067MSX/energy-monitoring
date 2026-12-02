@@ -1,0 +1,189 @@
+﻿{
+  "framework": "Avalonia UI 12.2.1",
+  "renderMode": "Software",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 20,
+  "settleSeconds": 30,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 456.749,
+      "tabSwitchMs": 74.798,
+      "tooltipHoverMs": 228.685,
+      "themeToggleMs": 31.58,
+      "closeMs": 1.026
+    },
+    {
+      "cycleIndex": 2,
+      "openMs": 25.312,
+      "tabSwitchMs": 43.615,
+      "tooltipHoverMs": 155.323,
+      "themeToggleMs": 41.578,
+      "closeMs": 1.014
+    },
+    {
+      "cycleIndex": 3,
+      "openMs": 31.972,
+      "tabSwitchMs": 56.949,
+      "tooltipHoverMs": 155.319,
+      "themeToggleMs": 32.712,
+      "closeMs": 0.606
+    },
+    {
+      "cycleIndex": 4,
+      "openMs": 26.39,
+      "tabSwitchMs": 43.211,
+      "tooltipHoverMs": 155.424,
+      "themeToggleMs": 30.21,
+      "closeMs": 0.561
+    },
+    {
+      "cycleIndex": 5,
+      "openMs": 12.321,
+      "tabSwitchMs": 43.638,
+      "tooltipHoverMs": 156.029,
+      "themeToggleMs": 15.183,
+      "closeMs": 0.467
+    },
+    {
+      "cycleIndex": 6,
+      "openMs": 13.776,
+      "tabSwitchMs": 50.427,
+      "tooltipHoverMs": 149.078,
+      "themeToggleMs": 15.302,
+      "closeMs": 0.544
+    },
+    {
+      "cycleIndex": 7,
+      "openMs": 14.735,
+      "tabSwitchMs": 42.881,
+      "tooltipHoverMs": 156.147,
+      "themeToggleMs": 16.247,
+      "closeMs": 0.922
+    },
+    {
+      "cycleIndex": 8,
+      "openMs": 13.134,
+      "tabSwitchMs": 44.241,
+      "tooltipHoverMs": 155.448,
+      "themeToggleMs": 16.178,
+      "closeMs": 0.593
+    },
+    {
+      "cycleIndex": 9,
+      "openMs": 14.407,
+      "tabSwitchMs": 44.042,
+      "tooltipHoverMs": 155.778,
+      "themeToggleMs": 15.152,
+      "closeMs": 1.133
+    },
+    {
+      "cycleIndex": 10,
+      "openMs": 14.868,
+      "tabSwitchMs": 42.549,
+      "tooltipHoverMs": 155.89,
+      "themeToggleMs": 15.524,
+      "closeMs": 0.919
+    },
+    {
+      "cycleIndex": 11,
+      "openMs": 15.156,
+      "tabSwitchMs": 29.712,
+      "tooltipHoverMs": 155.497,
+      "themeToggleMs": 15.436,
+      "closeMs": 0.555
+    },
+    {
+      "cycleIndex": 12,
+      "openMs": 16.306,
+      "tabSwitchMs": 28.73,
+      "tooltipHoverMs": 154.535,
+      "themeToggleMs": 16.05,
+      "closeMs": 0.581
+    },
+    {
+      "cycleIndex": 13,
+      "openMs": 16.682,
+      "tabSwitchMs": 29.272,
+      "tooltipHoverMs": 154.177,
+      "themeToggleMs": 15.721,
+      "closeMs": 0.75
+    },
+    {
+      "cycleIndex": 14,
+      "openMs": 15.298,
+      "tabSwitchMs": 29.123,
+      "tooltipHoverMs": 155.438,
+      "themeToggleMs": 16.167,
+      "closeMs": 0.763
+    },
+    {
+      "cycleIndex": 15,
+      "openMs": 16.312,
+      "tabSwitchMs": 28.687,
+      "tooltipHoverMs": 154.331,
+      "themeToggleMs": 15.452,
+      "closeMs": 0.499
+    },
+    {
+      "cycleIndex": 16,
+      "openMs": 16.13,
+      "tabSwitchMs": 29.307,
+      "tooltipHoverMs": 154.924,
+      "themeToggleMs": 15.328,
+      "closeMs": 0.603
+    },
+    {
+      "cycleIndex": 17,
+      "openMs": 16.308,
+      "tabSwitchMs": 28.352,
+      "tooltipHoverMs": 155.233,
+      "themeToggleMs": 16.264,
+      "closeMs": 0.761
+    },
+    {
+      "cycleIndex": 18,
+      "openMs": 15.496,
+      "tabSwitchMs": 29.263,
+      "tooltipHoverMs": 154.171,
+      "themeToggleMs": 16.34,
+      "closeMs": 1.039
+    },
+    {
+      "cycleIndex": 19,
+      "openMs": 14.604,
+      "tabSwitchMs": 29.235,
+      "tooltipHoverMs": 155.329,
+      "themeToggleMs": 15.795,
+      "closeMs": 0.476
+    },
+    {
+      "cycleIndex": 20,
+      "openMs": 15.65,
+      "tabSwitchMs": 29.325,
+      "tooltipHoverMs": 154.942,
+      "themeToggleMs": 15.581,
+      "closeMs": 0.728
+    }
+  ],
+  "meanOpenLatencyMs": 39.08,
+  "p95OpenLatencyMs": 31.972,
+  "maxOpenLatencyMs": 456.749,
+  "meanTabSwitchLatencyMs": 38.868,
+  "p95TabSwitchLatencyMs": 56.949,
+  "maxTabSwitchLatencyMs": 74.798,
+  "preBenchmarkWorkingSetBytes": 74227712,
+  "preBenchmarkPrivateMemoryBytes": 29450240,
+  "preBenchmarkManagedHeapBytes": 2412432,
+  "postGcWorkingSetBytes": 123920384,
+  "postGcPrivateMemoryBytes": 56344576,
+  "postGcManagedHeapBytes": 5753912,
+  "memoryDeltaBytes": 26894336,
+  "gcGen0Count": 8,
+  "gcGen1Count": 3,
+  "gcGen2Count": 2,
+  "completedUtc": "2026-12-02T00:10:53.2600038+00:00",
+  "notes": "Avalonia Fluent2 \u002B ScottPlot.Avalonia Layout A (Software rendering)."
+}

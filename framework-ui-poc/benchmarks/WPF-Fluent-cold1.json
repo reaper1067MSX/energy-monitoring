@@ -1,0 +1,37 @@
+﻿{
+  "framework": "WPF (.NET 10 Fluent)",
+  "renderMode": "Default",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 1,
+  "settleSeconds": 0,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 384.503,
+      "tabSwitchMs": 106.654,
+      "tooltipHoverMs": 108.67,
+      "themeToggleMs": 56.09,
+      "closeMs": 11.164
+    }
+  ],
+  "meanOpenLatencyMs": 384.503,
+  "p95OpenLatencyMs": 384.503,
+  "maxOpenLatencyMs": 384.503,
+  "meanTabSwitchLatencyMs": 106.654,
+  "p95TabSwitchLatencyMs": 106.654,
+  "maxTabSwitchLatencyMs": 106.654,
+  "preBenchmarkWorkingSetBytes": 198639616,
+  "preBenchmarkPrivateMemoryBytes": 106188800,
+  "preBenchmarkManagedHeapBytes": 6288080,
+  "postGcWorkingSetBytes": 273248256,
+  "postGcPrivateMemoryBytes": 186068992,
+  "postGcManagedHeapBytes": 5147416,
+  "memoryDeltaBytes": 79880192,
+  "gcGen0Count": 3,
+  "gcGen1Count": 2,
+  "gcGen2Count": 2,
+  "completedUtc": "2026-12-02T02:39:44.7614287+00:00",
+  "notes": "WPF .NET 10 Fluent ThemeMode \u002B DynamicResource \u002B ScottPlot.WPF (SkiaSharp CPU SKElement) \u002B H.NotifyIcon.Wpf."
+}

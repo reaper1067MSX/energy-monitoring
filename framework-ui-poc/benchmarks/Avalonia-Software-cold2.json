@@ -1,0 +1,37 @@
+﻿{
+  "framework": "Avalonia UI 12.2.1",
+  "renderMode": "Software",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 1,
+  "settleSeconds": 0,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 490.643,
+      "tabSwitchMs": 72.465,
+      "tooltipHoverMs": 243.352,
+      "themeToggleMs": 31.607,
+      "closeMs": 1.052
+    }
+  ],
+  "meanOpenLatencyMs": 490.643,
+  "p95OpenLatencyMs": 490.643,
+  "maxOpenLatencyMs": 490.643,
+  "meanTabSwitchLatencyMs": 72.465,
+  "p95TabSwitchLatencyMs": 72.465,
+  "maxTabSwitchLatencyMs": 72.465,
+  "preBenchmarkWorkingSetBytes": 74297344,
+  "preBenchmarkPrivateMemoryBytes": 29483008,
+  "preBenchmarkManagedHeapBytes": 2414456,
+  "postGcWorkingSetBytes": 102797312,
+  "postGcPrivateMemoryBytes": 44679168,
+  "postGcManagedHeapBytes": 5565872,
+  "memoryDeltaBytes": 15196160,
+  "gcGen0Count": 2,
+  "gcGen1Count": 2,
+  "gcGen2Count": 2,
+  "completedUtc": "2026-12-02T00:00:15.8057709+00:00",
+  "notes": "Avalonia Fluent2 \u002B ScottPlot.Avalonia Layout A (Software rendering)."
+}

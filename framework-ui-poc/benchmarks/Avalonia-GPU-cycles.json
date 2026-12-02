@@ -1,0 +1,189 @@
+﻿{
+  "framework": "Avalonia UI 12.2.1",
+  "renderMode": "Gpu",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 20,
+  "settleSeconds": 30,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 529.12,
+      "tabSwitchMs": 64.677,
+      "tooltipHoverMs": 147.409,
+      "themeToggleMs": 26.021,
+      "closeMs": 1.607
+    },
+    {
+      "cycleIndex": 2,
+      "openMs": 14.124,
+      "tabSwitchMs": 48.223,
+      "tooltipHoverMs": 66.369,
+      "themeToggleMs": 21.687,
+      "closeMs": 0.515
+    },
+    {
+      "cycleIndex": 3,
+      "openMs": 12.062,
+      "tabSwitchMs": 54.05,
+      "tooltipHoverMs": 62.798,
+      "themeToggleMs": 23.082,
+      "closeMs": 1.204
+    },
+    {
+      "cycleIndex": 4,
+      "openMs": 28.211,
+      "tabSwitchMs": 55.544,
+      "tooltipHoverMs": 62.033,
+      "themeToggleMs": 21.12,
+      "closeMs": 0.509
+    },
+    {
+      "cycleIndex": 5,
+      "openMs": 14.612,
+      "tabSwitchMs": 43.525,
+      "tooltipHoverMs": 63.419,
+      "themeToggleMs": 22.63,
+      "closeMs": 0.745
+    },
+    {
+      "cycleIndex": 6,
+      "openMs": 12.507,
+      "tabSwitchMs": 52.344,
+      "tooltipHoverMs": 62.62,
+      "themeToggleMs": 18.968,
+      "closeMs": 0.539
+    },
+    {
+      "cycleIndex": 7,
+      "openMs": 13.431,
+      "tabSwitchMs": 47.505,
+      "tooltipHoverMs": 60.108,
+      "themeToggleMs": 23.301,
+      "closeMs": 0.667
+    },
+    {
+      "cycleIndex": 8,
+      "openMs": 16.124,
+      "tabSwitchMs": 48.494,
+      "tooltipHoverMs": 65.677,
+      "themeToggleMs": 21.46,
+      "closeMs": 1.181
+    },
+    {
+      "cycleIndex": 9,
+      "openMs": 13.609,
+      "tabSwitchMs": 47.043,
+      "tooltipHoverMs": 71.044,
+      "themeToggleMs": 15.516,
+      "closeMs": 0.574
+    },
+    {
+      "cycleIndex": 10,
+      "openMs": 9.926,
+      "tabSwitchMs": 29.433,
+      "tooltipHoverMs": 55.809,
+      "themeToggleMs": 12.64,
+      "closeMs": 0.638
+    },
+    {
+      "cycleIndex": 11,
+      "openMs": 9.737,
+      "tabSwitchMs": 28.041,
+      "tooltipHoverMs": 59.499,
+      "themeToggleMs": 12.436,
+      "closeMs": 0.541
+    },
+    {
+      "cycleIndex": 12,
+      "openMs": 8.885,
+      "tabSwitchMs": 33.562,
+      "tooltipHoverMs": 60.273,
+      "themeToggleMs": 11.256,
+      "closeMs": 1.002
+    },
+    {
+      "cycleIndex": 13,
+      "openMs": 10.733,
+      "tabSwitchMs": 28.067,
+      "tooltipHoverMs": 67.541,
+      "themeToggleMs": 10.82,
+      "closeMs": 0.563
+    },
+    {
+      "cycleIndex": 14,
+      "openMs": 8.37,
+      "tabSwitchMs": 25.386,
+      "tooltipHoverMs": 71.058,
+      "themeToggleMs": 13.276,
+      "closeMs": 1.74
+    },
+    {
+      "cycleIndex": 15,
+      "openMs": 8.712,
+      "tabSwitchMs": 26.677,
+      "tooltipHoverMs": 69.214,
+      "themeToggleMs": 16.141,
+      "closeMs": 0.627
+    },
+    {
+      "cycleIndex": 16,
+      "openMs": 12.695,
+      "tabSwitchMs": 18.324,
+      "tooltipHoverMs": 60.386,
+      "themeToggleMs": 9.202,
+      "closeMs": 0.455
+    },
+    {
+      "cycleIndex": 17,
+      "openMs": 8.398,
+      "tabSwitchMs": 18.242,
+      "tooltipHoverMs": 79.685,
+      "themeToggleMs": 10.554,
+      "closeMs": 0.66
+    },
+    {
+      "cycleIndex": 18,
+      "openMs": 10.898,
+      "tabSwitchMs": 17.358,
+      "tooltipHoverMs": 57.35,
+      "themeToggleMs": 6.988,
+      "closeMs": 0.492
+    },
+    {
+      "cycleIndex": 19,
+      "openMs": 10.463,
+      "tabSwitchMs": 14.295,
+      "tooltipHoverMs": 58.782,
+      "themeToggleMs": 8.477,
+      "closeMs": 0.705
+    },
+    {
+      "cycleIndex": 20,
+      "openMs": 4.7,
+      "tabSwitchMs": 18.738,
+      "tooltipHoverMs": 57.517,
+      "themeToggleMs": 8.83,
+      "closeMs": 0.584
+    }
+  ],
+  "meanOpenLatencyMs": 37.866,
+  "p95OpenLatencyMs": 28.211,
+  "maxOpenLatencyMs": 529.12,
+  "meanTabSwitchLatencyMs": 35.976,
+  "p95TabSwitchLatencyMs": 55.544,
+  "maxTabSwitchLatencyMs": 64.677,
+  "preBenchmarkWorkingSetBytes": 111173632,
+  "preBenchmarkPrivateMemoryBytes": 86122496,
+  "preBenchmarkManagedHeapBytes": 2569792,
+  "postGcWorkingSetBytes": 187551744,
+  "postGcPrivateMemoryBytes": 148635648,
+  "postGcManagedHeapBytes": 5782576,
+  "memoryDeltaBytes": 62513152,
+  "gcGen0Count": 8,
+  "gcGen1Count": 4,
+  "gcGen2Count": 3,
+  "completedUtc": "2026-12-02T00:21:53.0252844+00:00",
+  "notes": "Avalonia Fluent2 \u002B ScottPlot.Avalonia Layout A (Gpu rendering)."
+}

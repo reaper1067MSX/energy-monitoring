@@ -1,0 +1,37 @@
+﻿{
+  "framework": "WebView2 (On-Demand)",
+  "renderMode": "Default",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 1,
+  "settleSeconds": 0,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 643.419,
+      "tabSwitchMs": 104.96,
+      "tooltipHoverMs": 194.305,
+      "themeToggleMs": 11.071,
+      "closeMs": 264.985
+    }
+  ],
+  "meanOpenLatencyMs": 643.419,
+  "p95OpenLatencyMs": 643.419,
+  "maxOpenLatencyMs": 643.419,
+  "meanTabSwitchLatencyMs": 104.96,
+  "p95TabSwitchLatencyMs": 104.96,
+  "maxTabSwitchLatencyMs": 104.96,
+  "preBenchmarkWorkingSetBytes": 114946048,
+  "preBenchmarkPrivateMemoryBytes": 50110464,
+  "preBenchmarkManagedHeapBytes": 304256,
+  "postGcWorkingSetBytes": 161042432,
+  "postGcPrivateMemoryBytes": 65544192,
+  "postGcManagedHeapBytes": 576920,
+  "memoryDeltaBytes": 15433728,
+  "gcGen0Count": 2,
+  "gcGen1Count": 2,
+  "gcGen2Count": 2,
+  "completedUtc": "2026-12-02T00:22:30.1576902+00:00",
+  "notes": "Raw Microsoft.Web.WebView2 1.0.4370.26 on-demand create/dispose \u002B BrowserProcessExited \u002B ScottPlot SVG."
+}

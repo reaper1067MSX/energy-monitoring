@@ -1,0 +1,37 @@
+﻿{
+  "framework": "Baseline (Win32 \u002B SkiaSharp)",
+  "renderMode": "Default",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 1,
+  "settleSeconds": 0,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 153.172,
+      "tabSwitchMs": 26.146,
+      "tooltipHoverMs": 15.025,
+      "themeToggleMs": 3.872,
+      "closeMs": 0.673
+    }
+  ],
+  "meanOpenLatencyMs": 153.172,
+  "p95OpenLatencyMs": 153.172,
+  "maxOpenLatencyMs": 153.172,
+  "meanTabSwitchLatencyMs": 26.146,
+  "p95TabSwitchLatencyMs": 26.146,
+  "maxTabSwitchLatencyMs": 26.146,
+  "preBenchmarkWorkingSetBytes": 51212288,
+  "preBenchmarkPrivateMemoryBytes": 14479360,
+  "preBenchmarkManagedHeapBytes": 299032,
+  "postGcWorkingSetBytes": 74911744,
+  "postGcPrivateMemoryBytes": 19009536,
+  "postGcManagedHeapBytes": 398976,
+  "memoryDeltaBytes": 4530176,
+  "gcGen0Count": 8,
+  "gcGen1Count": 8,
+  "gcGen2Count": 8,
+  "completedUtc": "2026-12-01T23:48:56.8955293+00:00",
+  "notes": "Win32 \u002B SkiaSharp production VoltTray.UI via AddVoltTrayUi(enableTaskbarPill: false, showTrayIcon: true)."
+}

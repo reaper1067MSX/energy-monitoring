@@ -1,0 +1,189 @@
+﻿{
+  "framework": "WPF (.NET 10 Fluent)",
+  "renderMode": "Default",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 20,
+  "settleSeconds": 30,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 426.692,
+      "tabSwitchMs": 95.668,
+      "tooltipHoverMs": 102.497,
+      "themeToggleMs": 57.059,
+      "closeMs": 6.847
+    },
+    {
+      "cycleIndex": 2,
+      "openMs": 73.916,
+      "tabSwitchMs": 96.783,
+      "tooltipHoverMs": 62.541,
+      "themeToggleMs": 58.796,
+      "closeMs": 7.082
+    },
+    {
+      "cycleIndex": 3,
+      "openMs": 70.728,
+      "tabSwitchMs": 113.588,
+      "tooltipHoverMs": 58.83,
+      "themeToggleMs": 67.646,
+      "closeMs": 5.973
+    },
+    {
+      "cycleIndex": 4,
+      "openMs": 59.439,
+      "tabSwitchMs": 111.381,
+      "tooltipHoverMs": 65.636,
+      "themeToggleMs": 104.99,
+      "closeMs": 9.277
+    },
+    {
+      "cycleIndex": 5,
+      "openMs": 43.981,
+      "tabSwitchMs": 97.016,
+      "tooltipHoverMs": 72.808,
+      "themeToggleMs": 75.613,
+      "closeMs": 4.845
+    },
+    {
+      "cycleIndex": 6,
+      "openMs": 39.856,
+      "tabSwitchMs": 103.417,
+      "tooltipHoverMs": 52.96,
+      "themeToggleMs": 90.123,
+      "closeMs": 7.936
+    },
+    {
+      "cycleIndex": 7,
+      "openMs": 52.106,
+      "tabSwitchMs": 110.369,
+      "tooltipHoverMs": 67.06,
+      "themeToggleMs": 98.122,
+      "closeMs": 11.685
+    },
+    {
+      "cycleIndex": 8,
+      "openMs": 44.994,
+      "tabSwitchMs": 141.447,
+      "tooltipHoverMs": 78.246,
+      "themeToggleMs": 75.254,
+      "closeMs": 14.34
+    },
+    {
+      "cycleIndex": 9,
+      "openMs": 51.539,
+      "tabSwitchMs": 130.494,
+      "tooltipHoverMs": 82.096,
+      "themeToggleMs": 62.37,
+      "closeMs": 6.982
+    },
+    {
+      "cycleIndex": 10,
+      "openMs": 47.602,
+      "tabSwitchMs": 107.635,
+      "tooltipHoverMs": 111.926,
+      "themeToggleMs": 74.676,
+      "closeMs": 8.049
+    },
+    {
+      "cycleIndex": 11,
+      "openMs": 50.397,
+      "tabSwitchMs": 143.738,
+      "tooltipHoverMs": 72.472,
+      "themeToggleMs": 66.054,
+      "closeMs": 8.785
+    },
+    {
+      "cycleIndex": 12,
+      "openMs": 42.167,
+      "tabSwitchMs": 126.358,
+      "tooltipHoverMs": 77.599,
+      "themeToggleMs": 62.66,
+      "closeMs": 8.668
+    },
+    {
+      "cycleIndex": 13,
+      "openMs": 69.491,
+      "tabSwitchMs": 100.95,
+      "tooltipHoverMs": 81.537,
+      "themeToggleMs": 63.408,
+      "closeMs": 8.851
+    },
+    {
+      "cycleIndex": 14,
+      "openMs": 60.828,
+      "tabSwitchMs": 98.148,
+      "tooltipHoverMs": 77.774,
+      "themeToggleMs": 66.183,
+      "closeMs": 8.015
+    },
+    {
+      "cycleIndex": 15,
+      "openMs": 71.086,
+      "tabSwitchMs": 95.295,
+      "tooltipHoverMs": 72.864,
+      "themeToggleMs": 86.156,
+      "closeMs": 9.712
+    },
+    {
+      "cycleIndex": 16,
+      "openMs": 40.561,
+      "tabSwitchMs": 95.111,
+      "tooltipHoverMs": 69.79,
+      "themeToggleMs": 82.607,
+      "closeMs": 10.372
+    },
+    {
+      "cycleIndex": 17,
+      "openMs": 55.113,
+      "tabSwitchMs": 80.178,
+      "tooltipHoverMs": 64.984,
+      "themeToggleMs": 75.013,
+      "closeMs": 9.915
+    },
+    {
+      "cycleIndex": 18,
+      "openMs": 40.053,
+      "tabSwitchMs": 101.312,
+      "tooltipHoverMs": 73.3,
+      "themeToggleMs": 80.5,
+      "closeMs": 8.598
+    },
+    {
+      "cycleIndex": 19,
+      "openMs": 37.432,
+      "tabSwitchMs": 90.06,
+      "tooltipHoverMs": 79.725,
+      "themeToggleMs": 74.416,
+      "closeMs": 10.51
+    },
+    {
+      "cycleIndex": 20,
+      "openMs": 36.413,
+      "tabSwitchMs": 101.836,
+      "tooltipHoverMs": 76.827,
+      "themeToggleMs": 80.447,
+      "closeMs": 13.119
+    }
+  ],
+  "meanOpenLatencyMs": 70.72,
+  "p95OpenLatencyMs": 73.916,
+  "maxOpenLatencyMs": 426.692,
+  "meanTabSwitchLatencyMs": 107.039,
+  "p95TabSwitchLatencyMs": 141.447,
+  "maxTabSwitchLatencyMs": 143.738,
+  "preBenchmarkWorkingSetBytes": 197971968,
+  "preBenchmarkPrivateMemoryBytes": 105922560,
+  "preBenchmarkManagedHeapBytes": 6288048,
+  "postGcWorkingSetBytes": 314421248,
+  "postGcPrivateMemoryBytes": 204681216,
+  "postGcManagedHeapBytes": 11560216,
+  "memoryDeltaBytes": 98758656,
+  "gcGen0Count": 25,
+  "gcGen1Count": 10,
+  "gcGen2Count": 4,
+  "completedUtc": "2026-12-02T02:50:25.2215137+00:00",
+  "notes": "WPF .NET 10 Fluent ThemeMode \u002B DynamicResource \u002B ScottPlot.WPF (SkiaSharp CPU SKElement) \u002B H.NotifyIcon.Wpf."
+}

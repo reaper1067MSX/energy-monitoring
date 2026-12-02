@@ -1,0 +1,189 @@
+﻿{
+  "framework": "WebView2 (On-Demand)",
+  "renderMode": "Default",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 20,
+  "settleSeconds": 30,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 1610.025,
+      "tabSwitchMs": 185.438,
+      "tooltipHoverMs": 79.537,
+      "themeToggleMs": 10.998,
+      "closeMs": 264.913
+    },
+    {
+      "cycleIndex": 2,
+      "openMs": 2522.892,
+      "tabSwitchMs": 181.851,
+      "tooltipHoverMs": 76.638,
+      "themeToggleMs": 11.013,
+      "closeMs": 248.286
+    },
+    {
+      "cycleIndex": 3,
+      "openMs": 4516.978,
+      "tabSwitchMs": 182.671,
+      "tooltipHoverMs": 78.761,
+      "themeToggleMs": 11.016,
+      "closeMs": 364.893
+    },
+    {
+      "cycleIndex": 4,
+      "openMs": 5446.071,
+      "tabSwitchMs": 192.87,
+      "tooltipHoverMs": 79.716,
+      "themeToggleMs": 10.992,
+      "closeMs": 258.545
+    },
+    {
+      "cycleIndex": 5,
+      "openMs": 4519.318,
+      "tabSwitchMs": 194.853,
+      "tooltipHoverMs": 80.54,
+      "themeToggleMs": 10.983,
+      "closeMs": 258.428
+    },
+    {
+      "cycleIndex": 6,
+      "openMs": 5026.038,
+      "tabSwitchMs": 194.241,
+      "tooltipHoverMs": 77.559,
+      "themeToggleMs": 11.314,
+      "closeMs": 255.224
+    },
+    {
+      "cycleIndex": 7,
+      "openMs": 4507.97,
+      "tabSwitchMs": 183.206,
+      "tooltipHoverMs": 77.753,
+      "themeToggleMs": 10.861,
+      "closeMs": 258.892
+    },
+    {
+      "cycleIndex": 8,
+      "openMs": 5382.112,
+      "tabSwitchMs": 187.702,
+      "tooltipHoverMs": 78.829,
+      "themeToggleMs": 11.296,
+      "closeMs": 262.067
+    },
+    {
+      "cycleIndex": 9,
+      "openMs": 4519.27,
+      "tabSwitchMs": 189.064,
+      "tooltipHoverMs": 77.096,
+      "themeToggleMs": 11.02,
+      "closeMs": 349.56
+    },
+    {
+      "cycleIndex": 10,
+      "openMs": 5453.053,
+      "tabSwitchMs": 186.021,
+      "tooltipHoverMs": 83.738,
+      "themeToggleMs": 11.047,
+      "closeMs": 268.429
+    },
+    {
+      "cycleIndex": 11,
+      "openMs": 4560.657,
+      "tabSwitchMs": 186.031,
+      "tooltipHoverMs": 79.505,
+      "themeToggleMs": 11.18,
+      "closeMs": 259.288
+    },
+    {
+      "cycleIndex": 12,
+      "openMs": 5424.594,
+      "tabSwitchMs": 187.062,
+      "tooltipHoverMs": 79.513,
+      "themeToggleMs": 11.054,
+      "closeMs": 261.234
+    },
+    {
+      "cycleIndex": 13,
+      "openMs": 4505.365,
+      "tabSwitchMs": 186.633,
+      "tooltipHoverMs": 78.733,
+      "themeToggleMs": 11.106,
+      "closeMs": 254.906
+    },
+    {
+      "cycleIndex": 14,
+      "openMs": 5631.879,
+      "tabSwitchMs": 199.8,
+      "tooltipHoverMs": 85.619,
+      "themeToggleMs": 10.826,
+      "closeMs": 360.244
+    },
+    {
+      "cycleIndex": 15,
+      "openMs": 4511.654,
+      "tabSwitchMs": 194.898,
+      "tooltipHoverMs": 85.207,
+      "themeToggleMs": 11.496,
+      "closeMs": 261.823
+    },
+    {
+      "cycleIndex": 16,
+      "openMs": 5469.781,
+      "tabSwitchMs": 204.454,
+      "tooltipHoverMs": 80.039,
+      "themeToggleMs": 10.996,
+      "closeMs": 261.735
+    },
+    {
+      "cycleIndex": 17,
+      "openMs": 4506.429,
+      "tabSwitchMs": 187.337,
+      "tooltipHoverMs": 81.513,
+      "themeToggleMs": 11.034,
+      "closeMs": 260.523
+    },
+    {
+      "cycleIndex": 18,
+      "openMs": 5444.72,
+      "tabSwitchMs": 181.445,
+      "tooltipHoverMs": 77.659,
+      "themeToggleMs": 10.999,
+      "closeMs": 266.469
+    },
+    {
+      "cycleIndex": 19,
+      "openMs": 4506.91,
+      "tabSwitchMs": 182.009,
+      "tooltipHoverMs": 83.482,
+      "themeToggleMs": 11.749,
+      "closeMs": 260.347
+    },
+    {
+      "cycleIndex": 20,
+      "openMs": 5472.367,
+      "tabSwitchMs": 178.799,
+      "tooltipHoverMs": 79.753,
+      "themeToggleMs": 11.731,
+      "closeMs": 266.088
+    }
+  ],
+  "meanOpenLatencyMs": 4676.904,
+  "p95OpenLatencyMs": 5472.367,
+  "maxOpenLatencyMs": 5631.879,
+  "meanTabSwitchLatencyMs": 188.319,
+  "p95TabSwitchLatencyMs": 199.8,
+  "maxTabSwitchLatencyMs": 204.454,
+  "preBenchmarkWorkingSetBytes": 114995200,
+  "preBenchmarkPrivateMemoryBytes": 50212864,
+  "preBenchmarkManagedHeapBytes": 309616,
+  "postGcWorkingSetBytes": 180035584,
+  "postGcPrivateMemoryBytes": 71970816,
+  "postGcManagedHeapBytes": 649216,
+  "memoryDeltaBytes": 21757952,
+  "gcGen0Count": 2,
+  "gcGen1Count": 2,
+  "gcGen2Count": 2,
+  "completedUtc": "2026-12-02T00:34:45.8103088+00:00",
+  "notes": "Raw Microsoft.Web.WebView2 1.0.4370.26 on-demand create/dispose \u002B BrowserProcessExited \u002B ScottPlot SVG."
+}

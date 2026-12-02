@@ -1,0 +1,189 @@
+﻿{
+  "framework": "Baseline (Win32 \u002B SkiaSharp)",
+  "renderMode": "Default",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 20,
+  "settleSeconds": 30,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 147.236,
+      "tabSwitchMs": 26.093,
+      "tooltipHoverMs": 14.001,
+      "themeToggleMs": 2.886,
+      "closeMs": 0.558
+    },
+    {
+      "cycleIndex": 2,
+      "openMs": 8.304,
+      "tabSwitchMs": 21.931,
+      "tooltipHoverMs": 15.059,
+      "themeToggleMs": 2.468,
+      "closeMs": 0.288
+    },
+    {
+      "cycleIndex": 3,
+      "openMs": 6.873,
+      "tabSwitchMs": 21.705,
+      "tooltipHoverMs": 11.668,
+      "themeToggleMs": 1.523,
+      "closeMs": 0.576
+    },
+    {
+      "cycleIndex": 4,
+      "openMs": 5.992,
+      "tabSwitchMs": 15.581,
+      "tooltipHoverMs": 10.824,
+      "themeToggleMs": 1.533,
+      "closeMs": 0.4
+    },
+    {
+      "cycleIndex": 5,
+      "openMs": 5.428,
+      "tabSwitchMs": 15.905,
+      "tooltipHoverMs": 11.565,
+      "themeToggleMs": 2.392,
+      "closeMs": 0.317
+    },
+    {
+      "cycleIndex": 6,
+      "openMs": 5.076,
+      "tabSwitchMs": 18.669,
+      "tooltipHoverMs": 11.26,
+      "themeToggleMs": 1.835,
+      "closeMs": 0.316
+    },
+    {
+      "cycleIndex": 7,
+      "openMs": 6.564,
+      "tabSwitchMs": 20.129,
+      "tooltipHoverMs": 16.814,
+      "themeToggleMs": 1.511,
+      "closeMs": 0.364
+    },
+    {
+      "cycleIndex": 8,
+      "openMs": 6.486,
+      "tabSwitchMs": 21.407,
+      "tooltipHoverMs": 15.249,
+      "themeToggleMs": 2.583,
+      "closeMs": 0.291
+    },
+    {
+      "cycleIndex": 9,
+      "openMs": 5.424,
+      "tabSwitchMs": 19.675,
+      "tooltipHoverMs": 13.344,
+      "themeToggleMs": 1.864,
+      "closeMs": 0.314
+    },
+    {
+      "cycleIndex": 10,
+      "openMs": 6.741,
+      "tabSwitchMs": 20.458,
+      "tooltipHoverMs": 14.874,
+      "themeToggleMs": 1.65,
+      "closeMs": 0.261
+    },
+    {
+      "cycleIndex": 11,
+      "openMs": 5.671,
+      "tabSwitchMs": 19.933,
+      "tooltipHoverMs": 13.519,
+      "themeToggleMs": 3.341,
+      "closeMs": 0.331
+    },
+    {
+      "cycleIndex": 12,
+      "openMs": 7.11,
+      "tabSwitchMs": 23.95,
+      "tooltipHoverMs": 12.929,
+      "themeToggleMs": 1.909,
+      "closeMs": 0.406
+    },
+    {
+      "cycleIndex": 13,
+      "openMs": 7.035,
+      "tabSwitchMs": 19.046,
+      "tooltipHoverMs": 15.046,
+      "themeToggleMs": 2.198,
+      "closeMs": 0.31
+    },
+    {
+      "cycleIndex": 14,
+      "openMs": 5.9,
+      "tabSwitchMs": 19.114,
+      "tooltipHoverMs": 13.223,
+      "themeToggleMs": 2.535,
+      "closeMs": 0.346
+    },
+    {
+      "cycleIndex": 15,
+      "openMs": 5.897,
+      "tabSwitchMs": 21.431,
+      "tooltipHoverMs": 12.371,
+      "themeToggleMs": 1.505,
+      "closeMs": 0.422
+    },
+    {
+      "cycleIndex": 16,
+      "openMs": 6.379,
+      "tabSwitchMs": 18.702,
+      "tooltipHoverMs": 13,
+      "themeToggleMs": 1.975,
+      "closeMs": 0.42
+    },
+    {
+      "cycleIndex": 17,
+      "openMs": 5.828,
+      "tabSwitchMs": 18.413,
+      "tooltipHoverMs": 14.764,
+      "themeToggleMs": 2.291,
+      "closeMs": 0.368
+    },
+    {
+      "cycleIndex": 18,
+      "openMs": 5.169,
+      "tabSwitchMs": 21.325,
+      "tooltipHoverMs": 12.387,
+      "themeToggleMs": 1.333,
+      "closeMs": 0.571
+    },
+    {
+      "cycleIndex": 19,
+      "openMs": 9.111,
+      "tabSwitchMs": 16.694,
+      "tooltipHoverMs": 15.233,
+      "themeToggleMs": 1.998,
+      "closeMs": 0.475
+    },
+    {
+      "cycleIndex": 20,
+      "openMs": 5.416,
+      "tabSwitchMs": 16.99,
+      "tooltipHoverMs": 13.39,
+      "themeToggleMs": 2.636,
+      "closeMs": 0.264
+    }
+  ],
+  "meanOpenLatencyMs": 13.382,
+  "p95OpenLatencyMs": 9.111,
+  "maxOpenLatencyMs": 147.236,
+  "meanTabSwitchLatencyMs": 19.858,
+  "p95TabSwitchLatencyMs": 23.95,
+  "maxTabSwitchLatencyMs": 26.093,
+  "preBenchmarkWorkingSetBytes": 51216384,
+  "preBenchmarkPrivateMemoryBytes": 14553088,
+  "preBenchmarkManagedHeapBytes": 311392,
+  "postGcWorkingSetBytes": 79376384,
+  "postGcPrivateMemoryBytes": 20135936,
+  "postGcManagedHeapBytes": 453768,
+  "memoryDeltaBytes": 5582848,
+  "gcGen0Count": 128,
+  "gcGen1Count": 128,
+  "gcGen2Count": 128,
+  "completedUtc": "2026-12-01T23:59:36.1935913+00:00",
+  "notes": "Win32 \u002B SkiaSharp production VoltTray.UI via AddVoltTrayUi(enableTaskbarPill: false, showTrayIcon: true)."
+}

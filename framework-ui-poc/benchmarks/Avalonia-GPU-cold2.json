@@ -1,0 +1,37 @@
+﻿{
+  "framework": "Avalonia UI 12.2.1",
+  "renderMode": "Gpu",
+  "dotNetVersion": ".NET 10.0.7",
+  "isAotCompiled": false,
+  "mode": "BenchmarkCycles",
+  "cycleCount": 1,
+  "settleSeconds": 0,
+  "cycles": [
+    {
+      "cycleIndex": 1,
+      "openMs": 538.039,
+      "tabSwitchMs": 61.688,
+      "tooltipHoverMs": 147.798,
+      "themeToggleMs": 20.447,
+      "closeMs": 1.016
+    }
+  ],
+  "meanOpenLatencyMs": 538.039,
+  "p95OpenLatencyMs": 538.039,
+  "maxOpenLatencyMs": 538.039,
+  "meanTabSwitchLatencyMs": 61.688,
+  "p95TabSwitchLatencyMs": 61.688,
+  "maxTabSwitchLatencyMs": 61.688,
+  "preBenchmarkWorkingSetBytes": 111329280,
+  "preBenchmarkPrivateMemoryBytes": 86839296,
+  "preBenchmarkManagedHeapBytes": 2568648,
+  "postGcWorkingSetBytes": 158830592,
+  "postGcPrivateMemoryBytes": 133304320,
+  "postGcManagedHeapBytes": 5538800,
+  "memoryDeltaBytes": 46465024,
+  "gcGen0Count": 2,
+  "gcGen1Count": 2,
+  "gcGen2Count": 2,
+  "completedUtc": "2026-12-02T00:11:15.8159483+00:00",
+  "notes": "Avalonia Fluent2 \u002B ScottPlot.Avalonia Layout A (Gpu rendering)."
+}
