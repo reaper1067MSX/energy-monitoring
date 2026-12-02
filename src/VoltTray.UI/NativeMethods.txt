@@ -1,4 +1,6 @@
 GetSystemMetrics
+GetSystemPowerStatus
+SYSTEM_POWER_STATUS
 DestroyIcon
 CreateIconIndirect
 CreateCompatibleDC

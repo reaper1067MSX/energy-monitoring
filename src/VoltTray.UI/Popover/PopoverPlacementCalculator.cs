@@ -47,4 +47,34 @@ internal static class PopoverPlacementCalculator
 
         return new ViewRect(left, top, left + width, top + cardHeight);
     }
+
+    public static ViewRect CalculateScaled(
+        ViewRect iconRect,
+        TaskbarEdge edge,
+        ViewRect workArea,
+        double cardWidthDips,
+        double cardHeightDips,
+        double scaling)
+    {
+        double safeScaling = scaling > 0.0 ? scaling : PopoverLayoutConstants.ScalingDefault;
+        int widthPx = Math.Max(PopoverLayoutConstants.MinScaledDimensionPx, (int)Math.Round(cardWidthDips * safeScaling));
+        int heightPx = Math.Max(PopoverLayoutConstants.MinScaledDimensionPx, (int)Math.Round(cardHeightDips * safeScaling));
+        int marginPx = Math.Max(PopoverLayoutConstants.MinScaledDimensionPx, (int)Math.Round(LayoutTokens.PopoverEdgeMarginPx * safeScaling));
+
+        Func<ViewRect, int, int, int, (int Left, int Top)> strategy = EdgeAnchorStrategies.TryGetValue(edge, out var matched)
+            ? matched
+            : EdgeAnchorStrategies[TaskbarEdge.Bottom];
+
+        (int rawLeft, int rawTop) = strategy(iconRect, widthPx, heightPx, marginPx);
+
+        int minLeft = workArea.Left + marginPx;
+        int maxLeft = Math.Max(minLeft, workArea.Right - widthPx - marginPx);
+        int left = Math.Clamp(rawLeft, minLeft, maxLeft);
+
+        int minTop = workArea.Top + marginPx;
+        int maxTop = Math.Max(minTop, workArea.Bottom - heightPx - marginPx);
+        int top = Math.Clamp(rawTop, minTop, maxTop);
+
+        return new ViewRect(left, top, left + widthPx, top + heightPx);
+    }
 }
