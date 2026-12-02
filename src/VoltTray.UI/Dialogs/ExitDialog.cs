@@ -29,9 +29,7 @@ public sealed class ExitDialog : IExitDialogView
 
     public static ExitDialogCopy GetLocalizedCopy(CultureInfo? culture = null)
     {
-        CultureInfo resolved = culture ?? CultureInfo.CurrentUICulture;
-        bool isSpanish = resolved.TwoLetterISOLanguageName
-            .Equals(LocalizationConstants.SpanishCulturePrefix, StringComparison.OrdinalIgnoreCase);
+        bool isSpanish = UiLocalizationCatalog.IsSpanish(culture);
 
         return isSpanish
             ? new ExitDialogCopy(

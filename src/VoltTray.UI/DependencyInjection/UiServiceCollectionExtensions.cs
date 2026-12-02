@@ -4,6 +4,7 @@ using VoltTray.UI.Atoms;
 using VoltTray.UI.Dialogs;
 using VoltTray.UI.Popover;
 using VoltTray.UI.TaskbarPill;
+using VoltTray.UI.Themes;
 using VoltTray.UI.Tray;
 
 namespace VoltTray.UI.DependencyInjection;
@@ -17,6 +18,7 @@ public static class UiServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddSingleton<IThemeResourceCoordinator, VoltTrayResourceCoordinator>();
         services.AddSingleton<ISvgIconLibrary, SkiaSvgIconLibrary>();
         services.AddSingleton<ITrayIconRasterizer, TrayIconRasterizer>();
         services.AddSingleton<INativeIconFactory, Win32NativeIconFactory>();

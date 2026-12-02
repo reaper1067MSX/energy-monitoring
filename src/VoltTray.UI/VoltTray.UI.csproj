@@ -20,10 +20,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Assets\Icons\*.svg" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.1" />
     <PackageReference Include="Avalonia.Angle.Windows.Natives" Version="2.1.27548.20260419" ExcludeAssets="native;runtime" PrivateAssets="all" />
     <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.1" />
@@ -39,6 +35,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="VoltTray.Tests" />
+    <InternalsVisibleTo Include="VoltTray.UiTests" />
   </ItemGroup>
 
 </Project>

@@ -2,12 +2,17 @@ namespace VoltTray.UI.Atoms;
 
 public static class SvgIconConstants
 {
-    public const string ResourcePrefix = "VoltTray.UI.Assets.Icons.";
     public const float ViewBoxSize = 24f;
     public const float StandardStrokeWidth = 1.8f;
     public const float CheckStrokeWidth = 3f;
     public const float TrayStrokeWidth = 1.6f;
     public const float PowerStrokeWidth = 2.2f;
+    public const float OnBatteryTextStrokeWidth = 1.6f;
+    public const float NoCommDashOn = 3f;
+    public const float NoCommDashOff = 2f;
+    public const float SettingsDashOn = 3f;
+    public const float SettingsDashOff = 2.2f;
+    public const double LuminanceMidpoint = 128.0;
 
     public const string DefaultWhiteHex = "#FFFFFF";
     public const string DefaultOnlineGreenHex = "#6CCB5F";
@@ -28,7 +33,13 @@ public static class SvgIconConstants
     public const string TelemetryRuntimePath = "M12 9v4l2.5 2.5M10 2h4m-2 0v3";
     public const string TelemetryFrequencyPath = "M2 12c2.5-7 4.5-7 7 0s4.5 7 7 0 4.5-7 6 0";
     public const string TelemetryCellPath = "M21 10v4M7 10v4m4-4v4";
+    public const string TelemetryShieldPath = "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4";
     public const string MenuBatteryTestPath = "M2 12h5l2-6 4 12 2-6h7";
+    public const string MenuExitPath = "M10 4H5v16h5M15 8l4 4-4 4M19 12H9";
+    public const string MenuMuteAlarmWavePath = "M4 9h4l5-4v14l-5-4H4z";
+    public const string MenuMuteAlarmCrossPath = "M17 9l5 6M22 9l-5 6";
+    public const string MenuOpenPath = "M3 9h18";
+    public const string MenuUsbPath = "M12 3v14M12 8l4 2v3M12 11l-4-2";
     public const string TelemetryBeeperWavePath = "M11 5L6 9H2v6h4l5 4V5z";
     public const string TelemetryBeeperArcsPath = "M15.54 8.46a5 5 0 0 1 0 7.07m2.83-9.9a9 9 0 0 1 0 12.73";
     public const string TelemetryBeeperMutePath = "M11 5L6 9H2v6h4l5 4V5zM22 9l-6 6m0-6l6 6";
@@ -36,6 +47,8 @@ public static class SvgIconConstants
     public const string DialogWarningPath = "M12 2.5L22.5 20.5H1.5Z";
     public const string TrayAvrWavePath = "M4.5 12c1.5-3 3-3 4.2 0s2.7 3 4.2 0 2.2-2 3.3-1.2";
     public const string TrayNoCommSlashPath = "M4 20L20 4";
+    public const string TrayOnBatterySevenPath = "M6.2 8.2H11.0L8.0 16.0";
+    public const string TrayOnBatteryThreePath = "M13.0 8.8C13.8 8.0 16.8 8.0 17.2 9.8C17.5 11.0 16.0 11.8 14.6 11.9C16.4 12.0 17.7 13.0 17.4 14.5C17.0 16.2 13.8 16.4 12.9 15.2";
 
     public const string TrayOnline = "tray-online.svg";
     public const string TrayOnBattery = "tray-on-battery.svg";
@@ -52,9 +65,45 @@ public static class SvgIconConstants
     public const string TelemetryCell = "telemetry-cell.svg";
     public const string TelemetryBeeper = "telemetry-beeper.svg";
     public const string TelemetryBeeperMute = "telemetry-beeper-mute.svg";
+    public const string TelemetryShield = "telemetry-shield.svg";
     public const string TelemetryTemperature = "telemetry-temperature.svg";
     public const string MenuBatteryTest = "menu-battery-test.svg";
+    public const string MenuExit = "menu-exit.svg";
+    public const string MenuMuteAlarm = "menu-mute-alarm.svg";
+    public const string MenuOpen = "menu-open.svg";
+    public const string MenuSettings = "menu-settings.svg";
+    public const string MenuUsb = "menu-usb.svg";
     public const string ActionPause = "action-pause.svg";
     public const string ActionPower = "action-power.svg";
     public const string DialogWarning = "dialog-warning.svg";
+
+    public static readonly string[] AllIconNames =
+    [
+        ActionPause,
+        ActionPower,
+        DialogWarning,
+        MenuBatteryTest,
+        MenuExit,
+        MenuMuteAlarm,
+        MenuOpen,
+        MenuSettings,
+        MenuUsb,
+        StatusCheck,
+        TelemetryBatteryBank,
+        TelemetryBeeper,
+        TelemetryBeeperMute,
+        TelemetryCell,
+        TelemetryFrequency,
+        TelemetryGrid,
+        TelemetryLoad,
+        TelemetryOutput,
+        TelemetryRuntime,
+        TelemetryShield,
+        TelemetryTemperature,
+        TrayAvr,
+        TrayFault,
+        TrayNoComm,
+        TrayOnBattery,
+        TrayOnline
+    ];
 }
