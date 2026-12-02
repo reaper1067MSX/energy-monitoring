@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using SkiaSharp;
 using VoltTray.Core.Telemetry;
-using VoltTray.UI.Atoms;
 using VoltTray.UI.Interop;
 using VoltTray.UI.Tokens;
 using VoltTray.UI.Tokens.Primitives;
@@ -13,31 +12,18 @@ namespace VoltTray.UI.TaskbarPill;
 
 /// <summary>
 /// Renders a crisp, anti-aliased 32-bpp premultiplied ARGB TrafficMonitor-style taskbar pill
-/// using SkiaSharp and embedded SVG state icons over an alpha >= 1 hit-testable interior.
+/// using SkiaSharp geometry over an alpha >= 1 hit-testable interior.
 /// </summary>
 internal sealed class TaskbarPillSurfaceRenderer : ITaskbarPillSurfaceRenderer, IDisposable
 {
     private readonly ITrayIconRasterizer _iconRasterizer;
-    private readonly ISvgIconLibrary _svgIconLibrary;
-    private readonly bool _ownsSvgIconLibrary;
     private readonly SKTypeface _regularTypeface;
     private readonly SKTypeface _semiBoldTypeface;
     private bool _disposed;
 
-    public TaskbarPillSurfaceRenderer(ITrayIconRasterizer iconRasterizer, ISvgIconLibrary? svgIconLibrary = null)
+    public TaskbarPillSurfaceRenderer(ITrayIconRasterizer iconRasterizer)
     {
         _iconRasterizer = iconRasterizer ?? throw new ArgumentNullException(nameof(iconRasterizer));
-        if (svgIconLibrary != null)
-        {
-            _svgIconLibrary = svgIconLibrary;
-            _ownsSvgIconLibrary = false;
-        }
-        else
-        {
-            _svgIconLibrary = new SkiaSvgIconLibrary();
-            _ownsSvgIconLibrary = true;
-        }
-
         _regularTypeface = ResolveTypeface(SKFontStyleWeight.Normal);
         _semiBoldTypeface = ResolveTypeface(SKFontStyleWeight.SemiBold);
     }
@@ -97,11 +83,6 @@ internal sealed class TaskbarPillSurfaceRenderer : ITaskbarPillSurfaceRenderer, 
         _disposed = true;
         _regularTypeface.Dispose();
         _semiBoldTypeface.Dispose();
-
-        if (_ownsSvgIconLibrary)
-        {
-            _svgIconLibrary.Dispose();
-        }
     }
 
     private SKSurface RenderSurface(UpsTelemetry telemetry, int width, int height, bool isLightTaskbar, int dpi, bool isHovered)
@@ -138,9 +119,7 @@ internal sealed class TaskbarPillSurfaceRenderer : ITaskbarPillSurfaceRenderer, 
         float iconTop = pillRect.MidY - (iconHeight / 2f);
         var iconRect = new SKRect(iconLeft, iconTop, iconLeft + iconWidth, iconTop + iconHeight);
 
-        string iconCacheKey = FluentBatterySvgBuilder.BuildCacheKey(telemetry.State, telemetry.BatteryPercentage, isLightTaskbar);
-        string iconSvgMarkup = FluentBatterySvgBuilder.BuildIconSvg(telemetry.State, telemetry.BatteryPercentage, isLightTaskbar);
-        _svgIconLibrary.TryDrawMarkup(canvas, iconCacheKey, iconSvgMarkup, iconRect);
+        FluentBatteryCanvasRenderer.Draw(canvas, iconRect, telemetry.State, telemetry.BatteryPercentage, isLightTaskbar);
 
         float textLeft = iconRect.Right + (TaskbarPillLayoutConstants.IconTextGapPx * scale);
         float contentRight = pillRect.Right - padX;

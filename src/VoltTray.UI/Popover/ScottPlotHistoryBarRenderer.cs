@@ -167,7 +167,7 @@ internal sealed class ScottPlotHistoryBarRenderer : IHistoryBarChartRenderer
         float colW,
         float maxScaleY)
     {
-        var builder = new SKPathBuilder();
+        var clipPath = new SKPath();
         float barW = colW * (float)PopoverLayoutConstants.HistoryBarWidthRatio;
         float radius = PopoverLayoutConstants.HistoryBarCornerRadius;
         SKPoint[] radii = [new(radius, radius), new(radius, radius), new(0f, 0f), new(0f, 0f)];
@@ -185,9 +185,9 @@ internal sealed class ScottPlotHistoryBarRenderer : IHistoryBarChartRenderer
             var barRect = new SKRect(centerX - (barW / 2f), barArea.Bottom - barH, centerX + (barW / 2f), barArea.Bottom);
             using var roundRect = new SKRoundRect();
             roundRect.SetRectRadii(barRect, radii);
-            builder.AddRoundRect(roundRect);
+            clipPath.AddRoundRect(roundRect);
         }
 
-        return builder.Detach();
+        return clipPath;
     }
 }
