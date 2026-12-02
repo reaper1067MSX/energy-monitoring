@@ -35,6 +35,7 @@ public static class LightThemeTokens
             [UpsOperationalState.BatteryLow] = "#A65600",
             [UpsOperationalState.ChargingAvr] = "#005FB8",
             [UpsOperationalState.Fault] = "#C42B1C",
+            // TODO(pending): align "paused" tray color key in Assets/volttray-handoff/tokens/design-tokens.json
             [UpsOperationalState.Paused] = "#A65600"
         };
 }
