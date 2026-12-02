@@ -1,0 +1,25 @@
+namespace VoltTray.Poc.Shared.Telemetry;
+
+public sealed record UpsTelemetrySnapshot(
+    double InputVoltageAc,
+    double OutputVoltageAc,
+    double FrequencyHz,
+    double? FaultReferenceVoltageAc,
+    double? TemperatureCelsius,
+    int LoadPercentage,
+    int ActiveLoadWatts,
+    int RatedWatts,
+    int RatedVa,
+    double BatteryVoltageDc,
+    double Cell1VoltageDc,
+    double Cell2VoltageDc,
+    int BatteryPercentage,
+    int? EstimatedRuntimeMinutes,
+    int SeriesBatteryCount,
+    double NominalBatteryVoltageDc,
+    double RatedCapacityAh,
+    string ModelName,
+    UpsOperationalState State,
+    bool IsBeeperMuted,
+    bool IsTestInProgress,
+    DateTimeOffset Timestamp);
