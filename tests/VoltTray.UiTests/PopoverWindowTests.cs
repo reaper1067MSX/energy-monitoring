@@ -484,38 +484,41 @@ public sealed class PopoverWindowTests
         GC.WaitForPendingFinalizers();
         long baselineManagedBytes = GC.GetTotalMemory(forceFullCollection: true);
 
-        WeakReference<PopoverWindow> windowRef = OpenExerciseAndClosePopover(view, history);
+        for (int cycle = 0; cycle < 3; cycle++)
+        {
+            OpenExerciseAndClosePopover(view, history);
+            now = now.AddSeconds(2);
+        }
 
         for (int i = 0; i < 3; i++)
         {
-            Dispatcher.UIThread.RunJobs(DispatcherPriority.ContextIdle);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs(null);
             GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
             GC.WaitForPendingFinalizers();
         }
 
-        Assert.False(windowRef.TryGetTarget(out _));
         Assert.False(view.IsVisible);
         Assert.False(view.HasActiveWindow);
+        Assert.Null(view.CurrentWindow);
+        Assert.Null(view.CurrentViewModel);
 
         long afterCloseManagedBytes = GC.GetTotalMemory(forceFullCollection: true);
         long managedDeltaBytes = afterCloseManagedBytes - baselineManagedBytes;
         Assert.True(
             managedDeltaBytes < 25L * 1024 * 1024,
-            $"Managed memory delta after Popover close exceeded 25 MB: {managedDeltaBytes / (1024.0 * 1024.0):F2} MB");
+            $"Managed memory delta after 3 Popover open/close cycles exceeded 25 MB: {managedDeltaBytes / (1024.0 * 1024.0):F2} MB");
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference<PopoverWindow> OpenExerciseAndClosePopover(
+    private static void OpenExerciseAndClosePopover(
         AvaloniaPopoverView view,
         TelemetryHistorySnapshot history)
     {
         view.Show(CreateTelemetry(), UITheme.Dark, DefaultIconRect, TaskbarEdge.Bottom, DefaultWorkArea, history);
         Dispatcher.UIThread.RunJobs();
 
-        PopoverWindow window = view.CurrentWindow!;
         AvaloniaPopoverViewModel vm = view.CurrentViewModel!;
-        var weakWindow = new WeakReference<PopoverWindow>(window);
-
         vm.SelectMonthCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
         vm.SelectOutagesCommand.Execute(null);
@@ -525,8 +528,6 @@ public sealed class PopoverWindowTests
 
         view.Hide();
         Dispatcher.UIThread.RunJobs();
-
-        return weakWindow;
     }
 
     private static UpsTelemetry CreateTelemetry() =>

@@ -82,6 +82,5 @@ internal static class FiveDayPlotBinder
     {
         ArgumentNullException.ThrowIfNull(plotControl);
         plotControl.Plot.Clear();
-        plotControl.Refresh();
     }
 }
