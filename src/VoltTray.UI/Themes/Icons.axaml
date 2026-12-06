@@ -1,0 +1,542 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    x:Class="VoltTray.UI.Themes.Icons"
+                    x:CompileBindings="True">
+
+  <!-- Compiled StreamGeometries (24x24 viewBox) -->
+  <StreamGeometry x:Key="IconGeometry.ActionPause">M7 5H9A1 1 0 0 1 10 6V18A1 1 0 0 1 9 19H7A1 1 0 0 1 6 18V6A1 1 0 0 1 7 5Z M15 5H17A1 1 0 0 1 18 6V18A1 1 0 0 1 17 19H15A1 1 0 0 1 14 18V6A1 1 0 0 1 15 5Z</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.ActionPower">M12 3v8M6.5 6.5a8 8 0 1 0 11 0</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.DialogWarningTriangle">M12 2.5L22.5 20.5H1.5Z</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.DialogWarningExclamation">M11 10A1 1 0 0 1 13 10V14A1 1 0 0 1 11 14Z M10.8 17.6A1.2 1.2 0 1 0 13.2 17.6A1.2 1.2 0 1 0 10.8 17.6Z</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.MenuBatteryTest">M2 12h5l2-6 4 12 2-6h7</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.MenuExit">M10 4H5v16h5M15 8l4 4-4 4M19 12H9</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.MenuMuteAlarm">M4 9h4l5-4v14l-5-4H4z M17 9l5 6M22 9l-5 6</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.MenuOpen">M5 4H19A2 2 0 0 1 21 6V18A2 2 0 0 1 19 20H5A2 2 0 0 1 3 18V6A2 2 0 0 1 5 4Z M3 9h18</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.MenuSettingsInner">M9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12Z</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.MenuSettingsOuter">M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12Z</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.MenuUsb">M12 3v14M12 8l4 2v3M12 11l-4-2 M10.5 20A1.5 1.5 0 1 0 13.5 20A1.5 1.5 0 1 0 10.5 20Z</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.StatusCheck">M5 12.5l4.5 4.5L19 7.5</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TelemetryBatteryBank">M3.5 6H9.5A1.5 1.5 0 0 1 11 7.5V16.5A1.5 1.5 0 0 1 9.5 18H3.5A1.5 1.5 0 0 1 2 16.5V7.5A1.5 1.5 0 0 1 3.5 6Z M14.5 6H20.5A1.5 1.5 0 0 1 22 7.5V16.5A1.5 1.5 0 0 1 20.5 18H14.5A1.5 1.5 0 0 1 13 16.5V7.5A1.5 1.5 0 0 1 14.5 6Z M5 4v2m3-2v2m8-2v2m3-2v2m-9 8h2</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TelemetryBeeper">M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07m2.83-9.9a9 9 0 0 1 0 12.73</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TelemetryBeeperMute">M11 5L6 9H2v6h4l5 4V5zM22 9l-6 6m0-6l6 6</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TelemetryCell">M5 6H17A2 2 0 0 1 19 8V16A2 2 0 0 1 17 18H5A2 2 0 0 1 3 16V8A2 2 0 0 1 5 6Z M21 10v4M7 10v4m4-4v4</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TelemetryFrequency">M2 12c2.5-7 4.5-7 7 0s4.5 7 7 0 4.5-7 6 0</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TelemetryGrid">M12 2v6m-4-6v6m8 2H8a3 3 0 0 0-3 3v2a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-2a3 3 0 0 0-3-3zM12 18v4</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TelemetryLoad">M4 3H20A2 2 0 0 1 22 5V14A2 2 0 0 1 20 16H4A2 2 0 0 1 2 14V5A2 2 0 0 1 4 3Z M8 20h8m-4-4v4</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TelemetryOutput">M5.5 5H18.5A2.5 2.5 0 0 1 21 7.5V16.5A2.5 2.5 0 0 1 18.5 19H5.5A2.5 2.5 0 0 1 3 16.5V7.5A2.5 2.5 0 0 1 5.5 5Z M7 12h10M13 8l4 4-4 4</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TelemetryRuntime">M4 13A8 8 0 1 0 20 13A8 8 0 1 0 4 13Z M12 9v4l2.5 2.5M10 2h4m-2 0v3</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TelemetryShield">M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TelemetryTemperatureOutline">M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TelemetryTemperatureBulb">M9.5 17.5A2 2 0 1 0 13.5 17.5A2 2 0 1 0 9.5 17.5Z</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TrayBatteryShell">M4 6.5H17A2 2 0 0 1 19 8.5V15.5A2 2 0 0 1 17 17.5H4A2 2 0 0 1 2 15.5V8.5A2 2 0 0 1 4 6.5Z</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TrayBatteryCap">M21 10.5A1 1 0 0 1 22 11.5V12.5A1 1 0 0 1 21 13.5A1 1 0 0 1 20 12.5V11.5A1 1 0 0 1 21 10.5Z</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TrayAvrWave">M4.5 12c1.5-3 3-3 4.2 0s2.7 3 4.2 0 2.2-2 3.3-1.2</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TrayNoCommSlash">M4 20L20 4</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TrayOnBatteryPill">M4.5 4H19.5A3 3 0 0 1 22.5 7V17A3 3 0 0 1 19.5 20H4.5A3 3 0 0 1 1.5 17V7A3 3 0 0 1 4.5 4Z</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TrayOnBatteryDigits">M6.2 8.2H11.0L8.0 16.0 M13.0 8.8C13.8 8.0 16.8 8.0 17.2 9.8C17.5 11.0 16.0 11.8 14.6 11.9C16.4 12.0 17.7 13.0 17.4 14.5C17.0 16.2 13.8 16.4 12.9 15.2</StreamGeometry>
+  <StreamGeometry x:Key="IconGeometry.TrayOnlineBars">M4.4 9H7.8V15H4.4Z M8.8 9H12.2V15H8.8Z M13.2 9H16.6V15H13.2Z</StreamGeometry>
+
+  <!-- Compiled DrawingImages (26/26 icons locked to 24x24 Viewbox) -->
+  <DrawingImage x:Key="Icon.ActionPause" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Brush="{DynamicResource IconBrush}" Geometry="{StaticResource IconGeometry.ActionPause}" />
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.ActionPower" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.ActionPower}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="2.2" LineCap="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.DialogWarning" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Brush="{DynamicResource WarningBrush}" Geometry="{StaticResource IconGeometry.DialogWarningTriangle}" />
+        <GeometryDrawing Brush="{DynamicResource OnWarningBrush}" Geometry="{StaticResource IconGeometry.DialogWarningExclamation}" />
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.MenuBatteryTest" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.MenuBatteryTest}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.MenuExit" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.MenuExit}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.MenuMuteAlarm" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.MenuMuteAlarm}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.MenuOpen" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.MenuOpen}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.MenuSettings" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.MenuSettingsInner}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.MenuSettingsOuter}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round">
+              <Pen.DashStyle>
+                <DashStyle Dashes="1.6667,1.2222" Offset="0" />
+              </Pen.DashStyle>
+            </Pen>
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.MenuUsb" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.MenuUsb}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.StatusCheck" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.StatusCheck}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="3" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TelemetryBatteryBank" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TelemetryBatteryBank}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TelemetryBeeper" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TelemetryBeeper}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TelemetryBeeperMute" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TelemetryBeeperMute}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TelemetryCell" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TelemetryCell}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TelemetryFrequency" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TelemetryFrequency}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TelemetryGrid" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TelemetryGrid}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TelemetryLoad" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TelemetryLoad}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TelemetryOutput" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TelemetryOutput}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TelemetryRuntime" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TelemetryRuntime}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TelemetryShield" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TelemetryShield}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TelemetryTemperature" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TelemetryTemperatureOutline}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource IconBrush}" Thickness="1.8" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="{DynamicResource IconBrush}" Geometry="{StaticResource IconGeometry.TelemetryTemperatureBulb}" />
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TrayAvr" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TrayBatteryShell}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource TrayIconOutlineBrush}" Thickness="1.6" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="{DynamicResource TrayIconOutlineBrush}" Geometry="{StaticResource IconGeometry.TrayBatteryCap}" />
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TrayAvrWave}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource TrayAvrBrush}" Thickness="1.6" LineCap="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TrayFault" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Brush="{DynamicResource TrayFaultBrush}" Geometry="{StaticResource IconGeometry.DialogWarningTriangle}" />
+        <GeometryDrawing Brush="{DynamicResource TrayFaultDetailBrush}" Geometry="{StaticResource IconGeometry.DialogWarningExclamation}" />
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TrayNoComm" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TrayBatteryShell}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource TrayNoCommBrush}" Thickness="1.6">
+              <Pen.DashStyle>
+                <DashStyle Dashes="1.875,1.25" Offset="0" />
+              </Pen.DashStyle>
+            </Pen>
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="{DynamicResource TrayNoCommBrush}" Geometry="{StaticResource IconGeometry.TrayBatteryCap}" />
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TrayNoCommSlash}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource TrayIconOutlineBrush}" Thickness="1.8" LineCap="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TrayOnBattery" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Brush="{DynamicResource TrayOnBatteryBrush}" Geometry="{StaticResource IconGeometry.TrayOnBatteryPill}" />
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TrayOnBatteryDigits}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource OnWarningBrush}" Thickness="1.6" LineCap="Round" LineJoin="Round" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <DrawingImage x:Key="Icon.TrayOnline" Viewbox="0,0,24,24">
+    <DrawingImage.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Geometry="{StaticResource IconGeometry.TrayBatteryShell}">
+          <GeometryDrawing.Pen>
+            <Pen Brush="{DynamicResource TrayIconOutlineBrush}" Thickness="1.6" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="{DynamicResource TrayIconOutlineBrush}" Geometry="{StaticResource IconGeometry.TrayBatteryCap}" />
+        <GeometryDrawing Brush="{DynamicResource TrayOnlineBrush}" Geometry="{StaticResource IconGeometry.TrayOnlineBars}" />
+      </DrawingGroup>
+    </DrawingImage.Drawing>
+  </DrawingImage>
+
+  <!-- Tintable ControlTemplates (21 UI icons inheriting TemplatedControl.Foreground) -->
+  <ControlTemplate x:Key="IconTemplate.ActionPause" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.ActionPause}" Fill="{TemplateBinding Foreground}" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.ActionPower" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.ActionPower}" Stroke="{TemplateBinding Foreground}" StrokeThickness="2.2" StrokeLineCap="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.DialogWarning" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.DialogWarningTriangle}" Fill="{TemplateBinding Foreground}" />
+        <Path Data="{StaticResource IconGeometry.DialogWarningExclamation}" Fill="{DynamicResource OnWarningBrush}" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.MenuBatteryTest" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.MenuBatteryTest}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.MenuExit" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.MenuExit}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.MenuMuteAlarm" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.MenuMuteAlarm}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.MenuOpen" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.MenuOpen}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.MenuSettings" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.MenuSettingsInner}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+        <Path Data="{StaticResource IconGeometry.MenuSettingsOuter}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" StrokeDashArray="1.6667,1.2222" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.MenuUsb" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.MenuUsb}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.StatusCheck" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.StatusCheck}" Stroke="{TemplateBinding Foreground}" StrokeThickness="3" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.TelemetryBatteryBank" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.TelemetryBatteryBank}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.TelemetryBeeper" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.TelemetryBeeper}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.TelemetryBeeperMute" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.TelemetryBeeperMute}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.TelemetryCell" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.TelemetryCell}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.TelemetryFrequency" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.TelemetryFrequency}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.TelemetryGrid" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.TelemetryGrid}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.TelemetryLoad" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.TelemetryLoad}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.TelemetryOutput" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.TelemetryOutput}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.TelemetryRuntime" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.TelemetryRuntime}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.TelemetryShield" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.TelemetryShield}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IconTemplate.TelemetryTemperature" TargetType="TemplatedControl">
+    <Viewbox>
+      <Canvas Width="24" Height="24">
+        <Path Data="{StaticResource IconGeometry.TelemetryTemperatureOutline}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+        <Path Data="{StaticResource IconGeometry.TelemetryTemperatureBulb}" Fill="{TemplateBinding Foreground}" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+</ResourceDictionary>

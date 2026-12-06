@@ -26,7 +26,13 @@ internal sealed class SkiaSvgIconLibrary : ISvgIconLibrary
             [SvgIconConstants.TelemetryRuntime] = DrawTelemetryRuntime,
             [SvgIconConstants.TelemetryFrequency] = DrawTelemetryFrequency,
             [SvgIconConstants.TelemetryCell] = DrawTelemetryCell,
+            [SvgIconConstants.TelemetryShield] = DrawTelemetryShield,
             [SvgIconConstants.MenuBatteryTest] = DrawMenuBatteryTest,
+            [SvgIconConstants.MenuExit] = DrawMenuExit,
+            [SvgIconConstants.MenuMuteAlarm] = DrawMenuMuteAlarm,
+            [SvgIconConstants.MenuOpen] = DrawMenuOpen,
+            [SvgIconConstants.MenuSettings] = DrawMenuSettings,
+            [SvgIconConstants.MenuUsb] = DrawMenuUsb,
             [SvgIconConstants.TelemetryBeeper] = DrawTelemetryBeeper,
             [SvgIconConstants.TelemetryBeeperMute] = DrawTelemetryBeeperMute,
             [SvgIconConstants.ActionPause] = DrawActionPause,
@@ -69,12 +75,6 @@ internal sealed class SkiaSvgIconLibrary : ISvgIconLibrary
             canvas.Restore();
             return true;
         }
-    }
-
-    public bool TryDrawMarkup(SKCanvas canvas, string cacheKey, string svgMarkup, SKRect destination)
-    {
-        ArgumentNullException.ThrowIfNull(canvas);
-        return false;
     }
 
     public unsafe uint[]? RenderArgbPixels(string iconName, int size, SKColor? tintColor = null)
@@ -154,6 +154,14 @@ internal sealed class SkiaSvgIconLibrary : ISvgIconLibrary
         IsAntialias = true
     };
 
+    private static SKColor ResolveContrastingDetailColor(SKColor outerColor, string lightBgDetailHex)
+    {
+        double luminance = (0.2126 * outerColor.Red) + (0.7152 * outerColor.Green) + (0.0722 * outerColor.Blue);
+        return luminance >= SvgIconConstants.LuminanceMidpoint
+            ? SKColor.Parse(lightBgDetailHex)
+            : SKColors.White;
+    }
+
     private void DrawStatusCheck(SKCanvas canvas, SKColor? tintColor)
     {
         using var paint = CreateStrokePaint(tintColor ?? SKColors.White, SvgIconConstants.CheckStrokeWidth);
@@ -217,10 +225,57 @@ internal sealed class SkiaSvgIconLibrary : ISvgIconLibrary
         canvas.DrawPath(GetOrParsePath(SvgIconConstants.TelemetryCellPath), paint);
     }
 
+    private void DrawTelemetryShield(SKCanvas canvas, SKColor? tintColor)
+    {
+        using var paint = CreateStrokePaint(tintColor ?? SKColors.White, SvgIconConstants.StandardStrokeWidth);
+        canvas.DrawPath(GetOrParsePath(SvgIconConstants.TelemetryShieldPath), paint);
+    }
+
     private void DrawMenuBatteryTest(SKCanvas canvas, SKColor? tintColor)
     {
         using var paint = CreateStrokePaint(tintColor ?? SKColors.White, SvgIconConstants.StandardStrokeWidth);
         canvas.DrawPath(GetOrParsePath(SvgIconConstants.MenuBatteryTestPath), paint);
+    }
+
+    private void DrawMenuExit(SKCanvas canvas, SKColor? tintColor)
+    {
+        using var paint = CreateStrokePaint(tintColor ?? SKColors.White, SvgIconConstants.StandardStrokeWidth);
+        canvas.DrawPath(GetOrParsePath(SvgIconConstants.MenuExitPath), paint);
+    }
+
+    private void DrawMenuMuteAlarm(SKCanvas canvas, SKColor? tintColor)
+    {
+        using var paint = CreateStrokePaint(tintColor ?? SKColors.White, SvgIconConstants.StandardStrokeWidth);
+        canvas.DrawPath(GetOrParsePath(SvgIconConstants.MenuMuteAlarmWavePath), paint);
+        canvas.DrawPath(GetOrParsePath(SvgIconConstants.MenuMuteAlarmCrossPath), paint);
+    }
+
+    private void DrawMenuOpen(SKCanvas canvas, SKColor? tintColor)
+    {
+        using var paint = CreateStrokePaint(tintColor ?? SKColors.White, SvgIconConstants.StandardStrokeWidth);
+        canvas.DrawRoundRect(new SKRect(3f, 4f, 21f, 20f), 2f, 2f, paint);
+        canvas.DrawPath(GetOrParsePath(SvgIconConstants.MenuOpenPath), paint);
+    }
+
+    private void DrawMenuSettings(SKCanvas canvas, SKColor? tintColor)
+    {
+        SKColor color = tintColor ?? SKColors.White;
+        using var innerPaint = CreateStrokePaint(color, SvgIconConstants.StandardStrokeWidth);
+        using var outerPaint = CreateStrokePaint(color, SvgIconConstants.StandardStrokeWidth);
+        using SKPathEffect dashEffect = SKPathEffect.CreateDash(
+            [SvgIconConstants.SettingsDashOn, SvgIconConstants.SettingsDashOff],
+            0f);
+        outerPaint.PathEffect = dashEffect;
+
+        canvas.DrawCircle(12f, 12f, 3f, innerPaint);
+        canvas.DrawCircle(12f, 12f, 8f, outerPaint);
+    }
+
+    private void DrawMenuUsb(SKCanvas canvas, SKColor? tintColor)
+    {
+        using var paint = CreateStrokePaint(tintColor ?? SKColors.White, SvgIconConstants.StandardStrokeWidth);
+        canvas.DrawPath(GetOrParsePath(SvgIconConstants.MenuUsbPath), paint);
+        canvas.DrawCircle(12f, 20f, 1.5f, paint);
     }
 
     private void DrawTelemetryBeeper(SKCanvas canvas, SKColor? tintColor)
@@ -252,15 +307,12 @@ internal sealed class SkiaSvgIconLibrary : ISvgIconLibrary
     private void DrawDialogWarning(SKCanvas canvas, SKColor? tintColor)
     {
         SKColor outerColor = tintColor ?? SKColors.White;
-        SKColor detailColor = tintColor ?? SKColor.Parse(SvgIconConstants.DefaultWarningDetailHex);
+        SKColor detailColor = ResolveContrastingDetailColor(outerColor, SvgIconConstants.DefaultWarningDetailHex);
         using var outerPaint = CreateFillPaint(outerColor);
+        using var detailPaint = CreateFillPaint(detailColor);
         canvas.DrawPath(GetOrParsePath(SvgIconConstants.DialogWarningPath), outerPaint);
-        if (tintColor is null)
-        {
-            using var detailPaint = CreateFillPaint(detailColor);
-            canvas.DrawRoundRect(new SKRect(11f, 9f, 13f, 15f), 1f, 1f, detailPaint);
-            canvas.DrawCircle(12f, 17.6f, 1.2f, detailPaint);
-        }
+        canvas.DrawRoundRect(new SKRect(11f, 9f, 13f, 15f), 1f, 1f, detailPaint);
+        canvas.DrawCircle(12f, 17.6f, 1.2f, detailPaint);
     }
 
     private void DrawTrayOnline(SKCanvas canvas, SKColor? tintColor)
@@ -281,8 +333,15 @@ internal sealed class SkiaSvgIconLibrary : ISvgIconLibrary
     private void DrawTrayOnBattery(SKCanvas canvas, SKColor? tintColor)
     {
         SKColor bgColor = tintColor ?? SKColor.Parse(SvgIconConstants.DefaultOnBatteryBgHex);
+        SKColor textColor = tintColor is null
+            ? SKColor.Parse(SvgIconConstants.DefaultOnBatteryTextHex)
+            : ResolveContrastingDetailColor(bgColor, SvgIconConstants.DefaultOnBatteryTextHex);
+
         using var bgPaint = CreateFillPaint(bgColor);
+        using var textPaint = CreateStrokePaint(textColor, SvgIconConstants.OnBatteryTextStrokeWidth);
         canvas.DrawRoundRect(new SKRect(1.5f, 4f, 22.5f, 20f), 3f, 3f, bgPaint);
+        canvas.DrawPath(GetOrParsePath(SvgIconConstants.TrayOnBatterySevenPath), textPaint);
+        canvas.DrawPath(GetOrParsePath(SvgIconConstants.TrayOnBatteryThreePath), textPaint);
     }
 
     private void DrawTrayAvr(SKCanvas canvas, SKColor? tintColor)
@@ -316,7 +375,10 @@ internal sealed class SkiaSvgIconLibrary : ISvgIconLibrary
         SKColor bodyColor = tintColor ?? SKColor.Parse(SvgIconConstants.DefaultNoCommGrayHex);
         SKColor slashColor = tintColor ?? SKColor.Parse(SvgIconConstants.DefaultWhiteHex);
         using var bodyPaint = CreateStrokePaint(bodyColor, SvgIconConstants.TrayStrokeWidth);
-        bodyPaint.PathEffect = SKPathEffect.CreateDash([3f, 2f], 0f);
+        using SKPathEffect dashEffect = SKPathEffect.CreateDash(
+            [SvgIconConstants.NoCommDashOn, SvgIconConstants.NoCommDashOff],
+            0f);
+        bodyPaint.PathEffect = dashEffect;
         using var capPaint = CreateFillPaint(bodyColor);
         using var slashPaint = CreateStrokePaint(slashColor, SvgIconConstants.StandardStrokeWidth);
 

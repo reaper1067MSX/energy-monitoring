@@ -83,8 +83,7 @@ internal sealed class SkiaPopoverSurfaceRenderer : IPopoverSurfaceRenderer
         ThemePalette palette = DesignTokens.GetPalette(state.Theme);
         PopoverViewModel vm = state.ViewModel;
         bool isLight = state.Theme == UITheme.Light;
-        bool isSpanish = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName
-            .Equals(LocalizationConstants.SpanishCulturePrefix, StringComparison.OrdinalIgnoreCase);
+        bool isSpanish = UiLocalizationCatalog.IsSpanish();
 
         SKColor surfaceFill = ParseColor(palette.Surface);
         if (state.UseAcrylicBackdrop)
