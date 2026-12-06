@@ -36,7 +36,9 @@ public static class UiServiceCollectionExtensions
             sp.GetRequiredService<IThemeResourceCoordinator>(),
             sp.GetRequiredService<ITransparencyStatusProvider>()));
         services.AddSingleton<IContextMenuView>(_ => new Win32ContextMenu(enableNativeMenu: true));
-        services.AddSingleton<IExitDialogView>(_ => new ExitDialog(enableNativeDialog: true));
+        services.AddSingleton<IExitDialogView>(sp => new AvaloniaExitDialogView(
+            sp.GetRequiredService<IThemeResourceCoordinator>(),
+            enableNativeDialog: true));
 
         if (enableTaskbarPill)
         {
