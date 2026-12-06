@@ -6,6 +6,50 @@ internal static class RingBatterySvgConstants
     public const double RingRadius = 9.2;
     public const double RingCircumference = 57.81;
 
+    public const float Center = 12f;
+    public const float RingRadiusFloat = 9.2f;
+    public const float RingStrokeWidth = 2.4f;
+    public const byte TrackAlpha = 115;
+    public const float ArcMinX = 2.8f;
+    public const float ArcMaxX = 21.2f;
+    public const float ArcStartAngle = -90f;
+    public const float FullSweepAngle = 360f;
+    public const float FullProgressEpsilon = 0.9999f;
+
+    public const string OnlineBoltPath = "M12.8 6.8L8.8 12.6H11.8L11.2 17.2L15.2 11.4H12.2L12.8 6.8Z";
+
+    public const float OnBatteryRectLeft = 7.8f;
+    public const float OnBatteryRectTop = 9f;
+    public const float OnBatteryRectRight = 15.2f;
+    public const float OnBatteryRectBottom = 15f;
+    public const float OnBatteryRectRadius = 1.2f;
+    public const float OnBatteryStrokeWidth = 1.4f;
+    public const float OnBatteryCapX = 16.4f;
+    public const float OnBatteryCapTopY = 10.8f;
+    public const float OnBatteryCapBottomY = 13.2f;
+
+    public const float LowBatteryStemTopY = 7.8f;
+    public const float LowBatteryStemBottomY = 12.8f;
+    public const float LowBatteryStemWidth = 2f;
+    public const float LowBatteryDotY = 15.8f;
+    public const float LowBatteryDotRadius = 1.15f;
+
+    public const string AvrWavePath = "M7.6 12.2C8.7 9.2 10 9.2 11.2 12.2C12.4 15.2 13.7 15.2 14.9 12.2C15.5 10.8 16 10.3 16.5 10.8";
+    public const float AvrStrokeWidth = 1.8f;
+
+    public const string FaultTrianglePath = "M12 7.2L16.5 15.4H7.5L12 7.2Z";
+    public const float FaultStemTopY = 10.1f;
+    public const float FaultStemBottomY = 12.5f;
+    public const float FaultStemWidth = 1.3f;
+    public const float FaultDotY = 14f;
+    public const float FaultDotRadius = 0.7f;
+
+    public const string PausedBarsPath = "M10.2 8.8V15.2M13.8 8.8V15.2";
+    public const float PausedStrokeWidth = 1.8f;
+
+    public const string NoCommCrossPath = "M9 9L15 15M15 9L9 15";
+    public const float NoCommStrokeWidth = 1.8f;
+
     public const string LightTrackColor = "#d4d4d8";
     public const string DarkTrackColor = "#3f3f46";
     public const string LightStrokeColor = "#18181b";

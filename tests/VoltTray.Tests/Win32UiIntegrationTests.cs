@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using VoltTray.Core.Telemetry;
+using VoltTray.UI.Atoms;
 using VoltTray.UI.Models;
 using VoltTray.UI.Popover;
 using VoltTray.UI.TaskbarPill;
@@ -75,6 +76,42 @@ public partial class Win32UiIntegrationTests
         Assert.True(
             gdiAfterPolling <= gdiBeforePolling + 2,
             $"Per-frame polling GDI leak detected across 20 ticks: before={gdiBeforePolling}, after={gdiAfterPolling}");
+    }
+
+    [Fact]
+    public void TrayRenderer_OneThousandConsecutiveUpdates_MaintainsFlatGdiHandleCount()
+    {
+        IntPtr processHandle = Process.GetCurrentProcess().Handle;
+        using var rasterizer = new TrayIconRasterizer();
+        var iconFactory = new Win32NativeIconFactory();
+        using var tray = new TrayRenderer(rasterizer, iconFactory, isLightTaskbarProvider: () => false, showTrayIcon: true);
+
+        UpsOperationalState[] states = Enum.GetValues<UpsOperationalState>();
+        int[] dpis = [96, 120, 144, 192];
+
+        for (int i = 0; i < 5; i++)
+        {
+            tray.UpdateIcon(states[i % states.Length], 100, dpis[i % dpis.Length]);
+            tray.SetTooltip("VoltTray Warmup");
+        }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+
+        uint gdiBefore = GetGuiResources(processHandle, 0);
+        for (int i = 0; i < 1000; i++)
+        {
+            UpsOperationalState state = states[i % states.Length];
+            int batteryPct = i % 101;
+            int dpi = dpis[i % dpis.Length];
+            tray.UpdateIcon(state, batteryPct, dpi);
+            Assert.NotEqual(IntPtr.Zero, tray.CurrentHIcon);
+        }
+
+        uint gdiAfter = GetGuiResources(processHandle, 0);
+        Assert.True(
+            gdiAfter <= gdiBefore + 2,
+            $"GDI handle leak detected across 1,000 consecutive TrayRenderer updates: before={gdiBefore}, after={gdiAfter}");
     }
 
     private static void RunFrameTick(

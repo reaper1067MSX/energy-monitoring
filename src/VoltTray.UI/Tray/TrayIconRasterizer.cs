@@ -1,35 +1,18 @@
 using System.Runtime.InteropServices;
 using SkiaSharp;
 using VoltTray.Core.Telemetry;
-using VoltTray.UI.Atoms;
 using VoltTray.UI.Interop;
 using VoltTray.UI.Tokens.Primitives;
 
 namespace VoltTray.UI.Tray;
 
 /// <summary>
-/// Renders anti-aliased 32-bpp premultiplied ARGB tray icons using Fluent Style A
-/// parameterized SVG geometry via Svg.Skia, adapting stroke/accent contrast to Light and Dark taskbars.
+/// Renders anti-aliased 32-bpp premultiplied ARGB tray icons using Circular Status Ring (Style D)
+/// SkiaSharp geometry, adapting stroke/accent contrast to Light and Dark taskbars.
 /// </summary>
 internal sealed class TrayIconRasterizer : ITrayIconRasterizer, IDisposable
 {
-    private readonly ISvgIconLibrary _svgIconLibrary;
-    private readonly bool _ownsSvgIconLibrary;
     private bool _disposed;
-
-    public TrayIconRasterizer(ISvgIconLibrary? svgIconLibrary = null)
-    {
-        if (svgIconLibrary != null)
-        {
-            _svgIconLibrary = svgIconLibrary;
-            _ownsSvgIconLibrary = false;
-        }
-        else
-        {
-            _svgIconLibrary = new SkiaSvgIconLibrary();
-            _ownsSvgIconLibrary = true;
-        }
-    }
 
     public static TrayIconRasterizer CreateDefault() => new();
 
@@ -88,19 +71,10 @@ internal sealed class TrayIconRasterizer : ITrayIconRasterizer, IDisposable
 
     public void Dispose()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
         _disposed = true;
-        if (_ownsSvgIconLibrary)
-        {
-            _svgIconLibrary.Dispose();
-        }
     }
 
-    private SKSurface RenderSurface(UpsOperationalState state, int batteryPct, int size, bool isLightTaskbar)
+    private static SKSurface RenderSurface(UpsOperationalState state, int batteryPct, int size, bool isLightTaskbar)
     {
         var imageInfo = new SKImageInfo(size, size, SKColorType.Bgra8888, SKAlphaType.Premul);
         SKSurface surface = SKSurface.Create(imageInfo)
@@ -108,11 +82,7 @@ internal sealed class TrayIconRasterizer : ITrayIconRasterizer, IDisposable
 
         SKCanvas canvas = surface.Canvas;
         canvas.Clear(SKColors.Transparent);
-
-        string cacheKey = RingBatterySvgBuilder.BuildCacheKey(state, batteryPct, isLightTaskbar);
-        string svgMarkup = RingBatterySvgBuilder.BuildIconSvg(state, batteryPct, isLightTaskbar);
-        _svgIconLibrary.TryDrawMarkup(canvas, cacheKey, svgMarkup, new SKRect(0, 0, size, size));
-
+        RingBatteryCanvasRenderer.Draw(canvas, size, state, batteryPct, isLightTaskbar);
         return surface;
     }
 }

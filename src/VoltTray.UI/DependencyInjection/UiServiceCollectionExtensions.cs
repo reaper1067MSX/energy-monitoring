@@ -18,7 +18,7 @@ public static class UiServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<ISvgIconLibrary, SkiaSvgIconLibrary>();
-        services.AddSingleton<ITrayIconRasterizer>(sp => new TrayIconRasterizer(sp.GetRequiredService<ISvgIconLibrary>()));
+        services.AddSingleton<ITrayIconRasterizer, TrayIconRasterizer>();
         services.AddSingleton<INativeIconFactory, Win32NativeIconFactory>();
         services.AddSingleton<IPopoverSurfaceRenderer>(sp => new SkiaPopoverSurfaceRenderer(sp.GetRequiredService<ISvgIconLibrary>()));
         services.AddSingleton<IScreenPlacementProvider, Win32ScreenPlacementProvider>();
@@ -38,8 +38,7 @@ public static class UiServiceCollectionExtensions
         {
             services.AddSingleton<ITaskbarPillPlacementCalculator, TaskbarPillPlacementCalculator>();
             services.AddSingleton<ITaskbarPillSurfaceRenderer>(sp => new TaskbarPillSurfaceRenderer(
-                sp.GetRequiredService<ITrayIconRasterizer>(),
-                sp.GetRequiredService<ISvgIconLibrary>()));
+                sp.GetRequiredService<ITrayIconRasterizer>()));
             services.AddSingleton<IFullscreenStateProvider, Win32FullscreenStateProvider>();
             services.AddSingleton<ITaskbarTooltipProvider, Win32TrackingTooltipProvider>();
             services.AddSingleton<ITooltipContentSink>(sp => sp.GetRequiredService<ITaskbarTooltipProvider>());

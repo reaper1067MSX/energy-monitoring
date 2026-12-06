@@ -7,6 +7,54 @@ internal static class FluentBatterySvgConstants
 
     public const double MaxFillBarWidth = 17.6;
     public const double MinFillBarWidth = 1.8;
+    public const double MinHighlightWidth = 0.8;
+    public const double HighlightInset = 0.8;
+
+    public const float ShellX = 1.5f;
+    public const float ShellY = 2.2f;
+    public const float ShellWidth = 22f;
+    public const float ShellHeight = 11.6f;
+    public const float ShellRadius = 2.8f;
+    public const float ShellStrokeWidth = 1.5f;
+
+    public const float CapX = 25.6f;
+    public const float CapTopY = 5.6f;
+    public const float CapBottomY = 10.4f;
+    public const float CapStrokeWidth = 1.8f;
+
+    public const float BarX = 3.7f;
+    public const float BarY = 4.4f;
+    public const float BarHeight = 7.2f;
+    public const float BarRadius = 1.2f;
+
+    public const float HighlightX = 4.1f;
+    public const float HighlightY = 4.7f;
+    public const float HighlightHeight = 1.1f;
+    public const float HighlightRadius = 0.55f;
+    public const byte HighlightAlpha = 71;
+
+    public const string ChargingBoltPath = "M13.4 1.2L8.9 8.2H12.4L11.4 14L16.1 6.8H12.6L13.4 1.2Z";
+    public const float ChargingBoltHaloWidth = 2.2f;
+
+    public const string AvrWavePath = "M8.2 8.2C9.2 5.4 10.4 5.4 11.4 8.2C12.4 11 13.6 11 14.6 8.2C15.2 6.6 16 6.2 16.8 7";
+    public const float AvrWaveHaloWidth = 3.2f;
+    public const float AvrWaveStrokeWidth = 1.6f;
+
+    public const string FaultTrianglePath = "M12.5 3.6L17.2 12.4H7.8L12.5 3.6Z";
+    public const float FaultHaloWidth = 2.2f;
+    public const float FaultExclaimX = 12.5f;
+    public const float FaultExclaimTopY = 6.8f;
+    public const float FaultExclaimBottomY = 9.4f;
+    public const float FaultExclaimStrokeWidth = 1.3f;
+    public const float FaultDotY = 11f;
+    public const float FaultDotRadius = 0.7f;
+
+    public const string PausedBarsPath = "M10.8 5.2V10.8M14.2 5.2V10.8";
+    public const float PausedHaloWidth = 2.2f;
+    public const float PausedStrokeWidth = 1.6f;
+
+    public const string NoCommCrossPath = "M10.2 5.7L14.8 10.3M14.8 5.7L10.2 10.3";
+    public const float NoCommStrokeWidth = 1.5f;
 
     public const string LightStrokeColor = "#18181b";
     public const string DarkStrokeColor = "#f4f4f5";

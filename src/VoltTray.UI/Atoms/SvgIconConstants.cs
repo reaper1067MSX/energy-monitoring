@@ -3,6 +3,39 @@ namespace VoltTray.UI.Atoms;
 public static class SvgIconConstants
 {
     public const string ResourcePrefix = "VoltTray.UI.Assets.Icons.";
+    public const float ViewBoxSize = 24f;
+    public const float StandardStrokeWidth = 1.8f;
+    public const float CheckStrokeWidth = 3f;
+    public const float TrayStrokeWidth = 1.6f;
+    public const float PowerStrokeWidth = 2.2f;
+
+    public const string DefaultWhiteHex = "#FFFFFF";
+    public const string DefaultOnlineGreenHex = "#6CCB5F";
+    public const string DefaultOnBatteryBgHex = "#FFB84D";
+    public const string DefaultOnBatteryTextHex = "#1A1200";
+    public const string DefaultAvrWaveHex = "#7CC4FF";
+    public const string DefaultFaultRedHex = "#FF7B72";
+    public const string DefaultFaultDetailHex = "#1A0505";
+    public const string DefaultNoCommGrayHex = "#9AA0A6";
+    public const string DefaultWarningDetailHex = "#1A1200";
+
+    public const string StatusCheckPath = "M5 12.5l4.5 4.5L19 7.5";
+    public const string TelemetryGridPath = "M12 2v6m-4-6v6m8 2H8a3 3 0 0 0-3 3v2a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-2a3 3 0 0 0-3-3zM12 18v4";
+    public const string TelemetryTemperaturePath = "M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z";
+    public const string TelemetryBatteryBankPath = "M5 4v2m3-2v2m8-2v2m3-2v2m-9 8h2";
+    public const string TelemetryLoadPath = "M8 20h8m-4-4v4";
+    public const string TelemetryOutputPath = "M7 12h10M13 8l4 4-4 4";
+    public const string TelemetryRuntimePath = "M12 9v4l2.5 2.5M10 2h4m-2 0v3";
+    public const string TelemetryFrequencyPath = "M2 12c2.5-7 4.5-7 7 0s4.5 7 7 0 4.5-7 6 0";
+    public const string TelemetryCellPath = "M21 10v4M7 10v4m4-4v4";
+    public const string MenuBatteryTestPath = "M2 12h5l2-6 4 12 2-6h7";
+    public const string TelemetryBeeperWavePath = "M11 5L6 9H2v6h4l5 4V5z";
+    public const string TelemetryBeeperArcsPath = "M15.54 8.46a5 5 0 0 1 0 7.07m2.83-9.9a9 9 0 0 1 0 12.73";
+    public const string TelemetryBeeperMutePath = "M11 5L6 9H2v6h4l5 4V5zM22 9l-6 6m0-6l6 6";
+    public const string ActionPowerPath = "M12 3v8M6.5 6.5a8 8 0 1 0 11 0";
+    public const string DialogWarningPath = "M12 2.5L22.5 20.5H1.5Z";
+    public const string TrayAvrWavePath = "M4.5 12c1.5-3 3-3 4.2 0s2.7 3 4.2 0 2.2-2 3.3-1.2";
+    public const string TrayNoCommSlashPath = "M4 20L20 4";
 
     public const string TrayOnline = "tray-online.svg";
     public const string TrayOnBattery = "tray-on-battery.svg";
