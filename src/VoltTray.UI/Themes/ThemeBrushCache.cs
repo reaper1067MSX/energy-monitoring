@@ -179,6 +179,19 @@ internal sealed class ThemeBrushCache
             ParseBrush(SvgIconConstants.DefaultWhiteHex, PopoverLayoutConstants.PopoverTooltipBorderAlpha));
         Register(ThemeResourceTokens.TabTrackBrush, ParseBrush(palette.Border, PopoverLayoutConstants.HistoryTabContainerAlpha));
         Register(ThemeResourceTokens.TabActiveBgBrush, ParseBrush(palette.Text, PopoverLayoutConstants.HistoryTabActiveFillAlpha));
+        Register(ThemeResourceTokens.PcOffFillBrush, ParseBrush(palette.TextMuted, PopoverLayoutConstants.HistoryPcOffFillAlpha));
+        Register(ThemeResourceTokens.PcOffStrokeBrush, ParseBrush(palette.TextMuted, PopoverLayoutConstants.HistoryPcOffStrokeAlpha));
+        Register(ThemeResourceTokens.SelfTestBorderBrush, ParseBrush(palette.Accent, PopoverLayoutConstants.SelfTestAccentBorderAlpha));
+        Register(ThemeResourceTokens.CalendarOffFillBrush, ParseBrush(palette.TextMuted, PopoverLayoutConstants.HistoryCalendarOffFillAlpha));
+        Register(ThemeResourceTokens.CalendarOffStrokeBrush, ParseBrush(palette.TextMuted, PopoverLayoutConstants.HistoryCalendarOffStrokeAlpha));
+        Register(ThemeResourceTokens.BannerWarningBgBrush, ParseBrush(palette.Warning, PopoverLayoutConstants.BannerBgAlpha));
+        Register(ThemeResourceTokens.BannerWarningBorderBrush, ParseBrush(palette.Warning, PopoverLayoutConstants.BannerBorderAlpha));
+        Register(ThemeResourceTokens.BannerDangerBgBrush, ParseBrush(palette.Danger, PopoverLayoutConstants.BannerBgAlpha));
+        Register(ThemeResourceTokens.BannerDangerBorderBrush, ParseBrush(palette.Danger, PopoverLayoutConstants.BannerBorderAlpha));
+        Register(ThemeResourceTokens.BannerNeutralBgBrush, ParseBrush(palette.TextMuted, PopoverLayoutConstants.BannerBgAlpha));
+        Register(ThemeResourceTokens.BannerNeutralBorderBrush, ParseBrush(palette.TextMuted, PopoverLayoutConstants.BannerBorderAlpha));
+        Register(ThemeResourceTokens.BannerAccentBgBrush, ParseBrush(palette.Accent, PopoverLayoutConstants.BannerBgAlpha));
+        Register(ThemeResourceTokens.BannerAccentBorderBrush, ParseBrush(palette.Accent, PopoverLayoutConstants.BannerBorderAlpha));
 
         Register(ThemeResourceTokens.TrayOnlineBrush, ParseBrush(trayMap[UpsOperationalState.LineNormal]));
         Register(ThemeResourceTokens.TrayOnBatteryBrush, ParseBrush(trayMap[UpsOperationalState.OnBattery]));

@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent2;
+using Xunit;
 
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 [assembly: AvaloniaTestApplication(typeof(VoltTray.UiTests.HeadlessTestApp))]
 
 namespace VoltTray.UiTests;

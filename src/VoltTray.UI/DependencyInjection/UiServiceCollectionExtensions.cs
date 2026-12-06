@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using VoltTray.Core.Telemetry;
 using VoltTray.UI.Atoms;
 using VoltTray.UI.Dialogs;
+using VoltTray.UI.Hosting;
 using VoltTray.UI.Popover;
 using VoltTray.UI.TaskbarPill;
 using VoltTray.UI.Themes;
@@ -19,6 +20,7 @@ public static class UiServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<IThemeResourceCoordinator, VoltTrayResourceCoordinator>();
+        services.AddSingleton<ITransparencyStatusProvider, Win32TransparencyStatusProvider>();
         services.AddSingleton<ISvgIconLibrary, SkiaSvgIconLibrary>();
         services.AddSingleton<ITrayIconRasterizer, TrayIconRasterizer>();
         services.AddSingleton<INativeIconFactory, Win32NativeIconFactory>();
@@ -30,9 +32,9 @@ public static class UiServiceCollectionExtensions
             sp.GetRequiredService<INativeIconFactory>(),
             WindowsThemeDetector.IsLightTaskbar,
             showTrayIcon: showTrayIcon ?? !enableTaskbarPill));
-        services.AddSingleton<IPopoverView>(sp => new PopoverPainter(
-            enableNativeWindow: true,
-            surfaceRenderer: sp.GetRequiredService<IPopoverSurfaceRenderer>()));
+        services.AddSingleton<IPopoverView>(sp => new AvaloniaPopoverView(
+            sp.GetRequiredService<IThemeResourceCoordinator>(),
+            sp.GetRequiredService<ITransparencyStatusProvider>()));
         services.AddSingleton<IContextMenuView>(_ => new Win32ContextMenu(enableNativeMenu: true));
         services.AddSingleton<IExitDialogView>(_ => new ExitDialog(enableNativeDialog: true));
 

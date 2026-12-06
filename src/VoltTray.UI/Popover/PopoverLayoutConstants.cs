@@ -171,4 +171,23 @@ internal static class PopoverLayoutConstants
     public const string LightCyanText = "#005FB8";
     public const string DarkNeutralChipBg = "#3A3A3A";
     public const string LightNeutralChipBg = "#E6E6E6";
+
+    public const int FrameCornerRadius = 8;
+    public const int TabCornerRadius = 5;
+    public const int BannerCornerRadius = 6;
+    public const int BannerPaddingX = 10;
+    public const int BannerPaddingY = 8;
+    public const int BannerSpacing = 8;
+    public const int BannerIconSize = 15;
+    public const byte SelfTestAccentBorderAlpha = 165;
+    public const byte BannerBgAlpha = 44;
+    public const byte BannerBorderAlpha = 140;
+    public const int HistoryCalendarRowsDefault = 5;
+    public const int WeekdayCount = 7;
+    public const double ScalingDefault = 1.0;
+    public const int MinScaledDimensionPx = 1;
+    public const double MinClientHeightThreshold = 1.0;
+    public const int DefaultRatedWattsFallback = 1200;
+    public const string Win32TransparencyRegistryValue = "EnableTransparency";
+    public const byte BatterySaverActiveFlag = 1;
 }

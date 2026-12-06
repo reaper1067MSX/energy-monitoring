@@ -38,6 +38,19 @@ internal static class ThemeResourceTokens
     public const string TooltipBorderBrush = "TooltipBorderBrush";
     public const string TabTrackBrush = "TabTrackBrush";
     public const string TabActiveBgBrush = "TabActiveBgBrush";
+    public const string PcOffFillBrush = "PcOffFillBrush";
+    public const string PcOffStrokeBrush = "PcOffStrokeBrush";
+    public const string SelfTestBorderBrush = "SelfTestBorderBrush";
+    public const string CalendarOffFillBrush = "CalendarOffFillBrush";
+    public const string CalendarOffStrokeBrush = "CalendarOffStrokeBrush";
+    public const string BannerWarningBgBrush = "BannerWarningBgBrush";
+    public const string BannerWarningBorderBrush = "BannerWarningBorderBrush";
+    public const string BannerDangerBgBrush = "BannerDangerBgBrush";
+    public const string BannerDangerBorderBrush = "BannerDangerBorderBrush";
+    public const string BannerNeutralBgBrush = "BannerNeutralBgBrush";
+    public const string BannerNeutralBorderBrush = "BannerNeutralBorderBrush";
+    public const string BannerAccentBgBrush = "BannerAccentBgBrush";
+    public const string BannerAccentBorderBrush = "BannerAccentBorderBrush";
     public const string TrayOnlineBrush = "TrayOnlineBrush";
     public const string TrayOnBatteryBrush = "TrayOnBatteryBrush";
     public const string TrayAvrBrush = "TrayAvrBrush";
@@ -81,6 +94,19 @@ internal static class ThemeResourceTokens
         TooltipBorderBrush,
         TabTrackBrush,
         TabActiveBgBrush,
+        PcOffFillBrush,
+        PcOffStrokeBrush,
+        SelfTestBorderBrush,
+        CalendarOffFillBrush,
+        CalendarOffStrokeBrush,
+        BannerWarningBgBrush,
+        BannerWarningBorderBrush,
+        BannerDangerBgBrush,
+        BannerDangerBorderBrush,
+        BannerNeutralBgBrush,
+        BannerNeutralBorderBrush,
+        BannerAccentBgBrush,
+        BannerAccentBorderBrush,
         TrayOnlineBrush,
         TrayOnBatteryBrush,
         TrayAvrBrush,

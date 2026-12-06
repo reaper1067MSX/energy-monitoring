@@ -50,7 +50,9 @@ public class SplitCockpitPresenter
         TaskbarEdge edge,
         ViewRect workArea,
         UITheme theme,
-        TelemetryHistorySnapshot? history = null)
+        TelemetryHistorySnapshot? history = null,
+        bool isDryRun = false,
+        int? pausedMinutesRemaining = null)
     {
         if (_popover.IsVisible)
         {
@@ -58,7 +60,7 @@ public class SplitCockpitPresenter
         }
         else if (CurrentTelemetry != null)
         {
-            _popover.Show(CurrentTelemetry, theme, iconRect, edge, workArea, history);
+            _popover.Show(CurrentTelemetry, theme, iconRect, edge, workArea, history, isDryRun, pausedMinutesRemaining);
         }
     }
 

@@ -105,6 +105,7 @@ public sealed class HostLifecycle : IHostLifecycle
 
         _popoverPainter.OnSelfTestRequested += HandleSelfTestRequested;
         _popoverPainter.OnToggleBeeperRequested += HandleToggleBeeperRequested;
+        _popoverPainter.OnResumeMonitoringRequested += Resume;
         _trayRenderer.OnTrayIconClicked += HandleTrayIconClicked;
         _trayRenderer.OnContextMenuRequested += HandleContextMenuRequested;
     }
@@ -222,8 +223,19 @@ public sealed class HostLifecycle : IHostLifecycle
             return;
         }
 
+        UpsTelemetry displayTelemetry = IsPaused
+            ? received.Telemetry with { State = UpsOperationalState.Paused }
+            : received.Telemetry;
         (ViewRect anchorRect, ViewRect workArea, TaskbarEdge edge) = ResolvePlacement();
-        _popoverPainter.Show(received.Telemetry, ResolveAppTheme(), anchorRect, edge, workArea, snapshot);
+        _popoverPainter.Show(
+            displayTelemetry,
+            ResolveAppTheme(),
+            anchorRect,
+            edge,
+            workArea,
+            snapshot,
+            _shutdownCoordinator.DryRun,
+            ComputePausedMinutesRemaining());
     }
 
     public Task<UpsTelemetry?> StepAsync(CancellationToken token = default, DateTimeOffset? now = null)
@@ -242,7 +254,15 @@ public sealed class HostLifecycle : IHostLifecycle
         {
             (ViewRect anchorRect, ViewRect workArea, TaskbarEdge edge) = ResolvePlacement();
             UpsTelemetry pausedSnapshot = (CurrentTelemetry ?? UpsTelemetry.CreateDefault()) with { State = UpsOperationalState.Paused };
-            _popoverPainter.Show(pausedSnapshot, ResolveAppTheme(), anchorRect, edge, workArea, _historyTracker?.GetSnapshot());
+            _popoverPainter.Show(
+                pausedSnapshot,
+                ResolveAppTheme(),
+                anchorRect,
+                edge,
+                workArea,
+                _historyTracker?.GetSnapshot(),
+                _shutdownCoordinator.DryRun,
+                ComputePausedMinutesRemaining());
         }
         _pauseTimer?.Dispose();
         int timerDueMs = (int)Math.Min(Math.Max(HostConstants.MinimumPauseTimerMs, span.TotalMilliseconds), int.MaxValue);
@@ -260,6 +280,20 @@ public sealed class HostLifecycle : IHostLifecycle
         _pauseTimer = null;
         _pausedUntil = null;
         _upsPort.TryConnect();
+        if (_popoverPainter.IsVisible)
+        {
+            (ViewRect anchorRect, ViewRect workArea, TaskbarEdge edge) = ResolvePlacement();
+            UpsTelemetry resumedTelemetry = CurrentTelemetry ?? UpsTelemetry.CreateDefault();
+            _popoverPainter.Show(
+                resumedTelemetry,
+                ResolveAppTheme(),
+                anchorRect,
+                edge,
+                workArea,
+                _historyTracker?.GetSnapshot(),
+                _shutdownCoordinator.DryRun,
+                pausedMinutesRemaining: null);
+        }
     }
 
     public void ResumeMonitoring()
@@ -316,6 +350,7 @@ public sealed class HostLifecycle : IHostLifecycle
     {
         _popoverPainter.OnSelfTestRequested -= HandleSelfTestRequested;
         _popoverPainter.OnToggleBeeperRequested -= HandleToggleBeeperRequested;
+        _popoverPainter.OnResumeMonitoringRequested -= Resume;
         _trayRenderer.OnTrayIconClicked -= HandleTrayIconClicked;
         _trayRenderer.OnContextMenuRequested -= HandleContextMenuRequested;
 
@@ -393,10 +428,24 @@ public sealed class HostLifecycle : IHostLifecycle
                     ? ThemePreference.Auto
                     : (targetTheme == UITheme.Dark ? ThemePreference.Dark : ThemePreference.Light);
                 _onThemePreferenceChanged?.Invoke(_themePreference);
-                if (_popoverPainter.IsVisible && CurrentTelemetry != null)
+                if (_popoverPainter.IsVisible)
                 {
+                    UpsTelemetry themeTelemetry = CurrentTelemetry ?? UpsTelemetry.CreateDefault() with { State = OperationalState };
+                    if (IsPaused)
+                    {
+                        themeTelemetry = themeTelemetry with { State = UpsOperationalState.Paused };
+                    }
+
                     (ViewRect anchorRect, ViewRect workArea, TaskbarEdge edge) = ResolvePlacement();
-                    _popoverPainter.Show(CurrentTelemetry, targetTheme, anchorRect, edge, workArea, _historyTracker?.GetSnapshot());
+                    _popoverPainter.Show(
+                        themeTelemetry,
+                        targetTheme,
+                        anchorRect,
+                        edge,
+                        workArea,
+                        _historyTracker?.GetSnapshot(),
+                        _shutdownCoordinator.DryRun,
+                        ComputePausedMinutesRemaining());
                 }
                 break;
             case ContextMenuAction.ToggleIconMode:
@@ -422,10 +471,12 @@ public sealed class HostLifecycle : IHostLifecycle
         (ViewRect anchorRect, ViewRect workArea, TaskbarEdge edge) = ResolvePlacement(anchorOverride);
         _lastAnchorRect = anchorRect;
         UITheme theme = ResolveAppTheme();
+        int? pausedMinutes = ComputePausedMinutesRemaining();
+        bool isDryRun = _shutdownCoordinator.DryRun;
 
-        if (CurrentTelemetry != null)
+        if (CurrentTelemetry != null && !IsPaused)
         {
-            _presenter.TogglePopover(anchorRect, edge, workArea, theme, _historyTracker?.GetSnapshot());
+            _presenter.TogglePopover(anchorRect, edge, workArea, theme, _historyTracker?.GetSnapshot(), isDryRun, pausedMinutes);
             return;
         }
 
@@ -435,7 +486,35 @@ public sealed class HostLifecycle : IHostLifecycle
             return;
         }
 
-        _popoverPainter.Show(UpsTelemetry.CreateDefault(), theme, anchorRect, edge, workArea, _historyTracker?.GetSnapshot());
+        UpsTelemetry displayTelemetry = CurrentTelemetry ?? UpsTelemetry.CreateDefault();
+        if (IsPaused)
+        {
+            displayTelemetry = displayTelemetry with { State = UpsOperationalState.Paused };
+        }
+        else if (CurrentTelemetry == null)
+        {
+            displayTelemetry = displayTelemetry with { State = OperationalState };
+        }
+
+        _popoverPainter.Show(
+            displayTelemetry,
+            theme,
+            anchorRect,
+            edge,
+            workArea,
+            _historyTracker?.GetSnapshot(),
+            isDryRun,
+            pausedMinutes);
+    }
+
+    private int? ComputePausedMinutesRemaining()
+    {
+        if (!_pausedUntil.HasValue)
+        {
+            return null;
+        }
+
+        return Math.Max(1, (int)Math.Ceiling((_pausedUntil.Value - DateTimeOffset.UtcNow).TotalMinutes));
     }
 
     private (ViewRect AnchorRect, ViewRect WorkArea, TaskbarEdge Edge) ResolvePlacement(ViewRect? anchorOverride = null)
