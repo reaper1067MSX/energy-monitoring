@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using VoltTray.Core.Safety;
 using VoltTray.Core.Telemetry;
 using VoltTray.UI.Atoms;
 using VoltTray.UI.Models;
@@ -112,6 +113,42 @@ public partial class Win32UiIntegrationTests
         Assert.True(
             gdiAfter <= gdiBefore + 2,
             $"GDI handle leak detected across 1,000 consecutive TrayRenderer updates: before={gdiBefore}, after={gdiAfter}");
+    }
+
+    [Fact]
+    public void TrayRenderer_ShowBalloon_HiddenAndVisibleIconModes_MaintainFlatGdiHandlesAndCleanUp()
+    {
+        IntPtr processHandle = Process.GetCurrentProcess().Handle;
+        using var rasterizer = new TrayIconRasterizer();
+        var iconFactory = new Win32NativeIconFactory();
+        using var tray = new TrayRenderer(rasterizer, iconFactory, isLightTaskbarProvider: () => false, showTrayIcon: false);
+
+        tray.UpdateIcon(UpsOperationalState.OnBattery, 50, dpi: 96);
+        tray.ShowBalloon("Warmup", "Temporary hidden-icon balloon", NotificationSeverity.Warning);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+
+        uint gdiBefore = GetGuiResources(processHandle, 0);
+
+        for (int i = 0; i < 10; i++)
+        {
+            tray.ShowBalloon($"Outage #{i}", "Operating on battery", NotificationSeverity.Warning);
+        }
+
+        tray.SetTrayIconVisibility(true);
+        for (int i = 0; i < 10; i++)
+        {
+            tray.ShowBalloon($"Critical #{i}", "Battery critically low", NotificationSeverity.Critical);
+        }
+
+        tray.SetTrayIconVisibility(false);
+        tray.ShowBalloon("Final", "Temporary balloon before dispose", NotificationSeverity.Info);
+
+        uint gdiAfter = GetGuiResources(processHandle, 0);
+        Assert.True(
+            gdiAfter <= gdiBefore + 2,
+            $"GDI handle leak detected during TrayRenderer.ShowBalloon: before={gdiBefore}, after={gdiAfter}");
     }
 
     private static void RunFrameTick(

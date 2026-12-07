@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using VoltTray.Core.Diagnostics;
+using VoltTray.Core.Safety;
 using VoltTray.Core.Telemetry;
 using VoltTray.UI.Atoms;
 using VoltTray.UI.Dialogs;
@@ -40,6 +41,7 @@ public static class UiServiceCollectionExtensions
                 showTrayIcon: showTrayIcon ?? !enableTaskbarPill,
                 diagnosticSink: diagnosticSink);
         });
+        services.AddSingleton<ITrayBalloonPort>(sp => (ITrayBalloonPort)sp.GetRequiredService<ITrayIconView>());
         services.AddSingleton<IPopoverView>(sp => new AvaloniaPopoverView(
             sp.GetRequiredService<IThemeResourceCoordinator>(),
             sp.GetRequiredService<ITransparencyStatusProvider>()));

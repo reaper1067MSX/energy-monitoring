@@ -26,7 +26,11 @@ public static class InfrastructureServiceCollectionExtensions
             rawPortFactory(),
             sp.GetRequiredService<InProcessTelemetryProbe>()));
         services.AddSingleton<ISafetyShutdownPort, WindowsShutdownPort>();
-        services.AddSingleton<INotificationPort, WindowsNotificationPort>();
+        services.AddSingleton<INativeToastDispatcher, WinRtToastDispatcher>();
+        services.AddSingleton<INotificationPort>(sp => new WindowsNotificationPort(
+            sp.GetRequiredService<INativeToastDispatcher>(),
+            sp.GetService<ITrayBalloonPort>(),
+            sp.GetService<ITelemetryDiagnosticSink>()));
         services.AddSingleton<IUserSettingsStore>(sp => new JsonUserSettingsStore(
             diagnosticSink: sp.GetService<ITelemetryDiagnosticSink>()));
         services.AddSingleton<ITelemetryHistoryStore>(_ => new SqliteTelemetryHistoryStore());
