@@ -6,4 +6,5 @@ public static class ApplicationDefaults
     public const int MinimumPollingIntervalMs = 250;
     public const int DefaultPauseMinutes = 15;
     public const string DefaultUpsDisplayName = "VoltTray UPS";
+    public const string AppUserModelId = "VoltTray.Desktop.Monitor";
 }

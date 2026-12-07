@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using SkiaSharp;
 using VoltTray.Core.Battery;
 using VoltTray.Core.History;
+using VoltTray.Core.Safety;
 using VoltTray.Core.Telemetry;
 using VoltTray.UI.Atoms;
 using VoltTray.UI.Dialogs;
@@ -717,5 +718,31 @@ public class UiRenderersTests
         Assert.Equal("es-EC", spanish.Name);
         Assert.True(UiLocalizationCatalog.IsSpanish(spanish));
         Assert.Equal(CultureInfo.CurrentUICulture, fallback);
+    }
+
+    [Fact]
+    public void TrayRenderer_ShowBalloon_WithoutIconOrAfterDispose_DegradesSafelyWithoutThrowing()
+    {
+        var renderer = new TrayRenderer(showTrayIcon: false);
+
+        // No icon rendered yet (_currentHIcon == IntPtr.Zero)
+        renderer.ShowBalloon("Power outage", "On battery", NotificationSeverity.Warning);
+
+        // Oversized strings with surrogate pair near truncation boundary in hidden-icon mode after icon exists
+        renderer.UpdateIcon(UpsOperationalState.OnBattery, 40, dpi: 96);
+        string longTitle = new string('A', 62) + "🔋";
+        string longMessage = new string('B', 254) + "🔋";
+        renderer.ShowBalloon(longTitle, longMessage, NotificationSeverity.Critical);
+
+        // Transitioning back to visible tray icon cleans up temporary balloon state safely
+        renderer.SetTrayIconVisibility(true);
+        renderer.ShowBalloon("Power restored", "Back online", NotificationSeverity.Info);
+
+        renderer.Dispose();
+        Assert.Equal(IntPtr.Zero, renderer.WindowHandle);
+        Assert.Equal(IntPtr.Zero, renderer.CurrentHIcon);
+
+        // Post-dispose call must remain a safe no-op
+        renderer.ShowBalloon("Post-dispose", "Ignored safely", NotificationSeverity.Info);
     }
 }

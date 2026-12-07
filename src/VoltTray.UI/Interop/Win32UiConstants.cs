@@ -66,4 +66,8 @@ internal static class Win32UiConstants
     public const int TooltipScreenEdgeMarginPx = 4;
 
     public const uint HcfHighContrastOn = 0x00000001u;
+
+    public const int BalloonTitleMaxLength = 63;
+    public const int BalloonMessageMaxLength = 255;
+    public const int TemporaryBalloonCleanupMs = 10_000;
 }

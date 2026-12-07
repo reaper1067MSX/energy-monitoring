@@ -7,6 +7,7 @@ using Windows.Win32.Foundation;
 using Windows.Win32.UI.Shell;
 using Windows.Win32.UI.WindowsAndMessaging;
 using VoltTray.Core.Diagnostics;
+using VoltTray.Core.Safety;
 using VoltTray.Core.Telemetry;
 using VoltTray.Shared;
 using VoltTray.UI.Atoms;
@@ -20,7 +21,7 @@ namespace VoltTray.UI.Tray;
 /// Win32 System Tray Icon renderer coordinating Shell_NotifyIconW,
 /// atomic HICON swapping, SystemUsesLightTheme detection, and TaskbarCreated recovery.
 /// </summary>
-public sealed class TrayRenderer : ITrayIconView
+public sealed class TrayRenderer : ITrayIconView, ITrayBalloonPort
 {
     private readonly ITrayIconRasterizer _rasterizer;
     private readonly INativeIconFactory _iconFactory;
@@ -40,6 +41,8 @@ public sealed class TrayRenderer : ITrayIconView
     private uint _taskbarCreatedMessage;
     private NOTIFYICONDATAW _nid;
     private bool _iconAdded;
+    private Timer? _temporaryBalloonTimer;
+    private long _temporaryBalloonGeneration;
 
     public event Action? OnTrayIconClicked;
     public event Action? OnContextMenuRequested;
@@ -207,9 +210,9 @@ public sealed class TrayRenderer : ITrayIconView
             _iconFactory.DestroyIcon(_currentHIcon);
             _currentHIcon = hNew;
 
-            if (_showTrayIcon && !_hwnd.IsNull && _currentHIcon != IntPtr.Zero)
+            if (!_hwnd.IsNull && _currentHIcon != IntPtr.Zero)
             {
-                if (!_iconAdded)
+                if (_showTrayIcon && !_iconAdded)
                 {
                     _nid = new NOTIFYICONDATAW
                     {
@@ -226,7 +229,7 @@ public sealed class TrayRenderer : ITrayIconView
                         _iconAdded = PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_ADD, pNid);
                     }
                 }
-                else
+                else if (_iconAdded)
                 {
                     _nid.uFlags = NOTIFY_ICON_DATA_FLAGS.NIF_ICON;
                     _nid.hIcon = new HICON(_currentHIcon);
@@ -265,6 +268,8 @@ public sealed class TrayRenderer : ITrayIconView
                 return;
             }
 
+            CancelTemporaryBalloonCleanupLocked();
+
             _showTrayIcon = visible;
             if (_hwnd.IsNull)
             {
@@ -283,21 +288,99 @@ public sealed class TrayRenderer : ITrayIconView
                     _iconAdded = false;
                 }
             }
-            else if (_currentHIcon != IntPtr.Zero && !_iconAdded)
+            else if (_currentHIcon != IntPtr.Zero)
+            {
+                if (!_iconAdded)
+                {
+                    _nid = new NOTIFYICONDATAW
+                    {
+                        cbSize = (uint)sizeof(NOTIFYICONDATAW),
+                        hWnd = _hwnd,
+                        uID = Win32UiConstants.TrayIconId,
+                        uFlags = NOTIFY_ICON_DATA_FLAGS.NIF_MESSAGE | NOTIFY_ICON_DATA_FLAGS.NIF_ICON | NOTIFY_ICON_DATA_FLAGS.NIF_TIP,
+                        uCallbackMessage = Win32UiConstants.WmTrayIcon,
+                        hIcon = new HICON(_currentHIcon)
+                    };
+                    SetTipText(CurrentTooltip ?? ApplicationDefaults.DefaultUpsDisplayName);
+                    fixed (NOTIFYICONDATAW* pNid = &_nid)
+                    {
+                        _iconAdded = PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_ADD, pNid);
+                    }
+                }
+                else
+                {
+                    _nid.uFlags = NOTIFY_ICON_DATA_FLAGS.NIF_MESSAGE | NOTIFY_ICON_DATA_FLAGS.NIF_ICON | NOTIFY_ICON_DATA_FLAGS.NIF_TIP;
+                    _nid.uCallbackMessage = Win32UiConstants.WmTrayIcon;
+                    _nid.hIcon = new HICON(_currentHIcon);
+                    SetTipText(CurrentTooltip ?? ApplicationDefaults.DefaultUpsDisplayName);
+                    fixed (NOTIFYICONDATAW* pNid = &_nid)
+                    {
+                        PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_MODIFY, pNid);
+                    }
+                }
+            }
+        }
+    }
+
+    public unsafe void ShowBalloon(string title, string message, NotificationSeverity severity)
+    {
+        lock (_lock)
+        {
+            if (_isDisposed || _hwnd.IsNull)
+            {
+                return;
+            }
+
+            string safeTitle = title ?? string.Empty;
+            string safeMessage = message ?? string.Empty;
+            NOTIFY_ICON_INFOTIP_FLAGS infoFlags = MapBalloonInfoFlags(severity);
+
+            if (_iconAdded)
+            {
+                _nid.uFlags = NOTIFY_ICON_DATA_FLAGS.NIF_INFO;
+                _nid.dwInfoFlags = infoFlags;
+                SetInfoTitle(safeTitle);
+                SetInfoText(safeMessage);
+                fixed (NOTIFYICONDATAW* pNid = &_nid)
+                {
+                    PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_MODIFY, pNid);
+                }
+
+                if (!_showTrayIcon)
+                {
+                    ScheduleTemporaryBalloonCleanupLocked();
+                }
+
+                return;
+            }
+
+            if (!_showTrayIcon && _currentHIcon != IntPtr.Zero)
             {
                 _nid = new NOTIFYICONDATAW
                 {
                     cbSize = (uint)sizeof(NOTIFYICONDATAW),
                     hWnd = _hwnd,
                     uID = Win32UiConstants.TrayIconId,
-                    uFlags = NOTIFY_ICON_DATA_FLAGS.NIF_MESSAGE | NOTIFY_ICON_DATA_FLAGS.NIF_ICON | NOTIFY_ICON_DATA_FLAGS.NIF_TIP,
+                    uFlags = NOTIFY_ICON_DATA_FLAGS.NIF_MESSAGE
+                        | NOTIFY_ICON_DATA_FLAGS.NIF_ICON
+                        | NOTIFY_ICON_DATA_FLAGS.NIF_TIP
+                        | NOTIFY_ICON_DATA_FLAGS.NIF_INFO,
                     uCallbackMessage = Win32UiConstants.WmTrayIcon,
-                    hIcon = new HICON(_currentHIcon)
+                    hIcon = new HICON(_currentHIcon),
+                    dwInfoFlags = infoFlags
                 };
                 SetTipText(CurrentTooltip ?? ApplicationDefaults.DefaultUpsDisplayName);
+                SetInfoTitle(safeTitle);
+                SetInfoText(safeMessage);
+
                 fixed (NOTIFYICONDATAW* pNid = &_nid)
                 {
                     _iconAdded = PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_ADD, pNid);
+                }
+
+                if (_iconAdded)
+                {
+                    ScheduleTemporaryBalloonCleanupLocked();
                 }
             }
         }
@@ -307,6 +390,7 @@ public sealed class TrayRenderer : ITrayIconView
     {
         lock (_lock)
         {
+            CancelTemporaryBalloonCleanupLocked();
             if (_iconAdded)
             {
                 fixed (NOTIFYICONDATAW* pNid = &_nid)
@@ -315,7 +399,7 @@ public sealed class TrayRenderer : ITrayIconView
                 }
                 _iconAdded = false;
             }
-            if (_currentHIcon != IntPtr.Zero && !_hwnd.IsNull)
+            if (_showTrayIcon && _currentHIcon != IntPtr.Zero && !_hwnd.IsNull)
             {
                 _nid.uFlags = NOTIFY_ICON_DATA_FLAGS.NIF_MESSAGE | NOTIFY_ICON_DATA_FLAGS.NIF_ICON | NOTIFY_ICON_DATA_FLAGS.NIF_TIP;
                 _nid.hIcon = new HICON(_currentHIcon);
@@ -356,10 +440,12 @@ public sealed class TrayRenderer : ITrayIconView
 
     public unsafe void Dispose()
     {
-        if (_isDisposed) return;
-        _isDisposed = true;
         lock (_lock)
         {
+            if (_isDisposed) return;
+            _isDisposed = true;
+            CancelTemporaryBalloonCleanupLocked();
+
             if (_iconAdded)
             {
                 fixed (NOTIFYICONDATAW* pNid = &_nid)
@@ -382,18 +468,96 @@ public sealed class TrayRenderer : ITrayIconView
         }
     }
 
+    private void ScheduleTemporaryBalloonCleanupLocked()
+    {
+        long generation = ++_temporaryBalloonGeneration;
+        _temporaryBalloonTimer?.Dispose();
+        _temporaryBalloonTimer = new Timer(
+            CleanupTemporaryBalloonIcon,
+            generation,
+            Win32UiConstants.TemporaryBalloonCleanupMs,
+            Timeout.Infinite);
+    }
+
+    private void CancelTemporaryBalloonCleanupLocked()
+    {
+        _temporaryBalloonGeneration++;
+        _temporaryBalloonTimer?.Dispose();
+        _temporaryBalloonTimer = null;
+    }
+
+    private unsafe void CleanupTemporaryBalloonIcon(object? state)
+    {
+        long callbackGeneration = state is long g ? g : -1;
+        lock (_lock)
+        {
+            if (_isDisposed
+                || callbackGeneration != _temporaryBalloonGeneration
+                || _showTrayIcon
+                || !_iconAdded
+                || _hwnd.IsNull)
+            {
+                return;
+            }
+
+            fixed (NOTIFYICONDATAW* pNid = &_nid)
+            {
+                PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_DELETE, pNid);
+            }
+
+            _iconAdded = false;
+            _temporaryBalloonTimer?.Dispose();
+            _temporaryBalloonTimer = null;
+        }
+    }
+
+    private static NOTIFY_ICON_INFOTIP_FLAGS MapBalloonInfoFlags(NotificationSeverity severity) => severity switch
+    {
+        NotificationSeverity.Warning => NOTIFY_ICON_INFOTIP_FLAGS.NIIF_WARNING,
+        NotificationSeverity.Critical => NOTIFY_ICON_INFOTIP_FLAGS.NIIF_ERROR,
+        _ => NOTIFY_ICON_INFOTIP_FLAGS.NIIF_INFO
+    };
+
     private unsafe void SetTipText(string? text)
     {
-        string value = text ?? string.Empty;
         fixed (char* tipPtr = _nid.szTip.AsSpan())
         {
-            int capacity = _nid.szTip.Length - 1;
-            int copyLen = Math.Min(value.Length, capacity);
-            for (int i = 0; i < copyLen; i++)
-            {
-                tipPtr[i] = value[i];
-            }
-            tipPtr[copyLen] = '\0';
+            CopyTruncatedText(tipPtr, _nid.szTip.Length - 1, text);
         }
+    }
+
+    private unsafe void SetInfoTitle(string? text)
+    {
+        fixed (char* titlePtr = _nid.szInfoTitle.AsSpan())
+        {
+            int maxChars = Math.Min(_nid.szInfoTitle.Length - 1, Win32UiConstants.BalloonTitleMaxLength);
+            CopyTruncatedText(titlePtr, maxChars, text);
+        }
+    }
+
+    private unsafe void SetInfoText(string? text)
+    {
+        fixed (char* infoPtr = _nid.szInfo.AsSpan())
+        {
+            int maxChars = Math.Min(_nid.szInfo.Length - 1, Win32UiConstants.BalloonMessageMaxLength);
+            CopyTruncatedText(infoPtr, maxChars, text);
+        }
+    }
+
+    private static unsafe void CopyTruncatedText(char* destination, int maxChars, string? text)
+    {
+        string value = text ?? string.Empty;
+        int copyLen = Math.Min(value.Length, maxChars);
+        if (copyLen > 0 && char.IsHighSurrogate(value[copyLen - 1]))
+        {
+            copyLen--;
+        }
+
+        for (int i = 0; i < copyLen; i++)
+        {
+            destination[i] = value[i];
+        }
+
+        destination[copyLen] = '\0';
     }
 }
