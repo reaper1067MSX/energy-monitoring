@@ -5,6 +5,7 @@ using VoltTray.Core.Telemetry;
 using VoltTray.Core.Safety;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using VoltTray.Hosting;
 using VoltTray.Infrastructure.Diagnostics;
 using VoltTray.Shared;
 using VoltTray.Tests.ObjectMothers;
@@ -408,5 +409,90 @@ public class HostLifecycleTests
         menu.MockMenuHandler = _ => ContextMenuAction.Exit;
         lifecycle.OpenContextMenuFromTray();
         Assert.True(exitRequested);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void TrayMonitorBootstrapper_ExplicitlyAppliesDryRunFlagPrecedence(bool isDryRunFlag, bool expectedDryRun)
+    {
+        var options = new TrayMonitorLaunchOptions(
+            IsSimulation: isDryRunFlag,
+            IsDryRun: isDryRunFlag,
+            PollingIntervalMs: 1500);
+
+        using var bootstrapper = new TrayMonitorBootstrapper(options, () => new MockUpsPort());
+
+        Assert.Equal(expectedDryRun, bootstrapper.Lifecycle.ShutdownCoordinator.DryRun);
+    }
+
+    [Fact]
+    public async Task HostLifecycle_WarningTickTimer_TicksCountdownToShutdownWithoutMoreTelemetry()
+    {
+        using var port = new MockUpsPort
+        {
+            NextTelemetry = TelemetryMother.CreateOnBattery(batteryPct: 15, runtimeMinutes: 15, batV: 22.0)
+        };
+        using var tray = new MockTrayIcon();
+        using var popover = new MockPopover();
+        var shutdown = new FakeShutdownPort();
+        using var lifecycle = new HostLifecycle(port, shutdown, new FakeNotificationPort(), tray, popover);
+        lifecycle.ShutdownCoordinator.DryRun = false;
+        lifecycle.ShutdownCoordinator.PreShutdownWarningSeconds = 2;
+
+        var warningCompleted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        lifecycle.ShutdownCoordinator.PreShutdownWarningChanged += state =>
+        {
+            if (!state.IsActive)
+            {
+                warningCompleted.TrySetResult(true);
+            }
+        };
+
+        // 1st frame confirms outage start, 2nd & 3rd frames confirm 2 consecutive critical-battery readings
+        await lifecycle.StepAsync();
+        await lifecycle.StepAsync();
+        await lifecycle.StepAsync();
+
+        Assert.True(lifecycle.ShutdownCoordinator.IsWarningActive);
+        Assert.Equal(0, shutdown.Calls);
+
+        // No further StepAsync calls: 1s warning tick timer must drive countdown to completion
+        Task completed = await Task.WhenAny(warningCompleted.Task, Task.Delay(TimeSpan.FromSeconds(6)));
+        Assert.Same(warningCompleted.Task, completed);
+        Assert.False(lifecycle.ShutdownCoordinator.IsWarningActive);
+        Assert.Equal(1, shutdown.Calls);
+    }
+
+    [Fact]
+    public async Task HostLifecycle_Stop_HaltsWarningTickTimerCleanly()
+    {
+        using var port = new MockUpsPort
+        {
+            NextTelemetry = TelemetryMother.CreateOnBattery(batteryPct: 15, runtimeMinutes: 15, batV: 22.0)
+        };
+        using var tray = new MockTrayIcon();
+        using var popover = new MockPopover();
+        var shutdown = new FakeShutdownPort();
+        using var lifecycle = new HostLifecycle(port, shutdown, new FakeNotificationPort(), tray, popover);
+        lifecycle.ShutdownCoordinator.DryRun = false;
+        lifecycle.ShutdownCoordinator.PreShutdownWarningSeconds = 3;
+
+        await lifecycle.StepAsync();
+        await lifecycle.StepAsync();
+        await lifecycle.StepAsync();
+
+        Assert.True(lifecycle.ShutdownCoordinator.IsWarningActive);
+        Assert.Equal(3, lifecycle.ShutdownCoordinator.WarningSecondsRemaining);
+
+        int ticksAfterStop = 0;
+        lifecycle.ShutdownCoordinator.PreShutdownWarningChanged += _ => Interlocked.Increment(ref ticksAfterStop);
+
+        lifecycle.Stop();
+        await Task.Delay(1400);
+
+        Assert.Equal(0, ticksAfterStop);
+        Assert.Equal(0, shutdown.Calls);
+        Assert.Equal(3, lifecycle.ShutdownCoordinator.WarningSecondsRemaining);
     }
 }

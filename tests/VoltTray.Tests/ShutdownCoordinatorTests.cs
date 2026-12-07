@@ -265,4 +265,425 @@ public class ShutdownCoordinatorTests
 
         Assert.Equal(2, _shutdownPort.InitiateShutdownCalls);
     }
+
+    [Fact]
+    public void Evaluate_CriticalBatteryPercent_TriggersAfterTwoConsecutiveReadingsAtOrBelowThreshold()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.CriticalBatteryPercentThreshold = 20;
+        _coordinator.PreShutdownWarningSeconds = 0;
+
+        // Cycle 1: Outage begins (battery 25% > 20%)
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 18, isTestInProgress: false, now: t0, batteryPercentage: 25);
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+
+        // Cycle 2: Confirmed outage, first reading at <= 20% -> debounced (1/2)
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 18, isTestInProgress: false, now: t0.AddSeconds(2), batteryPercentage: 20);
+        Assert.Equal(1, _coordinator.LowRuntimeCycleCount);
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+
+        // Cycle 3: Second consecutive reading at <= 20% -> triggers shutdown!
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 18, isTestInProgress: false, now: t0.AddSeconds(4), batteryPercentage: 19);
+        Assert.Equal(2, _coordinator.LowRuntimeCycleCount);
+        Assert.Equal(1, _shutdownPort.InitiateShutdownCalls);
+        Assert.False(_shutdownPort.LastDryRun);
+        Assert.Contains("20%", _shutdownPort.LastReason);
+    }
+
+    [Fact]
+    public void Evaluate_AboveCriticalBatteryPercent_DoesNotMaskRuntimeThresholdRule()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.CriticalBatteryPercentThreshold = 20;
+        _coordinator.RuntimeThresholdMinutes = 5;
+        _coordinator.PreShutdownWarningSeconds = 0;
+
+        // Outage confirmed + 1st low-runtime reading while batteryPercentage = 35 > 20
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 10, isTestInProgress: false, now: t0, batteryPercentage: 40);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(2), batteryPercentage: 35);
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+
+        // 2nd consecutive low-runtime reading -> RuntimeThresholdTriggerRule triggers shutdown
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(4), batteryPercentage: 35);
+        Assert.Equal(1, _shutdownPort.InitiateShutdownCalls);
+        Assert.False(_shutdownPort.LastDryRun);
+        Assert.Contains("runtime", _shutdownPort.LastReason, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(null, 10)]
+    [InlineData(0, 10)]
+    [InlineData(-5, 10)]
+    [InlineData(20, null)]
+    public void Evaluate_NullOrDisabledCriticalPercentThreshold_OrNullBatteryPercent_IsIgnored(int? threshold, int? batteryPercent)
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.CriticalBatteryPercentThreshold = threshold;
+        _coordinator.RuntimeThresholdMinutes = 5;
+
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 15, isTestInProgress: false, now: t0, batteryPercentage: batteryPercent);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 15, isTestInProgress: false, now: t0.AddSeconds(2), batteryPercentage: batteryPercent);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 15, isTestInProgress: false, now: t0.AddSeconds(4), batteryPercentage: batteryPercent);
+
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+    }
+
+    [Fact]
+    public void TickWarning_CountsDownFromStartTimestampWithoutNewTelemetryAndCommitsAtZero()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.PreShutdownWarningSeconds = 60;
+        var emittedStates = new List<PreShutdownWarningState>();
+        _coordinator.PreShutdownWarningChanged += emittedStates.Add;
+
+        // Confirm outage and trigger 2 consecutive low-battery-percent cycles at t0
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 18, isTestInProgress: false, now: t0.AddSeconds(-4), batteryPercentage: 25);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 18, isTestInProgress: false, now: t0.AddSeconds(-2), batteryPercentage: 18);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 18, isTestInProgress: false, now: t0, batteryPercentage: 18);
+
+        Assert.True(_coordinator.IsWarningActive);
+        Assert.Equal(60, _coordinator.WarningSecondsRemaining);
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+        Assert.Single(emittedStates);
+        Assert.True(emittedStates[0].IsActive);
+        Assert.Equal(60, emittedStates[0].SecondsRemaining);
+
+        // Advance via TickWarning without any new Evaluate frames
+        _coordinator.TickWarning(t0.AddSeconds(30));
+        Assert.True(_coordinator.IsWarningActive);
+        Assert.Equal(30, _coordinator.WarningSecondsRemaining);
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+        Assert.Equal(2, emittedStates.Count);
+        Assert.Equal(30, emittedStates[1].SecondsRemaining);
+
+        // Countdown reaches 0 -> commits InitiateShutdown and emits IsActive: false
+        _coordinator.TickWarning(t0.AddSeconds(60));
+        Assert.False(_coordinator.IsWarningActive);
+        Assert.Equal(0, _coordinator.WarningSecondsRemaining);
+        Assert.True(_coordinator.IsShutdownInitiated);
+        Assert.Equal(1, _shutdownPort.InitiateShutdownCalls);
+        Assert.False(_shutdownPort.LastDryRun);
+        Assert.Equal(3, emittedStates.Count);
+        Assert.False(emittedStates[2].IsActive);
+        Assert.Equal(0, emittedStates[2].SecondsRemaining);
+    }
+
+    [Fact]
+    public void Evaluate_DryRunTrueWithPreShutdownWarning_RunsCountdownBeforeSimulatedShutdown()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.DryRun = true;
+        _coordinator.PreShutdownWarningSeconds = 30;
+        var emittedStates = new List<PreShutdownWarningState>();
+        _coordinator.PreShutdownWarningChanged += emittedStates.Add;
+
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 10, isTestInProgress: false, now: t0.AddSeconds(-4), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(-2), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0, batteryPercentage: 30);
+
+        Assert.True(_coordinator.IsWarningActive);
+        Assert.Equal(30, _coordinator.WarningSecondsRemaining);
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+
+        _coordinator.TickWarning(t0.AddSeconds(15));
+        Assert.True(_coordinator.IsWarningActive);
+        Assert.Equal(15, _coordinator.WarningSecondsRemaining);
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+
+        _coordinator.TickWarning(t0.AddSeconds(30));
+        Assert.False(_coordinator.IsWarningActive);
+        Assert.Equal(1, _shutdownPort.InitiateShutdownCalls);
+        Assert.True(_shutdownPort.LastDryRun);
+        Assert.Contains(emittedStates, s => !s.IsActive);
+        Assert.Contains(_notificationPort.Notifications, n => n.Title == "Shutdown simulation (Dry-Run)");
+    }
+
+    [Fact]
+    public void Evaluate_HardwareLowBatterySignal_BypassesActiveCountdownAndPostponeLatch()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.PreShutdownWarningSeconds = 60;
+        var emittedStates = new List<PreShutdownWarningState>();
+        _coordinator.PreShutdownWarningChanged += emittedStates.Add;
+
+        // Trigger active warning and postpone it
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 10, isTestInProgress: false, now: t0.AddSeconds(-4), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(-2), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0, batteryPercentage: 30);
+        Assert.True(_coordinator.IsWarningActive);
+
+        _coordinator.PostponeWarning(now: t0);
+        Assert.False(_coordinator.IsWarningActive);
+        Assert.True(_coordinator.IsWarningPostponed);
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+
+        // Hardware lowBattery == true bypasses postpone latch and initiates immediately
+        _coordinator.Evaluate(onBattery: true, lowBattery: true, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(10), batteryPercentage: 15);
+        Assert.Equal(1, _shutdownPort.InitiateShutdownCalls);
+        Assert.False(_shutdownPort.LastDryRun);
+        Assert.False(_coordinator.IsWarningActive);
+        Assert.False(_coordinator.IsWarningPostponed);
+        Assert.Null(_coordinator.PostponeExpiresAt);
+    }
+
+    [Fact]
+    public void Evaluate_HardwareLowBatterySignal_CancelsActiveCountdownAndCommitsImmediately()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.PreShutdownWarningSeconds = 60;
+        var emittedStates = new List<PreShutdownWarningState>();
+        _coordinator.PreShutdownWarningChanged += emittedStates.Add;
+
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 10, isTestInProgress: false, now: t0.AddSeconds(-4), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(-2), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0, batteryPercentage: 30);
+        Assert.True(_coordinator.IsWarningActive);
+
+        _coordinator.Evaluate(onBattery: true, lowBattery: true, runtimeMinutes: 1, isTestInProgress: false, now: t0.AddSeconds(5), batteryPercentage: 10);
+
+        Assert.Equal(1, _shutdownPort.InitiateShutdownCalls);
+        Assert.False(_coordinator.IsWarningActive);
+        Assert.Equal(0, _coordinator.WarningSecondsRemaining);
+        Assert.False(emittedStates[^1].IsActive);
+    }
+
+    [Fact]
+    public void Evaluate_MainsRestorationDuringWarning_CancelsWarningClearsPostponeLatchAndNeverShutsDown()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.PreShutdownWarningSeconds = 60;
+        var emittedStates = new List<PreShutdownWarningState>();
+        _coordinator.PreShutdownWarningChanged += emittedStates.Add;
+
+        // Enter active warning
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 10, isTestInProgress: false, now: t0.AddSeconds(-4), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(-2), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0, batteryPercentage: 30);
+        Assert.True(_coordinator.IsWarningActive);
+
+        // Restore mains power
+        _coordinator.Evaluate(onBattery: false, lowBattery: false, runtimeMinutes: 25, isTestInProgress: false, now: t0.AddSeconds(10), batteryPercentage: 32);
+
+        Assert.False(_coordinator.IsWarningActive);
+        Assert.Equal(0, _coordinator.WarningSecondsRemaining);
+        Assert.False(_coordinator.IsWarningPostponed);
+        Assert.Null(_coordinator.PostponeExpiresAt);
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+        Assert.Equal(0, _shutdownPort.AbortShutdownCalls);
+        Assert.False(emittedStates[^1].IsActive);
+
+        // Also verify mains clears an active postpone latch
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 10, isTestInProgress: false, now: t0.AddSeconds(20), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(22), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(24), batteryPercentage: 30);
+        _coordinator.PostponeWarning(now: t0.AddSeconds(24));
+        Assert.True(_coordinator.IsWarningPostponed);
+
+        _coordinator.Evaluate(onBattery: false, lowBattery: false, runtimeMinutes: 25, isTestInProgress: false, now: t0.AddSeconds(30), batteryPercentage: 32);
+        Assert.False(_coordinator.IsWarningPostponed);
+        Assert.Null(_coordinator.PostponeExpiresAt);
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+    }
+
+    [Fact]
+    public void CommitShutdownNow_CommitsImmediatelyWhenWarningActive_AndIsNoOpWhenInactive()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.PreShutdownWarningSeconds = 60;
+        var emittedStates = new List<PreShutdownWarningState>();
+        _coordinator.PreShutdownWarningChanged += emittedStates.Add;
+
+        // No-op when warning is inactive
+        _coordinator.CommitShutdownNow();
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+        Assert.Empty(emittedStates);
+
+        // Activate warning
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 10, isTestInProgress: false, now: t0.AddSeconds(-4), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(-2), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0, batteryPercentage: 30);
+        Assert.True(_coordinator.IsWarningActive);
+
+        // Immediate commit
+        _coordinator.CommitShutdownNow();
+        Assert.Equal(1, _shutdownPort.InitiateShutdownCalls);
+        Assert.True(_coordinator.IsShutdownInitiated);
+        Assert.False(_coordinator.IsWarningActive);
+        Assert.Equal(0, _coordinator.WarningSecondsRemaining);
+        Assert.False(emittedStates[^1].IsActive);
+
+        // Second call is an idempotent no-op
+        _coordinator.CommitShutdownNow();
+        Assert.Equal(1, _shutdownPort.InitiateShutdownCalls);
+    }
+
+    [Fact]
+    public void PostponeWarning_Default5MinLatchSuppressesUntilExpiryAndRequiresTwoFreshReadingsAfterwards()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.PreShutdownWarningSeconds = 60;
+        var emittedStates = new List<PreShutdownWarningState>();
+        _coordinator.PreShutdownWarningChanged += emittedStates.Add;
+
+        // No-op when warning is inactive
+        _coordinator.PostponeWarning(now: t0);
+        Assert.False(_coordinator.IsWarningPostponed);
+        Assert.Null(_coordinator.PostponeExpiresAt);
+        Assert.Empty(emittedStates);
+
+        // Trigger warning at t0
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 10, isTestInProgress: false, now: t0.AddSeconds(-4), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 18, isTestInProgress: false, now: t0.AddSeconds(-2), batteryPercentage: 15);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 18, isTestInProgress: false, now: t0, batteryPercentage: 15);
+        Assert.True(_coordinator.IsWarningActive);
+
+        // Postpone with default duration (5 min)
+        _coordinator.PostponeWarning(now: t0);
+        Assert.False(_coordinator.IsWarningActive);
+        Assert.Equal(0, _coordinator.WarningSecondsRemaining);
+        Assert.True(_coordinator.IsWarningPostponed);
+        Assert.Equal(t0.AddMinutes(5), _coordinator.PostponeExpiresAt);
+        Assert.False(emittedStates[^1].IsActive);
+
+        // Continued low battery before expiry is suppressed
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 18, isTestInProgress: false, now: t0.AddSeconds(60), batteryPercentage: 15);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 18, isTestInProgress: false, now: t0.AddSeconds(299), batteryPercentage: 15);
+        Assert.False(_coordinator.IsWarningActive);
+        Assert.True(_coordinator.IsWarningPostponed);
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+
+        // At t = 301s (after 5-min expiry), latch clears and 1st fresh reading starts debounce (1/2)
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 18, isTestInProgress: false, now: t0.AddSeconds(301), batteryPercentage: 15);
+        Assert.False(_coordinator.IsWarningPostponed);
+        Assert.Null(_coordinator.PostponeExpiresAt);
+        Assert.False(_coordinator.IsWarningActive);
+        Assert.Equal(1, _coordinator.LowRuntimeCycleCount);
+
+        // 2nd fresh reading at t = 303s restarts pre-shutdown warning cleanly
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 18, isTestInProgress: false, now: t0.AddSeconds(303), batteryPercentage: 15);
+        Assert.True(_coordinator.IsWarningActive);
+        Assert.Equal(60, _coordinator.WarningSecondsRemaining);
+        Assert.Equal(0, _shutdownPort.InitiateShutdownCalls);
+    }
+
+    [Fact]
+    public async Task ConcurrentEvaluateTickAndPostpone_DoesNotThrowOrDeadlockWhenSubscribersReadCoordinatorState()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.PreShutdownWarningSeconds = 10;
+
+        // Verify PreShutdownWarningChanged is raised outside the lock: reading coordinator properties inside handler must not deadlock.
+        _coordinator.PreShutdownWarningChanged += state =>
+        {
+            _ = state;
+            _ = _coordinator.IsWarningActive;
+            _ = _coordinator.WarningSecondsRemaining;
+            _ = _coordinator.IsWarningPostponed;
+        };
+
+        using var startGate = new ManualResetEventSlim(false);
+        var tasks = new List<Task>();
+
+        for (int worker = 0; worker < 6; worker++)
+        {
+            int workerId = worker;
+            tasks.Add(Task.Run(() =>
+            {
+                startGate.Wait();
+                for (int i = 0; i < 100; i++)
+                {
+                    DateTimeOffset ts = t0.AddMilliseconds((workerId * 100) + i * 50);
+                    switch ((workerId + i) % 3)
+                    {
+                        case 0:
+                            _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 3, isTestInProgress: false, now: ts, batteryPercentage: 15);
+                            break;
+                        case 1:
+                            _coordinator.TickWarning(ts);
+                            break;
+                        default:
+                            _coordinator.PostponeWarning(TimeSpan.FromMilliseconds(200), ts);
+                            break;
+                    }
+                }
+            }));
+        }
+
+        startGate.Set();
+        Task allTasks = Task.WhenAll(tasks);
+        Task completed = await Task.WhenAny(allTasks, Task.Delay(TimeSpan.FromSeconds(5)));
+        Assert.Same(allTasks, completed);
+        await allTasks;
+    }
+
+    [Fact]
+    public void ReentrantSubscriber_CallingPostponeWarning_DeliversEventsOutOfOrderToSubsequentSubscribers()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.PreShutdownWarningSeconds = 60;
+
+        var secondSubscriberHistory = new List<bool>();
+        _coordinator.PreShutdownWarningChanged += state =>
+        {
+            if (state.IsActive)
+            {
+                _coordinator.PostponeWarning(now: t0);
+            }
+        };
+        _coordinator.PreShutdownWarningChanged += state => secondSubscriberHistory.Add(state.IsActive);
+
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 10, isTestInProgress: false, now: t0.AddSeconds(-4), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(-2), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0, batteryPercentage: 30);
+
+        Assert.False(_coordinator.IsWarningActive);
+        Assert.True(_coordinator.IsWarningPostponed);
+        Assert.NotEmpty(secondSubscriberHistory);
+        Assert.False(secondSubscriberHistory[^1]);
+    }
+
+    [Fact]
+    public void ReentrantSubscriber_CallingCommitShutdownNow_DeliversEventsOutOfOrderToSubsequentSubscribers()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.PreShutdownWarningSeconds = 60;
+
+        var secondSubscriberHistory = new List<bool>();
+        _coordinator.PreShutdownWarningChanged += state =>
+        {
+            if (state.IsActive)
+            {
+                _coordinator.CommitShutdownNow();
+            }
+        };
+        _coordinator.PreShutdownWarningChanged += state => secondSubscriberHistory.Add(state.IsActive);
+
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 10, isTestInProgress: false, now: t0.AddSeconds(-4), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(-2), batteryPercentage: 30);
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0, batteryPercentage: 30);
+
+        Assert.False(_coordinator.IsWarningActive);
+        Assert.True(_coordinator.IsShutdownInitiated);
+        Assert.NotEmpty(secondSubscriberHistory);
+        Assert.False(secondSubscriberHistory[^1]);
+    }
+
+    [Fact]
+    public void TickWarning_NonMonotonicTimestamp_DoesNotIncreaseRemainingSecondsBackwards()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        _coordinator.PreShutdownWarningSeconds = 10;
+
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(-4));
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0.AddSeconds(-2));
+        _coordinator.Evaluate(onBattery: true, lowBattery: false, runtimeMinutes: 4, isTestInProgress: false, now: t0);
+        Assert.Equal(10, _coordinator.WarningSecondsRemaining);
+
+        _coordinator.TickWarning(t0.AddSeconds(4));
+        Assert.Equal(6, _coordinator.WarningSecondsRemaining);
+
+        // Clock moves backwards by 2s
+        _coordinator.TickWarning(t0.AddSeconds(2));
+        Assert.True(_coordinator.WarningSecondsRemaining <= 6, $"Expected <= 6, got {_coordinator.WarningSecondsRemaining}");
+    }
 }

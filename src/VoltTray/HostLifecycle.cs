@@ -35,10 +35,14 @@ public sealed class HostLifecycle : IHostLifecycle
     private readonly Action<ThemePreference>? _onThemePreferenceChanged;
     private readonly ITelemetryHistoryTracker? _historyTracker;
     private readonly List<IDisposable> _subscriptions = new();
+    private readonly object _warningTimerLock = new();
     private ThemePreference _themePreference;
     private CancellationTokenSource? _cts;
     private Task? _pollingTask;
     private Timer? _pauseTimer;
+    private Timer? _warningTickTimer;
+    private long _warningTimerGeneration;
+    private bool _isDisposed;
     private DateTimeOffset? _pausedUntil;
     private ViewRect? _lastAnchorRect;
     private int _consecutiveErrors;
@@ -109,6 +113,7 @@ public sealed class HostLifecycle : IHostLifecycle
         _trayRenderer.OnTrayIconClicked += HandleTrayIconClicked;
         _trayRenderer.OnContextMenuRequested += HandleContextMenuRequested;
         _trayRenderer.OnSystemThemeOrPowerChanged += HandleSystemThemeOrPowerChanged;
+        _shutdownCoordinator.PreShutdownWarningChanged += HandlePreShutdownWarningChanged;
     }
 
     public HostLifecycle(IUpsDevicePort port, ITrayIconView tray, IPopoverView popover)
@@ -124,6 +129,15 @@ public sealed class HostLifecycle : IHostLifecycle
         }
 
         _eventBus.Publish(new MonitoringStatusChanged(OperationalState));
+
+        if (_shutdownCoordinator.IsWarningActive)
+        {
+            HandlePreShutdownWarningChanged(new PreShutdownWarningState(
+                IsActive: true,
+                SecondsRemaining: _shutdownCoordinator.WarningSecondsRemaining,
+                TotalSeconds: _shutdownCoordinator.PreShutdownWarningSeconds,
+                Reason: string.Empty));
+        }
 
         _cts = new CancellationTokenSource();
         CancellationToken token = _cts.Token;
@@ -343,12 +357,27 @@ public sealed class HostLifecycle : IHostLifecycle
         _cts = null;
         _pauseTimer?.Dispose();
         _pauseTimer = null;
+        lock (_warningTimerLock)
+        {
+            _warningTimerGeneration++;
+            _warningTickTimer?.Dispose();
+            _warningTickTimer = null;
+        }
         _historyTracker?.Flush();
         _upsPort.Disconnect();
     }
 
     public void Dispose()
     {
+        lock (_warningTimerLock)
+        {
+            Volatile.Write(ref _isDisposed, true);
+            _warningTimerGeneration++;
+            _warningTickTimer?.Dispose();
+            _warningTickTimer = null;
+        }
+
+        _shutdownCoordinator.PreShutdownWarningChanged -= HandlePreShutdownWarningChanged;
         _popoverPainter.OnSelfTestRequested -= HandleSelfTestRequested;
         _popoverPainter.OnToggleBeeperRequested -= HandleToggleBeeperRequested;
         _popoverPainter.OnResumeMonitoringRequested -= Resume;
@@ -399,6 +428,53 @@ public sealed class HostLifecycle : IHostLifecycle
             _historyTracker?.GetSnapshot(),
             _shutdownCoordinator.DryRun,
             ComputePausedMinutesRemaining());
+    }
+
+    private void HandlePreShutdownWarningChanged(PreShutdownWarningState state)
+    {
+        lock (_warningTimerLock)
+        {
+            if (state.IsActive && _shutdownCoordinator.IsWarningActive && !Volatile.Read(ref _isDisposed))
+            {
+                if (_warningTickTimer == null)
+                {
+                    long generation = _warningTimerGeneration;
+                    _warningTickTimer = new Timer(
+                        HandleWarningTick,
+                        generation,
+                        SafetyConstants.WarningTickIntervalMs,
+                        SafetyConstants.WarningTickIntervalMs);
+                }
+                return;
+            }
+
+            _warningTimerGeneration++;
+            _warningTickTimer?.Dispose();
+            _warningTickTimer = null;
+        }
+    }
+
+    private void HandleWarningTick(object? state)
+    {
+        long callbackGeneration = state is long g ? g : -1;
+        lock (_warningTimerLock)
+        {
+            if (Volatile.Read(ref _isDisposed) ||
+                callbackGeneration != _warningTimerGeneration ||
+                _warningTickTimer == null)
+            {
+                return;
+            }
+        }
+
+        if (!_shutdownCoordinator.IsWarningActive)
+        {
+            return;
+        }
+
+        _executionBoundary.Execute(
+            () => _shutdownCoordinator.TickWarning(),
+            nameof(ShutdownCoordinator.TickWarning));
     }
 
     private void HandleSelfTestRequested()
