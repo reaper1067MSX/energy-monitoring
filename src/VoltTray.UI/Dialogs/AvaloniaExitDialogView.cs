@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Threading;
 using VoltTray.UI.Models;
 using VoltTray.UI.Themes;
+using VoltTray.UI.Tokens;
 
 namespace VoltTray.UI.Dialogs;
 
@@ -18,7 +19,7 @@ internal sealed class AvaloniaExitDialogView : IExitDialogView
         bool enableNativeDialog = false)
     {
         _resourceCoordinator = resourceCoordinator ?? throw new ArgumentNullException(nameof(resourceCoordinator));
-        _cultureProvider = cultureProvider ?? (() => CultureInfo.CurrentUICulture);
+        _cultureProvider = cultureProvider ?? (() => UiLocalizationCatalog.ResolvePreferredCulture());
         _enableNativeDialog = enableNativeDialog;
     }
 

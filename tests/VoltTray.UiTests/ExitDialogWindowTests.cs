@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -119,5 +120,25 @@ public sealed class ExitDialogWindowTests
 
         disabledView.MockDialogHandler = _ => ExitDialogResult.Pause;
         Assert.Equal(ExitDialogResult.Pause, disabledView.Show(UITheme.Light));
+    }
+
+    [AvaloniaFact]
+    public void ExitDialogWindow_InteractiveButtonsAndWindow_ExposeAccessibilityNames()
+    {
+        var view = new AvaloniaExitDialogView(
+            new VoltTrayResourceCoordinator(),
+            cultureProvider: () => CultureInfo.GetCultureInfo("en-US"));
+
+        ExitDialogWindow window = view.CreateWindow(UITheme.Dark);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.PauseButton)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.CloseButton)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.CancelButton)));
+
+        window.Close();
+        Dispatcher.UIThread.RunJobs();
     }
 }

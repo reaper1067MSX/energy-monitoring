@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -575,5 +576,27 @@ public sealed class PopoverWindowTests
         }
 
         return false;
+    }
+
+    [AvaloniaFact]
+    public void PopoverWindow_InteractiveControls_ExposeAccessibilityNames()
+    {
+        using var view = new AvaloniaPopoverView(
+            new VoltTrayResourceCoordinator(),
+            new FakeTransparencyProvider(true),
+            cultureProvider: () => CultureInfo.GetCultureInfo("en-US"));
+
+        view.Show(CreateTelemetry(), UITheme.Dark, DefaultIconRect, TaskbarEdge.Bottom, DefaultWorkArea);
+        Dispatcher.UIThread.RunJobs();
+
+        PopoverWindow window = view.CurrentWindow!;
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.StatusChip)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.Tab5DaysButton)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.TabMonthButton)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.TabOutagesButton)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.SelfTestButton)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.ToggleBeeperButton)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.ResumeMonitoringButton)));
     }
 }

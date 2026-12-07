@@ -7,6 +7,7 @@
         x:DataType="popover:AvaloniaPopoverViewModel"
         x:CompileBindings="True"
         Title="{Binding Title}"
+        AutomationProperties.Name="{Binding Title}"
         Width="372"
         SizeToContent="Height"
         ShowInTaskbar="False"
@@ -113,7 +114,9 @@
                   Background="{Binding ChipBackgroundBrush}"
                   BorderBrush="{Binding ChipForegroundBrush}"
                   BorderThickness="1"
-                  VerticalAlignment="Center">
+                  VerticalAlignment="Center"
+                  Focusable="True"
+                  AutomationProperties.Name="{Binding StatusLabel}">
             <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
               <TemplatedControl Width="14"
                                 Height="14"
