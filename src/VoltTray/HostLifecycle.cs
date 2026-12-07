@@ -431,7 +431,11 @@ public sealed class HostLifecycle : IHostLifecycle
             ResolveAppTheme() == UITheme.Dark,
             _isCompactIconModeProvider?.Invoke() ?? false);
 
-        ContextMenuAction action = _contextMenu.Show(state, _trayRenderer.WindowHandle);
+        _contextMenu.ShowAsync(state, ApplyContextMenuAction, _trayRenderer.WindowHandle);
+    }
+
+    private void ApplyContextMenuAction(ContextMenuAction action)
+    {
         switch (action)
         {
             case ContextMenuAction.Open:

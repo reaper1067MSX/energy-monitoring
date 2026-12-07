@@ -1,0 +1,218 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:tray="using:VoltTray.UI.Tray"
+        x:Class="VoltTray.UI.Tray.ContextMenuWindow"
+        x:ClassModifier="internal"
+        x:DataType="tray:ContextMenuCopy"
+        x:CompileBindings="True"
+        Title="{Binding WindowTitle}"
+        AutomationProperties.Name="{Binding WindowTitle}"
+        Width="268"
+        SizeToContent="Height"
+        ShowInTaskbar="False"
+        CanResize="False"
+        Topmost="True"
+        WindowDecorations="None"
+        WindowStartupLocation="Manual"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        FontFamily="Segoe UI Variable, Segoe UI, system-ui, sans-serif">
+
+  <Window.Styles>
+    <Style Selector="Button.menuItem">
+      <Setter Property="Height" Value="36" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.menuItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.menuItem:focus-visible /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.menuItem:disabled">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+  </Window.Styles>
+
+  <Border x:Name="MenuRootBorder"
+          Width="268"
+          CornerRadius="8"
+          Background="{DynamicResource SurfaceBrush}"
+          BorderBrush="{DynamicResource FrameBorderBrush}"
+          BorderThickness="1"
+          Padding="6">
+    <StackPanel Spacing="2">
+      <Button x:Name="OpenButton"
+              Classes="menuItem"
+              TabIndex="0"
+              AutomationProperties.Name="{Binding OpenLabel}"
+              Click="OnOpenClicked">
+        <Grid ColumnDefinitions="20,*,16" VerticalAlignment="Center">
+          <TemplatedControl Grid.Column="0"
+                            Width="15"
+                            Height="15"
+                            Foreground="{DynamicResource AccentBrush}"
+                            Template="{DynamicResource IconTemplate.MenuOpen}" />
+          <TextBlock Grid.Column="1"
+                     Text="{Binding OpenLabel}"
+                     FontSize="12.5"
+                     FontWeight="SemiBold"
+                     VerticalAlignment="Center"
+                     Margin="6,0,0,0" />
+        </Grid>
+      </Button>
+
+      <Border Height="1"
+              Margin="4,3"
+              Background="{DynamicResource DividerBrush}" />
+
+      <Button x:Name="UsbMonitoringButton"
+              Classes="menuItem"
+              TabIndex="1"
+              AutomationProperties.Name="{Binding UsbMonitoringLabel}"
+              Click="OnUsbMonitoringClicked">
+        <Grid ColumnDefinitions="20,*,16" VerticalAlignment="Center">
+          <TemplatedControl Grid.Column="0"
+                            Width="15"
+                            Height="15"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            Template="{DynamicResource IconTemplate.MenuUsb}" />
+          <TextBlock Grid.Column="1"
+                     Text="{Binding UsbMonitoringLabel}"
+                     FontSize="12.5"
+                     VerticalAlignment="Center"
+                     Margin="6,0,0,0" />
+          <TemplatedControl Grid.Column="2"
+                            Width="14"
+                            Height="14"
+                            Foreground="{DynamicResource AccentBrush}"
+                            Template="{DynamicResource IconTemplate.StatusCheck}"
+                            IsVisible="{Binding IsUsbMonitoringChecked}" />
+        </Grid>
+      </Button>
+
+      <Button x:Name="BatteryTestButton"
+              Classes="menuItem"
+              TabIndex="2"
+              IsEnabled="{Binding IsBatteryTestEnabled}"
+              AutomationProperties.Name="{Binding BatteryTestLabel}"
+              Click="OnBatteryTestClicked">
+        <Grid ColumnDefinitions="20,*,16" VerticalAlignment="Center">
+          <TemplatedControl Grid.Column="0"
+                            Width="15"
+                            Height="15"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            Template="{DynamicResource IconTemplate.MenuBatteryTest}" />
+          <TextBlock Grid.Column="1"
+                     Text="{Binding BatteryTestLabel}"
+                     FontSize="12.5"
+                     VerticalAlignment="Center"
+                     Margin="6,0,0,0" />
+        </Grid>
+      </Button>
+
+      <Button x:Name="MuteAlarmButton"
+              Classes="menuItem"
+              TabIndex="3"
+              AutomationProperties.Name="{Binding MuteAlarmLabel}"
+              Click="OnMuteAlarmClicked">
+        <Grid ColumnDefinitions="20,*,16" VerticalAlignment="Center">
+          <TemplatedControl Grid.Column="0"
+                            Width="15"
+                            Height="15"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            Template="{DynamicResource IconTemplate.MenuMuteAlarm}" />
+          <TextBlock Grid.Column="1"
+                     Text="{Binding MuteAlarmLabel}"
+                     FontSize="12.5"
+                     VerticalAlignment="Center"
+                     Margin="6,0,0,0" />
+          <TemplatedControl Grid.Column="2"
+                            Width="14"
+                            Height="14"
+                            Foreground="{DynamicResource AccentBrush}"
+                            Template="{DynamicResource IconTemplate.StatusCheck}"
+                            IsVisible="{Binding IsBeeperMuted}" />
+        </Grid>
+      </Button>
+
+      <Button x:Name="DarkModeButton"
+              Classes="menuItem"
+              TabIndex="4"
+              AutomationProperties.Name="{Binding DarkModeLabel}"
+              Click="OnDarkModeClicked">
+        <Grid ColumnDefinitions="20,*,16" VerticalAlignment="Center">
+          <TextBlock Grid.Column="1"
+                     Text="{Binding DarkModeLabel}"
+                     FontSize="12.5"
+                     VerticalAlignment="Center"
+                     Margin="6,0,0,0" />
+          <TemplatedControl Grid.Column="2"
+                            Width="14"
+                            Height="14"
+                            Foreground="{DynamicResource AccentBrush}"
+                            Template="{DynamicResource IconTemplate.StatusCheck}"
+                            IsVisible="{Binding IsDarkTheme}" />
+        </Grid>
+      </Button>
+
+      <Button x:Name="CompactIconButton"
+              Classes="menuItem"
+              TabIndex="5"
+              AutomationProperties.Name="{Binding CompactIconLabel}"
+              Click="OnCompactIconClicked">
+        <Grid ColumnDefinitions="20,*,16" VerticalAlignment="Center">
+          <TextBlock Grid.Column="1"
+                     Text="{Binding CompactIconLabel}"
+                     FontSize="12.5"
+                     VerticalAlignment="Center"
+                     Margin="6,0,0,0" />
+          <TemplatedControl Grid.Column="2"
+                            Width="14"
+                            Height="14"
+                            Foreground="{DynamicResource AccentBrush}"
+                            Template="{DynamicResource IconTemplate.StatusCheck}"
+                            IsVisible="{Binding IsCompactIconMode}" />
+        </Grid>
+      </Button>
+
+      <Border Height="1"
+              Margin="4,3"
+              Background="{DynamicResource DividerBrush}" />
+
+      <Button x:Name="ExitButton"
+              Classes="menuItem"
+              TabIndex="6"
+              Foreground="{DynamicResource DangerBrush}"
+              AutomationProperties.Name="{Binding ExitLabel}"
+              Click="OnExitClicked">
+        <Grid ColumnDefinitions="20,*,16" VerticalAlignment="Center">
+          <TemplatedControl Grid.Column="0"
+                            Width="15"
+                            Height="15"
+                            Foreground="{DynamicResource DangerBrush}"
+                            Template="{DynamicResource IconTemplate.MenuExit}" />
+          <TextBlock Grid.Column="1"
+                     Text="{Binding ExitLabel}"
+                     FontSize="12.5"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource DangerBrush}"
+                     VerticalAlignment="Center"
+                     Margin="6,0,0,0" />
+        </Grid>
+      </Button>
+    </StackPanel>
+  </Border>
+</Window>

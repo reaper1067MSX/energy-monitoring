@@ -43,7 +43,10 @@ public static class UiServiceCollectionExtensions
         services.AddSingleton<IPopoverView>(sp => new AvaloniaPopoverView(
             sp.GetRequiredService<IThemeResourceCoordinator>(),
             sp.GetRequiredService<ITransparencyStatusProvider>()));
-        services.AddSingleton<IContextMenuView>(_ => new Win32ContextMenu(enableNativeMenu: true));
+        services.AddSingleton<IContextMenuView>(sp => new AvaloniaContextMenuView(
+            sp.GetRequiredService<IThemeResourceCoordinator>(),
+            sp.GetRequiredService<IScreenPlacementProvider>(),
+            enableNativeMenu: true));
         services.AddSingleton<IExitDialogView>(sp => new AvaloniaExitDialogView(
             sp.GetRequiredService<IThemeResourceCoordinator>(),
             enableNativeDialog: true));
