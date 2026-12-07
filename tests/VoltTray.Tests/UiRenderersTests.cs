@@ -8,6 +8,7 @@ using VoltTray.Core.History;
 using VoltTray.Core.Telemetry;
 using VoltTray.UI.Atoms;
 using VoltTray.UI.Dialogs;
+using VoltTray.UI.Hosting;
 using VoltTray.UI.Models;
 using VoltTray.UI.Tokens;
 
@@ -675,5 +676,46 @@ public class UiRenderersTests
             ActiveTooltip: null));
 
         Assert.NotEqual(withoutTip, withTip);
+    }
+
+    [Fact]
+    public void TrayRenderer_HandleWindowMessage_RaisesSystemThemeOrPowerChanged_OnThemeAndPowerBroadcastOnly()
+    {
+        using var renderer = new TrayRenderer();
+        int raisedCount = 0;
+        renderer.OnSystemThemeOrPowerChanged += () => raisedCount++;
+
+        const uint wmSettingChange = 0x001Au;
+        const uint wmThemeChanged = 0x031Au;
+        const uint wmPowerBroadcast = 0x0218u;
+        const nint pbtApmPowerStatusChange = 0x000A;
+        const nint pbtApmSuspend = 0x0004;
+
+        Assert.False(renderer.HandleWindowMessage(wmSettingChange, IntPtr.Zero, IntPtr.Zero));
+        Assert.False(renderer.HandleWindowMessage(wmThemeChanged, IntPtr.Zero, IntPtr.Zero));
+        Assert.False(renderer.HandleWindowMessage(wmPowerBroadcast, pbtApmPowerStatusChange, IntPtr.Zero));
+        Assert.False(renderer.HandleWindowMessage(wmPowerBroadcast, pbtApmSuspend, IntPtr.Zero));
+
+        Assert.Equal(3, raisedCount);
+    }
+
+    [Fact]
+    public void Win32TransparencyStatusProvider_ReturnsFalse_WhenHighContrastEnabled()
+    {
+        var provider = new Win32TransparencyStatusProvider(highContrastProvider: () => true);
+
+        Assert.True(provider.IsHighContrastEnabled());
+        Assert.False(provider.IsTransparencyEnabled());
+    }
+
+    [Fact]
+    public void UiLocalizationCatalog_ResolvePreferredCulture_UsesNativeProviderOrFallsBack()
+    {
+        CultureInfo spanish = UiLocalizationCatalog.ResolvePreferredCulture(() => CultureInfo.GetCultureInfo("es-EC"));
+        CultureInfo fallback = UiLocalizationCatalog.ResolvePreferredCulture(() => null);
+
+        Assert.Equal("es-EC", spanish.Name);
+        Assert.True(UiLocalizationCatalog.IsSpanish(spanish));
+        Assert.Equal(CultureInfo.CurrentUICulture, fallback);
     }
 }

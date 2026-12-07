@@ -21,6 +21,12 @@ internal sealed partial class ExitDialogWindow : Window
 
     public ExitDialogResult Result { get; private set; } = ExitDialogResult.Cancel;
 
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        PauseButton.Focus();
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);

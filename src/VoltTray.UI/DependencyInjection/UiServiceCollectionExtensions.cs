@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using VoltTray.Core.Diagnostics;
 using VoltTray.Core.Telemetry;
 using VoltTray.UI.Atoms;
 using VoltTray.UI.Dialogs;
@@ -20,18 +21,25 @@ public static class UiServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<IThemeResourceCoordinator, VoltTrayResourceCoordinator>();
-        services.AddSingleton<ITransparencyStatusProvider, Win32TransparencyStatusProvider>();
+        services.AddSingleton<ITransparencyStatusProvider>(sp => new Win32TransparencyStatusProvider(
+            sp.GetService<ITelemetryDiagnosticSink>()));
         services.AddSingleton<ISvgIconLibrary, SkiaSvgIconLibrary>();
         services.AddSingleton<ITrayIconRasterizer, TrayIconRasterizer>();
         services.AddSingleton<INativeIconFactory, Win32NativeIconFactory>();
         services.AddSingleton<IPopoverSurfaceRenderer>(sp => new SkiaPopoverSurfaceRenderer(sp.GetRequiredService<ISvgIconLibrary>()));
-        services.AddSingleton<IScreenPlacementProvider, Win32ScreenPlacementProvider>();
+        services.AddSingleton<IScreenPlacementProvider>(sp => new Win32ScreenPlacementProvider(
+            sp.GetService<ITelemetryDiagnosticSink>()));
 
-        services.AddSingleton<ITrayIconView>(sp => new TrayRenderer(
-            sp.GetRequiredService<ITrayIconRasterizer>(),
-            sp.GetRequiredService<INativeIconFactory>(),
-            WindowsThemeDetector.IsLightTaskbar,
-            showTrayIcon: showTrayIcon ?? !enableTaskbarPill));
+        services.AddSingleton<ITrayIconView>(sp =>
+        {
+            ITelemetryDiagnosticSink? diagnosticSink = sp.GetService<ITelemetryDiagnosticSink>();
+            return new TrayRenderer(
+                sp.GetRequiredService<ITrayIconRasterizer>(),
+                sp.GetRequiredService<INativeIconFactory>(),
+                () => WindowsThemeDetector.IsLightTaskbar(diagnosticSink),
+                showTrayIcon: showTrayIcon ?? !enableTaskbarPill,
+                diagnosticSink: diagnosticSink);
+        });
         services.AddSingleton<IPopoverView>(sp => new AvaloniaPopoverView(
             sp.GetRequiredService<IThemeResourceCoordinator>(),
             sp.GetRequiredService<ITransparencyStatusProvider>()));

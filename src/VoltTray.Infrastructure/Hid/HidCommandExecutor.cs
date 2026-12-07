@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using VoltTray.Core.Diagnostics;
+
 namespace VoltTray.Infrastructure.Hid;
 
 /// <summary>
@@ -7,6 +10,12 @@ namespace VoltTray.Infrastructure.Hid;
 internal sealed class HidCommandExecutor : IDisposable
 {
     private readonly SemaphoreSlim _ioGate = new(1, 1);
+    private readonly ITelemetryDiagnosticSink? _diagnosticSink;
+
+    public HidCommandExecutor(ITelemetryDiagnosticSink? diagnosticSink = null)
+    {
+        _diagnosticSink = diagnosticSink;
+    }
 
     public async Task<TResult> ExecuteSerializedAsync<TResult>(
         IHidConnection connection,
@@ -50,8 +59,14 @@ internal sealed class HidCommandExecutor : IDisposable
 
                     return executeAfterWrite(connection, linkedToken, generation);
                 }
-                catch
+                catch (Exception ex) when (ex is IOException or Win32Exception or ObjectDisposedException or InvalidOperationException or TimeoutException)
                 {
+                    _diagnosticSink?.Record(
+                        ReadOnlySpan<byte>.Empty,
+                        null,
+                        null,
+                        $"HidCommandExecutor.ExecuteSerializedAsync({command}) failed: {ex.GetType().Name}: {ex.Message}");
+
                     if (!linkedToken.IsCancellationRequested)
                     {
                         disconnectOnError();

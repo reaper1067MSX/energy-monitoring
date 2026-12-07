@@ -1,7 +1,10 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.WindowsAndMessaging;
+using VoltTray.Core.Diagnostics;
 using VoltTray.UI.Models;
 using VoltTray.UI.Tokens;
 
@@ -12,6 +15,13 @@ namespace VoltTray.UI.Tray;
 /// </summary>
 public sealed class Win32ScreenPlacementProvider : IScreenPlacementProvider
 {
+    private readonly ITelemetryDiagnosticSink? _diagnosticSink;
+
+    public Win32ScreenPlacementProvider(ITelemetryDiagnosticSink? diagnosticSink = null)
+    {
+        _diagnosticSink = diagnosticSink;
+    }
+
     public unsafe (ViewRect WorkArea, TaskbarEdge Edge) GetWorkAreaForAnchor(ViewRect anchorRect)
     {
         try
@@ -48,9 +58,13 @@ public sealed class Win32ScreenPlacementProvider : IScreenPlacementProvider
                 }
             }
         }
-        catch
+        catch (Exception ex) when (ex is Win32Exception or ExternalException or EntryPointNotFoundException or DllNotFoundException)
         {
-            // Headless or non-interactive fallback handled below
+            _diagnosticSink?.Record(
+                ReadOnlySpan<byte>.Empty,
+                null,
+                null,
+                $"Win32ScreenPlacementProvider.GetWorkAreaForAnchor failed: {ex.GetType().Name}: {ex.Message}");
         }
 
         int screenWidth = PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXSCREEN);

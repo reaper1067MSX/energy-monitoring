@@ -27,7 +27,8 @@ public static class InfrastructureServiceCollectionExtensions
             sp.GetRequiredService<InProcessTelemetryProbe>()));
         services.AddSingleton<ISafetyShutdownPort, WindowsShutdownPort>();
         services.AddSingleton<INotificationPort, WindowsNotificationPort>();
-        services.AddSingleton<IUserSettingsStore>(_ => new JsonUserSettingsStore());
+        services.AddSingleton<IUserSettingsStore>(sp => new JsonUserSettingsStore(
+            diagnosticSink: sp.GetService<ITelemetryDiagnosticSink>()));
         services.AddSingleton<ITelemetryHistoryStore>(_ => new SqliteTelemetryHistoryStore());
         services.AddSingleton<ITelemetryHistoryTracker, TelemetryHistoryTracker>();
 

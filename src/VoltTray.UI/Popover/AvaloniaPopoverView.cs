@@ -7,6 +7,7 @@ using VoltTray.Core.Telemetry;
 using VoltTray.UI.Hosting;
 using VoltTray.UI.Models;
 using VoltTray.UI.Themes;
+using VoltTray.UI.Tokens;
 using VoltTray.UI.Tokens.Primitives;
 
 namespace VoltTray.UI.Popover;
@@ -41,7 +42,7 @@ internal sealed class AvaloniaPopoverView : IPopoverView
         _transparencyProvider = transparencyProvider ?? throw new ArgumentNullException(nameof(transparencyProvider));
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _tickClock = tickClock ?? (() => Environment.TickCount64);
-        _cultureProvider = cultureProvider ?? (() => CultureInfo.CurrentUICulture);
+        _cultureProvider = cultureProvider ?? (() => UiLocalizationCatalog.ResolvePreferredCulture());
         _enableWindow = enableWindow;
     }
 

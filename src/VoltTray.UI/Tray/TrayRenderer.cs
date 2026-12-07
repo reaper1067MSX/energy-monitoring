@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Shell;
 using Windows.Win32.UI.WindowsAndMessaging;
+using VoltTray.Core.Diagnostics;
 using VoltTray.Core.Telemetry;
 using VoltTray.Shared;
 using VoltTray.UI.Atoms;
@@ -23,6 +25,7 @@ public sealed class TrayRenderer : ITrayIconView
     private readonly ITrayIconRasterizer _rasterizer;
     private readonly INativeIconFactory _iconFactory;
     private readonly Func<bool> _isLightTaskbarProvider;
+    private readonly ITelemetryDiagnosticSink? _diagnosticSink;
     private readonly object _lock = new();
     private bool _showTrayIcon;
     private IntPtr _currentHIcon = IntPtr.Zero;
@@ -41,6 +44,7 @@ public sealed class TrayRenderer : ITrayIconView
     public event Action? OnTrayIconClicked;
     public event Action? OnContextMenuRequested;
     public event Action? OnTaskbarCreated;
+    public event Action? OnSystemThemeOrPowerChanged;
 
     public IntPtr CurrentHIcon
     {
@@ -55,12 +59,14 @@ public sealed class TrayRenderer : ITrayIconView
         ITrayIconRasterizer? rasterizer = null,
         INativeIconFactory? iconFactory = null,
         Func<bool>? isLightTaskbarProvider = null,
-        bool showTrayIcon = true)
+        bool showTrayIcon = true,
+        ITelemetryDiagnosticSink? diagnosticSink = null)
     {
         _rasterizer = rasterizer ?? TrayIconRasterizer.CreateDefault();
         _iconFactory = iconFactory ?? new Win32NativeIconFactory();
         _isLightTaskbarProvider = isLightTaskbarProvider ?? WindowsThemeDetector.IsLightTaskbar;
         _showTrayIcon = showTrayIcon;
+        _diagnosticSink = diagnosticSink;
         InitializeHostWindow();
     }
 
@@ -116,9 +122,13 @@ public sealed class TrayRenderer : ITrayIconView
                 }
             }
         }
-        catch
+        catch (Exception ex) when (ex is Win32Exception or ExternalException or UnauthorizedAccessException or InvalidOperationException)
         {
-            // Headless / non-interactive environment fallback
+            _diagnosticSink?.Record(
+                ReadOnlySpan<byte>.Empty,
+                null,
+                null,
+                $"TrayRenderer.InitializeHostWindow failed: {ex.GetType().Name}: {ex.Message}");
         }
     }
 
@@ -132,7 +142,7 @@ public sealed class TrayRenderer : ITrayIconView
             Instances[key] = instance;
         }
 
-        if (instance != null && instance.HandleWindowMessage(msg, lParam.Value))
+        if (instance != null && instance.HandleWindowMessage(msg, (IntPtr)wParam.Value, lParam.Value))
         {
             return default;
         }
@@ -141,12 +151,23 @@ public sealed class TrayRenderer : ITrayIconView
     }
 
     public bool HandleWindowMessage(uint msg, IntPtr lParam)
+        => HandleWindowMessage(msg, IntPtr.Zero, lParam);
+
+    public bool HandleWindowMessage(uint msg, IntPtr wParam, IntPtr lParam)
     {
         if (_taskbarCreatedMessage != 0 && msg == _taskbarCreatedMessage)
         {
             Recreate();
             OnTaskbarCreated?.Invoke();
             return true;
+        }
+
+        if (msg == PInvoke.WM_SETTINGCHANGE
+            || msg == PInvoke.WM_THEMECHANGED
+            || (msg == PInvoke.WM_POWERBROADCAST && (uint)wParam.ToInt64() == PInvoke.PBT_APMPOWERSTATUSCHANGE))
+        {
+            OnSystemThemeOrPowerChanged?.Invoke();
+            return false;
         }
 
         if (msg == Win32UiConstants.WmTrayIcon)

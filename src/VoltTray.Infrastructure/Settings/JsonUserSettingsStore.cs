@@ -1,4 +1,5 @@
 using System.Text.Json;
+using VoltTray.Core.Diagnostics;
 using VoltTray.Core.Telemetry;
 
 namespace VoltTray.Infrastructure.Settings;
@@ -6,8 +7,11 @@ namespace VoltTray.Infrastructure.Settings;
 internal sealed class JsonUserSettingsStore : IUserSettingsStore
 {
     private readonly string _settingsFilePath;
+    private readonly ITelemetryDiagnosticSink? _diagnosticSink;
 
-    public JsonUserSettingsStore(string? settingsFilePath = null)
+    public JsonUserSettingsStore(
+        string? settingsFilePath = null,
+        ITelemetryDiagnosticSink? diagnosticSink = null)
     {
         _settingsFilePath = string.IsNullOrWhiteSpace(settingsFilePath)
             ? Path.Combine(
@@ -15,6 +19,7 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
                 SettingsConstants.AppFolderName,
                 SettingsConstants.SettingsFileName)
             : settingsFilePath;
+        _diagnosticSink = diagnosticSink;
     }
 
     public UpsModelPreset? LoadSelectedModel()
@@ -115,6 +120,11 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
+            _diagnosticSink?.Record(
+                ReadOnlySpan<byte>.Empty,
+                null,
+                null,
+                $"JsonUserSettingsStore.LoadDocument failed: {ex.GetType().Name}: {ex.Message}");
             return null;
         }
     }

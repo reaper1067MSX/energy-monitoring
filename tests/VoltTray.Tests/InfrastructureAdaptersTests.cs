@@ -1,7 +1,10 @@
+using VoltTray.Core.Diagnostics;
 using VoltTray.Core.Safety;
+using VoltTray.Core.Telemetry;
 using VoltTray.Infrastructure.Hid;
 using VoltTray.Infrastructure.OS;
 using VoltTray.Infrastructure.Protocol;
+using VoltTray.Infrastructure.Settings;
 
 namespace VoltTray.Tests;
 
@@ -120,5 +123,49 @@ public class InfrastructureAdaptersTests
         var testTelemetry = await port.ReadTelemetryAsync();
         Assert.NotNull(testTelemetry);
         Assert.True(testTelemetry.IsTestInProgress);
+    }
+
+    [Fact]
+    public void JsonUserSettingsStore_MalformedJson_RecordsDiagnosticAndReturnsDefaults()
+    {
+        string tempPath = Path.Combine(Path.GetTempPath(), $"volttray-bad-settings-{Guid.NewGuid():N}.json");
+        File.WriteAllText(tempPath, "{ not-valid-json");
+        var sink = new RecordingDiagnosticSink();
+
+        try
+        {
+            var store = new JsonUserSettingsStore(tempPath, sink);
+
+            ThemePreference pref = store.LoadThemePreference();
+
+            Assert.Equal(ThemePreference.Auto, pref);
+            Assert.Equal(1, sink.Count);
+            Assert.Contains("JsonUserSettingsStore.LoadDocument", sink.LastSummary, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
+        }
+    }
+
+    private sealed class RecordingDiagnosticSink : ITelemetryDiagnosticSink
+    {
+        public int Count { get; private set; }
+        public string? LastSummary { get; private set; }
+
+        public void Record(
+            ReadOnlySpan<byte> rawFrame,
+            UpsTelemetry? domainTelemetry,
+            TelemetryAnomalyKind? anomaly = null,
+            string? uiSummary = null)
+        {
+            Count++;
+            LastSummary = uiSummary;
+        }
+
+        public string? DumpRecent(int count = 16) => LastSummary;
     }
 }

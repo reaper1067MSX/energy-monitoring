@@ -82,7 +82,6 @@ public static class LocalizationConstants
     public const string LoadCapacitySuffixEs = "carga";
     public const string LoadOfSeparatorEn = "of";
     public const string LoadOfSeparatorEs = "de";
-    // TODO(pending): sync Layout A & extra menu i18n keys to Assets/volttray-handoff/i18n/strings.{en,es}.json
     public const string FaultRefLabelEn = "Fault Ref";
     public const string FaultRefLabelEs = "Ref Umbral";
     public const string LastFaultLabelEn = "Last fault";
@@ -137,7 +136,6 @@ public static class LocalizationConstants
     public const string MenuBatteryTestEs = "Prueba de batería (10 s)";
     public const string MenuMuteAlarmEn = "Mute alarm";
     public const string MenuMuteAlarmEs = "Silenciar alarma";
-    // TODO(pending): sync Layout A & extra menu i18n keys to Assets/volttray-handoff/i18n/strings.{en,es}.json
     public const string MenuDarkModeEn = "Dark mode";
     public const string MenuDarkModeEs = "Modo oscuro";
     public const string MenuCompactIconEn = "Compact icon (Ring)";
@@ -169,7 +167,6 @@ public static class LocalizationConstants
     public const string ToastDryRunBodyEn = "Emergency shutdown condition was met. PC will not shut down due to simulation mode.";
     public const string ToastDryRunBodyEs = "Se cumplió la condición de apagado por emergencia. El equipo no se apagará debido al modo simulación.";
 
-    // TODO(pending): sync Layout A & extra menu i18n keys to Assets/volttray-handoff/i18n/strings.{en,es}.json
     public const string AcRangeLabel = "AC Range";
     public const string AcRangeLabelEs = "Rango AC";
     public const string EventsLabel = "Events";

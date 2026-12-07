@@ -64,4 +64,6 @@ internal static class Win32UiConstants
     public const int TooltipInitialDelayMs = 300;
     public const int TooltipAbovePillOffsetPx = 30;
     public const int TooltipScreenEdgeMarginPx = 4;
+
+    public const uint HcfHighContrastOn = 0x00000001u;
 }

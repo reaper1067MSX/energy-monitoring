@@ -108,6 +108,7 @@ public sealed class HostLifecycle : IHostLifecycle
         _popoverPainter.OnResumeMonitoringRequested += Resume;
         _trayRenderer.OnTrayIconClicked += HandleTrayIconClicked;
         _trayRenderer.OnContextMenuRequested += HandleContextMenuRequested;
+        _trayRenderer.OnSystemThemeOrPowerChanged += HandleSystemThemeOrPowerChanged;
     }
 
     public HostLifecycle(IUpsDevicePort port, ITrayIconView tray, IPopoverView popover)
@@ -353,6 +354,7 @@ public sealed class HostLifecycle : IHostLifecycle
         _popoverPainter.OnResumeMonitoringRequested -= Resume;
         _trayRenderer.OnTrayIconClicked -= HandleTrayIconClicked;
         _trayRenderer.OnContextMenuRequested -= HandleContextMenuRequested;
+        _trayRenderer.OnSystemThemeOrPowerChanged -= HandleSystemThemeOrPowerChanged;
 
         Stop();
         foreach (IDisposable subscription in _subscriptions)
@@ -368,6 +370,36 @@ public sealed class HostLifecycle : IHostLifecycle
     public void TogglePopoverFromTray(ViewRect? anchorOverride = null) => HandleTrayIconClicked(anchorOverride);
 
     public void OpenContextMenuFromTray() => HandleContextMenuRequested();
+
+    private void HandleSystemThemeOrPowerChanged()
+    {
+        _eventBus.Publish(new MonitoringStatusChanged(OperationalState));
+        if (!_popoverPainter.IsVisible)
+        {
+            return;
+        }
+
+        (ViewRect anchorRect, ViewRect workArea, TaskbarEdge edge) = ResolvePlacement();
+        UpsTelemetry displayTelemetry = CurrentTelemetry ?? UpsTelemetry.CreateDefault();
+        if (IsPaused)
+        {
+            displayTelemetry = displayTelemetry with { State = UpsOperationalState.Paused };
+        }
+        else if (CurrentTelemetry == null)
+        {
+            displayTelemetry = displayTelemetry with { State = OperationalState };
+        }
+
+        _popoverPainter.Show(
+            displayTelemetry,
+            ResolveAppTheme(),
+            anchorRect,
+            edge,
+            workArea,
+            _historyTracker?.GetSnapshot(),
+            _shutdownCoordinator.DryRun,
+            ComputePausedMinutesRemaining());
+    }
 
     private void HandleSelfTestRequested()
     {

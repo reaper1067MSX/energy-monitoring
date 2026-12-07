@@ -6,6 +6,8 @@
         x:DataType="dialogs:ExitDialogCopy"
         x:CompileBindings="True"
         Title="{Binding Title}"
+        AutomationProperties.Name="{Binding Title}"
+        AutomationProperties.HelpText="{Binding Body}"
         Width="560"
         MinHeight="210"
         SizeToContent="Height"
@@ -68,6 +70,9 @@
       <StackPanel Spacing="8">
         <Button x:Name="PauseButton"
                 Classes="dialogAction primaryAction"
+                TabIndex="0"
+                AutomationProperties.Name="{Binding PauseLabel}"
+                AutomationProperties.HelpText="{Binding PauseHelp}"
                 Click="OnPauseClicked">
           <StackPanel Spacing="1">
             <TextBlock Text="{Binding PauseLabel}"
@@ -81,6 +86,9 @@
 
         <Button x:Name="CloseButton"
                 Classes="dialogAction secondaryAction"
+                TabIndex="1"
+                AutomationProperties.Name="{Binding CloseLabel}"
+                AutomationProperties.HelpText="{Binding CloseHelp}"
                 Click="OnCloseClicked">
           <StackPanel Spacing="1">
             <TextBlock Text="{Binding CloseLabel}"
@@ -95,7 +103,9 @@
 
         <Button x:Name="CancelButton"
                 Classes="dialogAction secondaryAction"
+                TabIndex="2"
                 HorizontalContentAlignment="Center"
+                AutomationProperties.Name="{Binding CancelLabel}"
                 Click="OnCancelClicked">
           <TextBlock Text="{Binding CancelLabel}"
                      FontSize="12"
