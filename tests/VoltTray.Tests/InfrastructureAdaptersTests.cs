@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Xml.Linq;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Win32;
 using VoltTray.Core.Diagnostics;
 using VoltTray.Core.Safety;
 using VoltTray.Core.Telemetry;
@@ -10,6 +11,7 @@ using VoltTray.Infrastructure.Hid;
 using VoltTray.Infrastructure.OS;
 using VoltTray.Infrastructure.Protocol;
 using VoltTray.Infrastructure.Settings;
+using VoltTray.Shared;
 using VoltTray.UI.DependencyInjection;
 using VoltTray.UI.Tray;
 
@@ -325,6 +327,412 @@ public class InfrastructureAdaptersTests
 
         Assert.Single(notificationPort.History);
         Assert.Equal(1, probe.Count);
+        Assert.IsType<WindowsStartupRegistrationPort>(combinedProvider.GetRequiredService<IStartupRegistrationPort>());
+    }
+
+    [Fact]
+    public void JsonUserSettingsStore_LegacyThreeFieldJson_LoadsWithSlice5ADefaults()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-legacy-settings-{Guid.NewGuid():N}");
+        string settingsPath = Path.Combine(tempDir, "settings.json");
+
+        try
+        {
+            Directory.CreateDirectory(tempDir);
+            File.WriteAllText(
+                settingsPath,
+                """{"SelectedModel":"fx2200","IconMode":"short","ThemePreference":"dark"}""");
+
+            var store = new JsonUserSettingsStore(settingsPath);
+            UserSettings loaded = store.Load();
+
+            Assert.Equal(UpsModelPreset.ForzaFx2200Lcd, loaded.SelectedModel);
+            Assert.Equal(TrayIconMode.Short, loaded.IconMode);
+            Assert.Equal(ThemePreference.Dark, loaded.ThemePreference);
+            Assert.Equal(1500, loaded.PollingIntervalMs);
+            Assert.True(loaded.AutoShutdownEnabled);
+            Assert.Equal(20, loaded.CriticalBatteryPercent);
+            Assert.Equal(0, loaded.PreShutdownWarningSeconds);
+            Assert.False(loaded.StartWithWindows);
+            Assert.False(loaded.AutoMuteOvernight);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(50, 1, -10, 500, 5, 0)]
+    [InlineData(99999, 95, 999, 30000, 40, 300)]
+    public void JsonUserSettingsStore_OutOfRangeNumericSettings_ClampDeterministicallyOnLoadAndSave(
+        int rawPollingMs,
+        int rawCriticalPct,
+        int rawWarningSeconds,
+        int expectedPollingMs,
+        int expectedCriticalPct,
+        int expectedWarningSeconds)
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-clamp-settings-{Guid.NewGuid():N}");
+        string settingsPath = Path.Combine(tempDir, "settings.json");
+
+        try
+        {
+            Directory.CreateDirectory(tempDir);
+            File.WriteAllText(
+                settingsPath,
+                $$"""{"PollingIntervalMs":{{rawPollingMs}},"CriticalBatteryPercent":{{rawCriticalPct}},"PreShutdownWarningSeconds":{{rawWarningSeconds}}}""");
+
+            var store = new JsonUserSettingsStore(settingsPath);
+            UserSettings loadedFromJson = store.Load();
+            Assert.Equal(expectedPollingMs, loadedFromJson.PollingIntervalMs);
+            Assert.Equal(expectedCriticalPct, loadedFromJson.CriticalBatteryPercent);
+            Assert.Equal(expectedWarningSeconds, loadedFromJson.PreShutdownWarningSeconds);
+
+            store.Save(new UserSettings(
+                PollingIntervalMs: rawPollingMs,
+                CriticalBatteryPercent: rawCriticalPct,
+                PreShutdownWarningSeconds: rawWarningSeconds));
+
+            UserSettings loadedAfterSave = store.Load();
+            Assert.Equal(expectedPollingMs, loadedAfterSave.PollingIntervalMs);
+            Assert.Equal(expectedCriticalPct, loadedAfterSave.CriticalBatteryPercent);
+            Assert.Equal(expectedWarningSeconds, loadedAfterSave.PreShutdownWarningSeconds);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task JsonUserSettingsStore_RoundTripsAllNineFields_AndConcurrentLoadSaveLeavesNoCorruptionOrTempFiles()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-concurrent-settings-{Guid.NewGuid():N}");
+        string settingsPath = Path.Combine(tempDir, "settings.json");
+        var sink = new RecordingDiagnosticSink();
+
+        try
+        {
+            var store = new JsonUserSettingsStore(settingsPath, sink);
+            var expected = new UserSettings(
+                SelectedModel: UpsModelPreset.ForzaFx2200Lcd,
+                IconMode: TrayIconMode.Large,
+                ThemePreference: ThemePreference.Light,
+                PollingIntervalMs: 2500,
+                AutoShutdownEnabled: false,
+                CriticalBatteryPercent: 30,
+                PreShutdownWarningSeconds: 45,
+                StartWithWindows: true,
+                AutoMuteOvernight: true);
+
+            store.Save(expected);
+            Assert.Equal(expected, store.Load());
+
+            using var startGate = new ManualResetEventSlim(false);
+            var workers = new List<Task>();
+            for (int w = 0; w < 4; w++)
+            {
+                int workerId = w;
+                workers.Add(Task.Run(() =>
+                {
+                    startGate.Wait();
+                    for (int i = 0; i < 20; i++)
+                    {
+                        var candidate = expected with
+                        {
+                            PollingIntervalMs = 500 + ((workerId * 100 + i * 50) % 2000),
+                            CriticalBatteryPercent = 10 + ((workerId + i) % 25),
+                            AutoMuteOvernight = (i % 2) == 0
+                        };
+                        store.Save(candidate);
+                        UserSettings readBack = store.Load();
+                        Assert.InRange(readBack.PollingIntervalMs, 500, 30000);
+                        Assert.InRange(readBack.CriticalBatteryPercent, 5, 40);
+                    }
+                }));
+            }
+
+            startGate.Set();
+            await Task.WhenAll(workers);
+
+            Assert.Equal(0, sink.Count);
+            Assert.Empty(Directory.GetFiles(tempDir, "*.tmp"));
+            UserSettings finalRead = store.Load();
+            Assert.Equal(UpsModelPreset.ForzaFx2200Lcd, finalRead.SelectedModel);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void WindowsStartupRegistrationPort_IsolatedSubkey_EnablesQuotedPathDisablesAndRejectsInvalidEmptyPath()
+    {
+        string testSubKey = $@"Software\VoltTrayTests\{Guid.NewGuid():N}";
+        var sink = new RecordingDiagnosticSink();
+
+        try
+        {
+            var port = new WindowsStartupRegistrationPort(sink, subKeyPath: testSubKey, valueName: "VoltTrayTest");
+            Assert.False(port.IsEnabled());
+
+            const string sampleExePath = @"C:\Program Files\VoltTray\VoltTray.exe";
+            Result enableResult = port.SetEnabled(true, sampleExePath);
+            Assert.True(enableResult.IsSuccess);
+            Assert.True(port.IsEnabled());
+
+            using (RegistryKey? key = Registry.CurrentUser.OpenSubKey(testSubKey, writable: false))
+            {
+                Assert.NotNull(key);
+                Assert.Equal($"\"{sampleExePath}\"", key.GetValue("VoltTrayTest"));
+            }
+
+            Result disableResult = port.SetEnabled(false);
+            Assert.True(disableResult.IsSuccess);
+            Assert.False(port.IsEnabled());
+
+            Result invalidPathResult = port.SetEnabled(true, "\"\"");
+            Assert.True(invalidPathResult.IsFailure);
+            Assert.Equal(ErrorCategory.Validation, invalidPathResult.Error?.Category);
+            Assert.False(port.IsEnabled());
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(testSubKey, throwOnMissingSubKey: false);
+        }
+    }
+
+    [Fact]
+    public void JsonUserSettingsStore_SingleFieldSaves_PreserveAllOtherEightFields()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-singlefield-{Guid.NewGuid():N}", "nested", "dir");
+        string settingsPath = Path.Combine(tempDir, "settings.json");
+
+        try
+        {
+            var store = new JsonUserSettingsStore(settingsPath);
+            var baseline = new UserSettings(
+                SelectedModel: UpsModelPreset.ForzaFx2200Lcd,
+                IconMode: TrayIconMode.Large,
+                ThemePreference: ThemePreference.Dark,
+                PollingIntervalMs: 2500,
+                AutoShutdownEnabled: false,
+                CriticalBatteryPercent: 35,
+                PreShutdownWarningSeconds: 120,
+                StartWithWindows: true,
+                AutoMuteOvernight: true);
+
+            store.Save(baseline);
+
+            store.SaveSelectedModel(UpsModelPreset.ForzaNt2401Pro);
+            UserSettings afterModel = store.Load();
+            Assert.Equal(baseline with { SelectedModel = UpsModelPreset.ForzaNt2401Pro }, afterModel);
+            Assert.Equal(UpsModelPreset.ForzaNt2401Pro, store.LoadSelectedModel());
+
+            store.SaveIconMode(TrayIconMode.Short);
+            UserSettings afterIcon = store.Load();
+            Assert.Equal(afterModel with { IconMode = TrayIconMode.Short }, afterIcon);
+            Assert.Equal(TrayIconMode.Short, store.LoadIconMode());
+
+            store.SaveThemePreference(ThemePreference.Light);
+            UserSettings afterTheme = store.Load();
+            Assert.Equal(afterIcon with { ThemePreference = ThemePreference.Light }, afterTheme);
+            Assert.Equal(ThemePreference.Light, store.LoadThemePreference());
+        }
+        finally
+        {
+            string root = Path.GetFullPath(Path.Combine(tempDir, "..", ".."));
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("null")]
+    [InlineData("[1, 2, 3]")]
+    [InlineData("""{"PollingIntervalMs":"not-an-int"}""")]
+    [InlineData("""{"SelectedModel": """)]
+    public void JsonUserSettingsStore_CorruptAndEdgePayloads_FallbackToDefaults(string payload)
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-corrupt-{Guid.NewGuid():N}");
+        string settingsPath = Path.Combine(tempDir, "settings.json");
+
+        try
+        {
+            Directory.CreateDirectory(tempDir);
+            File.WriteAllText(settingsPath, payload);
+            var sink = new RecordingDiagnosticSink();
+            var store = new JsonUserSettingsStore(settingsPath, sink);
+
+            UserSettings loaded = store.Load();
+
+            Assert.Equal(new UserSettings(), loaded);
+            Assert.Null(store.LoadSelectedModel());
+            Assert.Null(store.LoadIconMode());
+            Assert.Equal(ThemePreference.Auto, store.LoadThemePreference());
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task JsonUserSettingsStore_ConcurrentMixedFullAndSingleFieldOps_NeverCorrupts()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-mixed-conc-{Guid.NewGuid():N}");
+        string settingsPath = Path.Combine(tempDir, "settings.json");
+        var sink = new RecordingDiagnosticSink();
+
+        try
+        {
+            var store = new JsonUserSettingsStore(settingsPath, sink);
+            store.Save(new UserSettings(
+                SelectedModel: UpsModelPreset.ForzaFx2200Lcd,
+                IconMode: TrayIconMode.Large,
+                ThemePreference: ThemePreference.Dark,
+                PollingIntervalMs: 3000,
+                AutoShutdownEnabled: false,
+                CriticalBatteryPercent: 25,
+                PreShutdownWarningSeconds: 60,
+                StartWithWindows: true,
+                AutoMuteOvernight: true));
+
+            using var gate = new ManualResetEventSlim(false);
+            var tasks = new List<Task>();
+            for (int w = 0; w < 6; w++)
+            {
+                int workerId = w;
+                tasks.Add(Task.Run(() =>
+                {
+                    gate.Wait();
+                    for (int i = 0; i < 30; i++)
+                    {
+                        switch ((workerId + i) % 4)
+                        {
+                            case 0:
+                                store.SaveIconMode((i % 2) == 0 ? TrayIconMode.Large : TrayIconMode.Short);
+                                break;
+                            case 1:
+                                store.SaveThemePreference((i % 2) == 0 ? ThemePreference.Dark : ThemePreference.Light);
+                                break;
+                            case 2:
+                                store.SaveSelectedModel((i % 2) == 0 ? UpsModelPreset.ForzaNt2401Pro : UpsModelPreset.ForzaFx2200Lcd);
+                                break;
+                            default:
+                                UserSettings current = store.Load();
+                                store.Save(current with { PollingIntervalMs = 500 + (i * 100) });
+                                break;
+                        }
+
+                        UserSettings snap = store.Load();
+                        Assert.InRange(snap.PollingIntervalMs, 500, 30000);
+                        Assert.InRange(snap.CriticalBatteryPercent, 5, 40);
+                    }
+                }));
+            }
+
+            gate.Set();
+            await Task.WhenAll(tasks);
+
+            Assert.Equal(0, sink.Count);
+            Assert.Empty(Directory.GetFiles(tempDir, "*.tmp"));
+            UserSettings finalSnap = store.Load();
+            Assert.False(finalSnap.AutoShutdownEnabled);
+            Assert.Equal(25, finalSnap.CriticalBatteryPercent);
+            Assert.Equal(60, finalSnap.PreShutdownWarningSeconds);
+            Assert.True(finalSnap.StartWithWindows);
+            Assert.True(finalSnap.AutoMuteOvernight);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void WindowsStartupRegistrationPort_MissingKeyDisableAndQuotedSpacesPath_BehaveSafely()
+    {
+        string testSubKey = $@"Software\VoltTrayTests\{Guid.NewGuid():N}";
+        var sink = new RecordingDiagnosticSink();
+
+        try
+        {
+            var port = new WindowsStartupRegistrationPort(sink, subKeyPath: testSubKey, valueName: "VoltTrayTest");
+
+            // Missing subkey: IsEnabled is false and SetEnabled(false) succeeds without creating subkey
+            Assert.False(port.IsEnabled());
+            Result disableMissingKey = port.SetEnabled(false);
+            Assert.True(disableMissingKey.IsSuccess);
+            Assert.Null(Registry.CurrentUser.OpenSubKey(testSubKey, writable: false));
+
+            // Existing subkey with missing value: SetEnabled(false) succeeds without error
+            using (Registry.CurrentUser.CreateSubKey(testSubKey, writable: true))
+            {
+            }
+            Result disableMissingValue = port.SetEnabled(false);
+            Assert.True(disableMissingValue.IsSuccess);
+            Assert.False(port.IsEnabled());
+
+            // Quoted path with spaces + surrounding whitespace should normalize cleanly to single quotes
+            const string expectedPath = @"C:\Program Files (x86)\Volt Tray\VoltTray.exe";
+            Result quotedResult = port.SetEnabled(true, $"  \"{expectedPath}\"  ");
+            Assert.True(quotedResult.IsSuccess);
+            Assert.True(port.IsEnabled());
+            using (RegistryKey? key = Registry.CurrentUser.OpenSubKey(testSubKey, writable: false))
+            {
+                Assert.NotNull(key);
+                Assert.Equal($"\"{expectedPath}\"", key.GetValue("VoltTrayTest"));
+            }
+
+            Assert.Equal(0, sink.Count);
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(testSubKey, throwOnMissingSubKey: false);
+        }
+    }
+
+    [Fact]
+    public void WindowsStartupRegistrationPort_WhitespaceExecutablePath_RejectsWithValidationFailure()
+    {
+        string testSubKey = $@"Software\VoltTrayTests\{Guid.NewGuid():N}";
+        var sink = new RecordingDiagnosticSink();
+
+        try
+        {
+            var port = new WindowsStartupRegistrationPort(sink, subKeyPath: testSubKey, valueName: "VoltTrayTest");
+
+            Result whitespaceResult = port.SetEnabled(true, "   ");
+            Assert.True(whitespaceResult.IsFailure);
+            Assert.Equal(ErrorCategory.Validation, whitespaceResult.Error?.Category);
+            Assert.False(port.IsEnabled());
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(testSubKey, throwOnMissingSubKey: false);
+        }
     }
 
     private sealed class SpyToastDispatcher : INativeToastDispatcher
