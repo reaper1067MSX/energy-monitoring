@@ -1,6 +1,8 @@
 using System.Text.Json;
 using VoltTray.Core.Diagnostics;
+using VoltTray.Core.Safety;
 using VoltTray.Core.Telemetry;
+using VoltTray.Shared;
 
 namespace VoltTray.Infrastructure.Settings;
 
@@ -8,6 +10,7 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
 {
     private readonly string _settingsFilePath;
     private readonly ITelemetryDiagnosticSink? _diagnosticSink;
+    private readonly object _fileLock = new();
 
     public JsonUserSettingsStore(
         string? settingsFilePath = null,
@@ -22,41 +25,140 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
         _diagnosticSink = diagnosticSink;
     }
 
+    public UserSettings Load()
+    {
+        lock (_fileLock)
+        {
+            UserSettingsDocument? document = LoadDocumentUnlocked();
+            if (document is null)
+            {
+                return new UserSettings().WithClampedRanges(
+                    SettingsConstants.MinPollingIntervalMs,
+                    SettingsConstants.MaxPollingIntervalMs,
+                    SettingsConstants.MinPreShutdownWarningSeconds);
+            }
+
+            UpsModelPreset selectedModel = UpsModelCatalog.TryParseCliKey(document.SelectedModel, out UpsModelPreset preset)
+                ? preset
+                : UpsModelPreset.ForzaNt2401Pro;
+
+            return new UserSettings(
+                SelectedModel: selectedModel,
+                IconMode: ParseIconMode(document.IconMode),
+                ThemePreference: ParseThemePreference(document.ThemePreference),
+                PollingIntervalMs: document.PollingIntervalMs ?? ApplicationDefaults.DefaultPollingIntervalMs,
+                AutoShutdownEnabled: document.AutoShutdownEnabled ?? true,
+                CriticalBatteryPercent: document.CriticalBatteryPercent ?? SafetyConstants.DefaultCriticalBatteryPercent,
+                PreShutdownWarningSeconds: document.PreShutdownWarningSeconds ?? SafetyConstants.DefaultPreShutdownWarningSeconds,
+                StartWithWindows: document.StartWithWindows ?? false,
+                AutoMuteOvernight: document.AutoMuteOvernight ?? false)
+                .WithClampedRanges(
+                    SettingsConstants.MinPollingIntervalMs,
+                    SettingsConstants.MaxPollingIntervalMs,
+                    SettingsConstants.MinPreShutdownWarningSeconds);
+        }
+    }
+
+    public void Save(UserSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        UserSettings normalized = settings.WithClampedRanges(
+            SettingsConstants.MinPollingIntervalMs,
+            SettingsConstants.MaxPollingIntervalMs,
+            SettingsConstants.MinPreShutdownWarningSeconds);
+
+        lock (_fileLock)
+        {
+            UserSettingsDocument document = new()
+            {
+                SelectedModel = UpsModelCatalog.GetProfile(normalized.SelectedModel).CliKey,
+                IconMode = FormatIconMode(normalized.IconMode),
+                ThemePreference = FormatThemePreference(normalized.ThemePreference),
+                PollingIntervalMs = normalized.PollingIntervalMs,
+                AutoShutdownEnabled = normalized.AutoShutdownEnabled,
+                CriticalBatteryPercent = normalized.CriticalBatteryPercent,
+                PreShutdownWarningSeconds = normalized.PreShutdownWarningSeconds,
+                StartWithWindows = normalized.StartWithWindows,
+                AutoMuteOvernight = normalized.AutoMuteOvernight
+            };
+            SaveDocumentUnlocked(document);
+        }
+    }
+
     public UpsModelPreset? LoadSelectedModel()
     {
-        UserSettingsDocument? document = LoadDocument();
-        if (document is null)
+        lock (_fileLock)
         {
-            return null;
-        }
+            UserSettingsDocument? document = LoadDocumentUnlocked();
+            if (document is null)
+            {
+                return null;
+            }
 
-        return UpsModelCatalog.TryParseCliKey(document.SelectedModel, out UpsModelPreset preset)
-            ? preset
-            : null;
+            return UpsModelCatalog.TryParseCliKey(document.SelectedModel, out UpsModelPreset preset)
+                ? preset
+                : null;
+        }
     }
 
     public void SaveSelectedModel(UpsModelPreset preset)
     {
         UpsModelProfile profile = UpsModelCatalog.GetProfile(preset);
-        UserSettingsDocument document = LoadDocument() ?? new UserSettingsDocument();
-        document.SelectedModel = profile.CliKey;
-        SaveDocument(document);
+        lock (_fileLock)
+        {
+            UserSettingsDocument document = LoadDocumentUnlocked() ?? new UserSettingsDocument();
+            document.SelectedModel = profile.CliKey;
+            SaveDocumentUnlocked(document);
+        }
     }
 
     public TrayIconMode? LoadIconMode()
     {
-        UserSettingsDocument? document = LoadDocument();
-        if (document is null)
+        lock (_fileLock)
         {
-            return null;
+            UserSettingsDocument? document = LoadDocumentUnlocked();
+            return document is null ? null : ParseIconMode(document.IconMode);
         }
+    }
 
-        if (string.Equals(document.IconMode, SettingsConstants.LargeIconModeKey, StringComparison.OrdinalIgnoreCase))
+    public void SaveIconMode(TrayIconMode mode)
+    {
+        lock (_fileLock)
+        {
+            UserSettingsDocument document = LoadDocumentUnlocked() ?? new UserSettingsDocument();
+            document.IconMode = FormatIconMode(mode);
+            SaveDocumentUnlocked(document);
+        }
+    }
+
+    public ThemePreference LoadThemePreference()
+    {
+        lock (_fileLock)
+        {
+            UserSettingsDocument? document = LoadDocumentUnlocked();
+            return document is null ? ThemePreference.Auto : ParseThemePreference(document.ThemePreference);
+        }
+    }
+
+    public void SaveThemePreference(ThemePreference preference)
+    {
+        lock (_fileLock)
+        {
+            UserSettingsDocument document = LoadDocumentUnlocked() ?? new UserSettingsDocument();
+            document.ThemePreference = FormatThemePreference(preference);
+            SaveDocumentUnlocked(document);
+        }
+    }
+
+    private static TrayIconMode? ParseIconMode(string? rawIconMode)
+    {
+        if (string.Equals(rawIconMode, SettingsConstants.LargeIconModeKey, StringComparison.OrdinalIgnoreCase))
         {
             return TrayIconMode.Large;
         }
 
-        if (string.Equals(document.IconMode, SettingsConstants.ShortIconModeKey, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(rawIconMode, SettingsConstants.ShortIconModeKey, StringComparison.OrdinalIgnoreCase))
         {
             return TrayIconMode.Short;
         }
@@ -64,29 +166,24 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
         return null;
     }
 
-    public void SaveIconMode(TrayIconMode mode)
+    private static string? FormatIconMode(TrayIconMode? mode)
     {
-        UserSettingsDocument document = LoadDocument() ?? new UserSettingsDocument();
-        document.IconMode = mode == TrayIconMode.Short
-            ? SettingsConstants.ShortIconModeKey
-            : SettingsConstants.LargeIconModeKey;
-        SaveDocument(document);
+        return mode switch
+        {
+            TrayIconMode.Short => SettingsConstants.ShortIconModeKey,
+            TrayIconMode.Large => SettingsConstants.LargeIconModeKey,
+            _ => null
+        };
     }
 
-    public ThemePreference LoadThemePreference()
+    private static ThemePreference ParseThemePreference(string? rawThemePreference)
     {
-        UserSettingsDocument? document = LoadDocument();
-        if (document is null)
-        {
-            return ThemePreference.Auto;
-        }
-
-        if (string.Equals(document.ThemePreference, SettingsConstants.DarkThemeKey, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(rawThemePreference, SettingsConstants.DarkThemeKey, StringComparison.OrdinalIgnoreCase))
         {
             return ThemePreference.Dark;
         }
 
-        if (string.Equals(document.ThemePreference, SettingsConstants.LightThemeKey, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(rawThemePreference, SettingsConstants.LightThemeKey, StringComparison.OrdinalIgnoreCase))
         {
             return ThemePreference.Light;
         }
@@ -94,19 +191,17 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
         return ThemePreference.Auto;
     }
 
-    public void SaveThemePreference(ThemePreference preference)
+    private static string FormatThemePreference(ThemePreference preference)
     {
-        UserSettingsDocument document = LoadDocument() ?? new UserSettingsDocument();
-        document.ThemePreference = preference switch
+        return preference switch
         {
             ThemePreference.Dark => SettingsConstants.DarkThemeKey,
             ThemePreference.Light => SettingsConstants.LightThemeKey,
             _ => SettingsConstants.AutoThemeKey
         };
-        SaveDocument(document);
     }
 
-    private UserSettingsDocument? LoadDocument()
+    private UserSettingsDocument? LoadDocumentUnlocked()
     {
         if (!File.Exists(_settingsFilePath))
         {
@@ -129,7 +224,7 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
         }
     }
 
-    private void SaveDocument(UserSettingsDocument document)
+    private void SaveDocumentUnlocked(UserSettingsDocument document)
     {
         string? directory = Path.GetDirectoryName(_settingsFilePath);
         if (!string.IsNullOrEmpty(directory))
@@ -138,6 +233,20 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
         }
 
         string json = JsonSerializer.Serialize(document, UserSettingsJsonContext.Default.UserSettingsDocument);
-        File.WriteAllText(_settingsFilePath, json);
+        string tempPath = _settingsFilePath + SettingsConstants.SettingsTempSuffix;
+        try
+        {
+            File.WriteAllText(tempPath, json);
+            File.Move(tempPath, _settingsFilePath, overwrite: true);
+        }
+        catch
+        {
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
+
+            throw;
+        }
     }
 }

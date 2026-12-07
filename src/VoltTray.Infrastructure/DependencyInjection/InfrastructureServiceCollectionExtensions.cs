@@ -33,6 +33,8 @@ public static class InfrastructureServiceCollectionExtensions
             sp.GetService<ITelemetryDiagnosticSink>()));
         services.AddSingleton<IUserSettingsStore>(sp => new JsonUserSettingsStore(
             diagnosticSink: sp.GetService<ITelemetryDiagnosticSink>()));
+        services.AddSingleton<IStartupRegistrationPort>(sp => new WindowsStartupRegistrationPort(
+            sp.GetService<ITelemetryDiagnosticSink>()));
         services.AddSingleton<ITelemetryHistoryStore>(_ => new SqliteTelemetryHistoryStore());
         services.AddSingleton<ITelemetryHistoryTracker, TelemetryHistoryTracker>();
 
