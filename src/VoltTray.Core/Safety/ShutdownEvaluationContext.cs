@@ -5,4 +5,6 @@ public sealed record ShutdownEvaluationContext(
     int? RuntimeMinutes,
     int RuntimeThresholdMinutes,
     double? BatteryVoltageDc,
-    int SeriesBatteryCount);
+    int SeriesBatteryCount,
+    int? BatteryPercentage = null,
+    int? CriticalBatteryPercentThreshold = null);

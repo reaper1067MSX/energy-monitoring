@@ -83,10 +83,7 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         _ = _serviceProvider.GetRequiredService<TooltipSubscriber>();
         _trayIconView.OnTaskbarCreated += HandleTaskbarCreated;
 
-        if (options.IsDryRun)
-        {
-            Lifecycle.ShutdownCoordinator.DryRun = true;
-        }
+        Lifecycle.ShutdownCoordinator.DryRun = options.IsDryRun;
     }
 
     public void Dispose()
