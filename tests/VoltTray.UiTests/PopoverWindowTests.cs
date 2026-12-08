@@ -64,6 +64,9 @@ public sealed class PopoverWindowTests
         Assert.True(view.HasActiveWindow);
         Assert.NotNull(view.CurrentWindow);
         Assert.Equal(LayoutTokens.PopoverWidth, view.CurrentWindow.Width);
+        Assert.Equal(LayoutTokens.PopoverCardHeight, view.CurrentWindow.CardRootBorder.MinHeight);
+        Assert.Equal(new CornerRadius(LayoutTokens.RadiusLg), view.CurrentWindow.CardRootBorder.CornerRadius);
+        Assert.Equal(LayoutTokens.ActionButtonHeight, view.CurrentWindow.SelfTestButton.Bounds.Height);
 
         view.CurrentViewModel!.SelfTestCommand.Execute(null);
         view.CurrentViewModel.ToggleBeeperCommand.Execute(null);
@@ -279,6 +282,17 @@ public sealed class PopoverWindowTests
 
         Assert.True(vm.IsFiveDaysVisible);
         Assert.Equal(5, vm.FiveDaySlotItems.Count);
+        Assert.All(vm.FiveDaySlotItems, slot =>
+        {
+            if (slot.IsPcOff)
+            {
+                Assert.Equal(0.0, slot.BarHeight);
+            }
+            else
+            {
+                Assert.True(slot.BarHeight > 0.0);
+            }
+        });
         using WriteableBitmap? fiveDaysFrame = window.CaptureRenderedFrame();
         Assert.NotNull(fiveDaysFrame);
 
@@ -331,9 +345,15 @@ public sealed class PopoverWindowTests
             cultureProvider: () => activeCulture);
 
         int resumeCount = 0;
+        int themeToggleCount = 0;
+        int retryUsbCount = 0;
+        int openSettingsCount = 0;
         view.OnResumeMonitoringRequested += () => resumeCount++;
+        view.OnThemeToggleRequested += () => themeToggleCount++;
+        view.OnRetryUsbScanRequested += () => retryUsbCount++;
+        view.OnSettingsRequested += () => openSettingsCount++;
 
-        // 1. OnBattery + DryRun in EN
+        // 1. OnBattery + DryRun + Shutdown ETA in EN
         UpsTelemetry onBattery = CreateTelemetry() with
         {
             State = UpsOperationalState.OnBattery,
@@ -341,10 +361,11 @@ public sealed class PopoverWindowTests
             BatteryPercentage = 72,
             EstimatedRuntimeMinutes = 14
         };
-        view.Show(onBattery, UITheme.Dark, DefaultIconRect, TaskbarEdge.Bottom, DefaultWorkArea, history, isDryRun: true);
+        view.Show(onBattery, UITheme.Dark, DefaultIconRect, TaskbarEdge.Bottom, DefaultWorkArea, history, isDryRun: true, pausedMinutesRemaining: null, criticalShutdownPercentThreshold: 20);
         Dispatcher.UIThread.RunJobs();
 
         AvaloniaPopoverViewModel vm = view.CurrentViewModel!;
+        PopoverWindow window = view.CurrentWindow!;
         Assert.True(vm.IsDryRun);
         Assert.Equal(LocalizationConstants.StatusDryRunBadgeEn, vm.DryRunBadgeLabel);
         Assert.Equal(LocalizationConstants.CardDryRunBannerEn, vm.DryRunBannerText);
@@ -353,6 +374,18 @@ public sealed class PopoverWindowTests
         Assert.Equal(LocalizationConstants.GridSectionEn, vm.GridSectionTitle);
         Assert.Equal(LocalizationConstants.FaultRefLabelEn, vm.FaultRefLabel);
         Assert.Equal(LocalizationConstants.HistoryTab5DaysLabel, vm.Tab5DaysLabel);
+        Assert.True(vm.HasShutdownEta);
+        Assert.Contains("20%", vm.ShutdownEtaText, StringComparison.Ordinal);
+        Assert.True(window.ShutdownEtaRow.IsVisible);
+
+        // When AutoShutdown is disabled (threshold == null), Shutdown ETA must hide
+        view.Show(onBattery, UITheme.Dark, DefaultIconRect, TaskbarEdge.Bottom, DefaultWorkArea, history, isDryRun: false, pausedMinutesRemaining: null, criticalShutdownPercentThreshold: null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(vm.HasShutdownEta);
+        Assert.False(window.ShutdownEtaRow.IsVisible);
+
+        window.ThemeToggleBtn.Command!.Execute(null);
+        Assert.Equal(1, themeToggleCount);
 
         // 2. BatteryLow
         view.Show(onBattery with { State = UpsOperationalState.BatteryLow, BatteryPercentage = 12 }, UITheme.Dark, DefaultIconRect, TaskbarEdge.Bottom, DefaultWorkArea, history);
@@ -378,11 +411,19 @@ public sealed class PopoverWindowTests
         Dispatcher.UIThread.RunJobs();
         Assert.True(vm.IsOperationalBannerVisible);
         Assert.True(vm.IsNoCommBanner);
+        Assert.True(vm.IsNoCommState);
+        Assert.False(window.SplitCockpitGrid.IsVisible);
+        Assert.True(window.NoCommCard.IsVisible);
         Assert.Equal(LocalizationConstants.CardNoCommBannerEn, vm.OperationalBannerText);
         Assert.Equal(LocalizationConstants.UnavailablePlaceholder, vm.InputVoltageText);
         Assert.Equal(LocalizationConstants.UnavailablePlaceholder, vm.BatteryVoltageText);
         Assert.False(vm.CanRunSelfTest);
         Assert.False(vm.CanToggleBeeper);
+        Assert.Equal(5, vm.FiveDaySlotItems.Count);
+        window.RetryUsbScanButton.Command!.Execute(null);
+        window.OpenSettingsButton.Command!.Execute(null);
+        Assert.Equal(1, retryUsbCount);
+        Assert.Equal(1, openSettingsCount);
 
         // 6. Paused + ES localization + Resume command
         activeCulture = CultureInfo.GetCultureInfo("es-ES");
@@ -598,5 +639,8 @@ public sealed class PopoverWindowTests
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.SelfTestButton)));
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.ToggleBeeperButton)));
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.ResumeMonitoringButton)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.ThemeToggleBtn)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.RetryUsbScanButton)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.OpenSettingsButton)));
     }
 }

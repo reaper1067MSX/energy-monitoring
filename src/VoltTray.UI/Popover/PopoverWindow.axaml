@@ -1,14 +1,13 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:popover="using:VoltTray.UI.Popover"
-        xmlns:scott="using:ScottPlot.Avalonia"
         x:Class="VoltTray.UI.Popover.PopoverWindow"
         x:ClassModifier="internal"
         x:DataType="popover:AvaloniaPopoverViewModel"
         x:CompileBindings="True"
         Title="{Binding Title}"
         AutomationProperties.Name="{Binding Title}"
-        Width="372"
+        Width="400"
         SizeToContent="Height"
         ShowInTaskbar="False"
         CanResize="False"
@@ -32,11 +31,11 @@
     </Style>
 
     <Style Selector="Button.actionBtn">
-      <Setter Property="Height" Value="44" />
-      <Setter Property="MinHeight" Value="44" />
-      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Background" Value="{DynamicResource ButtonSecondaryBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VtBorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
       <Setter Property="FontSize" Value="12" />
@@ -61,39 +60,54 @@
   </Window.Styles>
 
   <Border x:Name="CardRootBorder"
-          Width="372"
-          CornerRadius="8"
+          Width="400"
+          MinHeight="708"
+          CornerRadius="16"
           BorderThickness="1"
           Padding="16"
           Background="{Binding CardSurfaceBrush}"
-          BorderBrush="{DynamicResource FrameBorderBrush}">
+          BorderBrush="{DynamicResource VtBorderBrush}">
 
     <StackPanel Spacing="12">
 
-      <!-- Header -->
+      <!-- B1-Header -->
       <Border BorderBrush="{DynamicResource DividerBrush}"
               BorderThickness="0,0,0,1"
               Padding="0,0,0,8">
-        <Grid ColumnDefinitions="*,Auto,Auto">
-          <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+          <Border Grid.Column="0"
+                  Width="36"
+                  Height="36"
+                  CornerRadius="12"
+                  Background="{DynamicResource VtAccentTintBrush}"
+                  VerticalAlignment="Center">
+            <TemplatedControl Width="18"
+                              Height="18"
+                              Foreground="{DynamicResource VtAccentBrush}"
+                              Template="{DynamicResource IconTemplate.TrayOnline}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+          </Border>
+
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
             <TextBlock x:Name="HeaderTitleText"
                        Text="{Binding Title}"
-                       FontSize="16"
+                       FontSize="15"
                        FontWeight="Bold"
                        TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource TextBrush}" />
             <TextBlock Text="{Binding BankSubtitle}"
-                       FontSize="11.5"
+                       FontSize="11"
+                       FontFamily="Cascadia Mono, Consolas, monospace"
                        TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource TextMutedBrush}" />
           </StackPanel>
 
           <Border x:Name="DryRunBadge"
-                  Grid.Column="1"
+                  Grid.Column="2"
                   Height="24"
                   CornerRadius="12"
                   Padding="8,0"
-                  Margin="6,0,6,0"
                   Background="{DynamicResource CyanChipBgBrush}"
                   BorderBrush="{DynamicResource AccentBrush}"
                   BorderThickness="1"
@@ -107,12 +121,11 @@
           </Border>
 
           <Border x:Name="StatusChip"
-                  Grid.Column="2"
-                  Height="24"
-                  CornerRadius="12"
-                  Padding="10,0"
+                  Grid.Column="3"
+                  CornerRadius="9999"
+                  Padding="10,4"
                   Background="{Binding ChipBackgroundBrush}"
-                  BorderBrush="{Binding ChipForegroundBrush}"
+                  BorderBrush="{DynamicResource VtBorderBrush}"
                   BorderThickness="1"
                   VerticalAlignment="Center"
                   Focusable="True"
@@ -130,6 +143,29 @@
                          VerticalAlignment="Center" />
             </StackPanel>
           </Border>
+
+          <Button x:Name="ThemeToggleBtn"
+                  Grid.Column="4"
+                  Width="28"
+                  Height="28"
+                  Padding="0"
+                  CornerRadius="8"
+                  Background="{DynamicResource VtSurfaceSubtleBrush}"
+                  BorderBrush="{DynamicResource VtBorderBrush}"
+                  BorderThickness="1"
+                  Command="{Binding ToggleThemeCommand}"
+                  ToolTip.Tip="{Binding ThemeToggleTooltip}"
+                  AutomationProperties.Name="{Binding ThemeToggleTooltip}"
+                  HorizontalContentAlignment="Center"
+                  VerticalContentAlignment="Center"
+                  VerticalAlignment="Center"
+                  Cursor="Hand">
+            <Path Width="14"
+                  Height="14"
+                  Stretch="Uniform"
+                  Fill="{DynamicResource VtTextMutedBrush}"
+                  Data="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z" />
+          </Button>
         </Grid>
       </Border>
 
@@ -182,6 +218,8 @@
                   Content="{Binding PausedResumeLabel}"
                   AutomationProperties.Name="{Binding PausedResumeLabel}"
                   Cursor="Hand"
+                  HorizontalContentAlignment="Center"
+                  VerticalContentAlignment="Center"
                   VerticalAlignment="Center" />
         </Grid>
       </Border>
@@ -216,13 +254,15 @@
       </Border>
 
       <!-- 50/50 Split Cockpit (Grid & Inverter | Battery) -->
-      <Grid ColumnDefinitions="*,12,*">
+      <Grid x:Name="SplitCockpitGrid"
+            ColumnDefinitions="*,10,*"
+            IsVisible="{Binding !IsNoCommState}">
 
         <!-- Left Card: Grid & Inverter -->
         <Border Grid.Column="0"
-                CornerRadius="8"
+                CornerRadius="12"
                 BorderThickness="1"
-                BorderBrush="{DynamicResource BorderBrush}"
+                BorderBrush="{DynamicResource VtBorderBrush}"
                 Background="{Binding InsetSurfaceBrush}"
                 Padding="12">
           <StackPanel Spacing="0">
@@ -358,9 +398,9 @@
 
         <!-- Right Card: Battery -->
         <Border Grid.Column="2"
-                CornerRadius="8"
+                CornerRadius="12"
                 BorderThickness="1"
-                BorderBrush="{DynamicResource BorderBrush}"
+                BorderBrush="{DynamicResource VtBorderBrush}"
                 Background="{Binding InsetSurfaceBrush}"
                 Padding="12">
           <StackPanel Spacing="0">
@@ -459,14 +499,59 @@
                        TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource TextMutedBrush}"
                        ToolTip.Tip="{Binding TipHealthRint}" />
+
+            <TextBlock x:Name="ShutdownEtaRow"
+                       Margin="0,4,0,0"
+                       Text="{Binding ShutdownEtaText}"
+                       FontSize="10.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource VtWarningBrush}"
+                       IsVisible="{Binding HasShutdownEta}" />
           </StackPanel>
         </Border>
       </Grid>
 
-      <!-- Active Load Band -->
-      <Border CornerRadius="8"
+      <!-- No-Communication Card (replaces B2-SplitCards when USB lost) -->
+      <Border x:Name="NoCommCard"
+              CornerRadius="12"
               BorderThickness="1"
-              BorderBrush="{DynamicResource BorderBrush}"
+              BorderBrush="{DynamicResource VtBorderBrush}"
+              Background="{Binding InsetSurfaceBrush}"
+              Padding="16,22"
+              IsVisible="{Binding IsNoCommState}">
+        <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Border Width="40"
+                  Height="40"
+                  CornerRadius="12"
+                  Background="{DynamicResource VtSurfaceSubtleBrush}"
+                  BorderBrush="{DynamicResource VtBorderBrush}"
+                  BorderThickness="1"
+                  HorizontalAlignment="Center">
+            <TemplatedControl Width="18"
+                              Height="18"
+                              Foreground="{DynamicResource VtTextMutedBrush}"
+                              Template="{DynamicResource IconTemplate.MenuUsb}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="{Binding NoCommTitle}"
+                     FontSize="13"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextBrush}"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding NoCommSubtitle}"
+                     FontSize="11.5"
+                     TextWrapping="Wrap"
+                     TextAlignment="Center"
+                     Foreground="{DynamicResource TextMutedBrush}"
+                     HorizontalAlignment="Center" />
+        </StackPanel>
+      </Border>
+
+      <!-- Active Load Band -->
+      <Border CornerRadius="12"
+              BorderThickness="1"
+              BorderBrush="{DynamicResource VtBorderBrush}"
               Background="{Binding InsetSurfaceBrush}"
               Padding="12">
         <StackPanel Spacing="0">
@@ -556,9 +641,9 @@
 
       <!-- Energy & Grid History Card (252 px) -->
       <Border Height="252"
-              CornerRadius="8"
+              CornerRadius="12"
               BorderThickness="1"
-              BorderBrush="{DynamicResource BorderBrush}"
+              BorderBrush="{DynamicResource VtBorderBrush}"
               Background="{Binding InsetSurfaceBrush}"
               Padding="12">
         <Grid RowDefinitions="24,*,44">
@@ -629,54 +714,58 @@
                            VerticalAlignment="Center" />
               </Grid>
 
-              <Grid Grid.Row="1" RowDefinitions="18,*,18">
-                <scott:AvaPlot x:Name="FiveDayPlot"
-                               Grid.Row="1"
-                               IsHitTestVisible="False" />
-
-                <ItemsControl x:Name="FiveDayOverlayItems"
-                              Grid.RowSpan="3"
-                              ItemsSource="{Binding FiveDaySlotItems}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <UniformGrid Columns="5" Rows="1" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="popover:FiveDaySlotItem">
-                      <Grid RowDefinitions="18,*,18"
-                            Background="Transparent"
-                            ToolTip.Tip="{Binding TooltipText}">
-                        <TextBlock Grid.Row="0"
-                                   Text="{Binding ValueLabel}"
-                                   Foreground="{Binding ValueBrush}"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
-                        <Rectangle Grid.Row="1"
-                                   Width="48"
-                                   Height="6"
+              <ItemsControl x:Name="FiveDayBarsItems"
+                            Grid.Row="1"
+                            Height="84"
+                            VerticalAlignment="Center"
+                            ItemsSource="{Binding FiveDaySlotItems}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="5" Rows="1" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="popover:FiveDaySlotItem">
+                    <Grid RowDefinitions="18,48,18"
+                          Background="Transparent"
+                          ToolTip.Tip="{Binding TooltipText}">
+                      <TextBlock Grid.Row="0"
+                                 Text="{Binding ValueLabel}"
+                                 Foreground="{Binding ValueBrush}"
+                                 FontSize="10.5"
+                                 FontWeight="SemiBold"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center" />
+                      <Panel Grid.Row="1">
+                        <Border CornerRadius="6,6,0,0"
+                                Height="{Binding BarHeight}"
+                                Background="{Binding BarFillBrush}"
+                                HorizontalAlignment="Stretch"
+                                Margin="6,0"
+                                VerticalAlignment="Bottom"
+                                IsVisible="{Binding !IsPcOff}" />
+                        <Rectangle Height="6"
                                    RadiusX="3"
                                    RadiusY="3"
                                    Fill="{Binding PcOffFillBrush}"
-                                   Stroke="{Binding PcOffStrokeBrush}"
+                                   Stroke="{DynamicResource VtBorderBrush}"
                                    StrokeThickness="1"
                                    StrokeDashArray="3,2"
+                                   HorizontalAlignment="Stretch"
+                                   Margin="6,0,6,2"
                                    VerticalAlignment="Bottom"
-                                   Margin="0,0,0,4"
                                    IsVisible="{Binding IsPcOff}" />
-                        <TextBlock Grid.Row="2"
-                                   Text="{Binding DayLabel}"
-                                   Foreground="{DynamicResource TextMutedBrush}"
-                                   FontSize="10"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
-                      </Grid>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </Grid>
+                      </Panel>
+                      <TextBlock Grid.Row="2"
+                                 Text="{Binding DayLabel}"
+                                 Foreground="{DynamicResource TextMutedBrush}"
+                                 FontSize="10"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </Grid>
 
             <!-- Tab 2: Month Calendar -->
@@ -740,17 +829,13 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="popover:MonthDayCellItem">
-                    <Border CornerRadius="5"
+                    <Border CornerRadius="6"
                             Background="{Binding CellBackgroundBrush}"
                             ToolTip.Tip="{Binding TooltipText}">
                       <Panel>
-                        <Border CornerRadius="5"
-                                BorderThickness="1"
-                                BorderBrush="{Binding CellBorderBrush}"
-                                IsVisible="{Binding !IsPcOff}" />
-                        <Rectangle RadiusX="5"
-                                   RadiusY="5"
-                                   Stroke="{Binding CellBorderBrush}"
+                        <Rectangle RadiusX="6"
+                                   RadiusY="6"
+                                   Stroke="{DynamicResource VtBorderBrush}"
                                    StrokeThickness="1"
                                    StrokeDashArray="3,2"
                                    IsVisible="{Binding IsPcOff}" />
@@ -878,49 +963,86 @@
         </Grid>
       </Border>
 
-      <!-- Bottom Action Dock (44 px) -->
-      <Grid ColumnDefinitions="*,12,*">
-        <Button x:Name="SelfTestButton"
-                Grid.Column="0"
-                Classes="actionBtn"
-                BorderBrush="{DynamicResource SelfTestBorderBrush}"
-                Command="{Binding SelfTestCommand}"
-                AutomationProperties.Name="{Binding SelfTestButtonLabel}">
-          <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-            <TemplatedControl Width="15"
-                              Height="15"
-                              Foreground="{DynamicResource AccentBrush}"
-                              Template="{DynamicResource IconTemplate.MenuBatteryTest}" />
-            <TextBlock Text="{Binding SelfTestButtonLabel}"
-                       Foreground="{DynamicResource AccentBrush}"
-                       VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
+      <!-- Bottom Action Dock (40 px) -->
+      <Panel>
+        <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding !IsNoCommState}">
+          <Button x:Name="SelfTestButton"
+                  Grid.Column="0"
+                  Classes="actionBtn"
+                  BorderBrush="{DynamicResource SelfTestBorderBrush}"
+                  Command="{Binding SelfTestCommand}"
+                  AutomationProperties.Name="{Binding SelfTestButtonLabel}">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <TemplatedControl Width="15"
+                                Height="15"
+                                Foreground="{DynamicResource AccentBrush}"
+                                Template="{DynamicResource IconTemplate.MenuBatteryTest}" />
+              <TextBlock Text="{Binding SelfTestButtonLabel}"
+                         Foreground="{DynamicResource AccentBrush}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
 
-        <Button x:Name="ToggleBeeperButton"
-                Grid.Column="2"
-                Classes="actionBtn"
-                Command="{Binding ToggleBeeperCommand}"
-                AutomationProperties.Name="{Binding BeeperButtonLabel}">
-          <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-            <Panel Width="15" Height="15" VerticalAlignment="Center">
+          <Button x:Name="ToggleBeeperButton"
+                  Grid.Column="2"
+                  Classes="actionBtn"
+                  Command="{Binding ToggleBeeperCommand}"
+                  AutomationProperties.Name="{Binding BeeperButtonLabel}">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <Panel Width="15" Height="15" VerticalAlignment="Center">
+                <TemplatedControl Width="15"
+                                  Height="15"
+                                  Foreground="{Binding BeeperIconForeground}"
+                                  Template="{DynamicResource IconTemplate.TelemetryBeeper}"
+                                  IsVisible="{Binding !IsBeeperMuted}" />
+                <TemplatedControl Width="15"
+                                  Height="15"
+                                  Foreground="{Binding BeeperIconForeground}"
+                                  Template="{DynamicResource IconTemplate.TelemetryBeeperMute}"
+                                  IsVisible="{Binding IsBeeperMuted}" />
+              </Panel>
+              <TextBlock Text="{Binding BeeperButtonLabel}"
+                         Foreground="{Binding BeeperButtonForeground}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </Grid>
+
+        <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding IsNoCommState}">
+          <Button x:Name="RetryUsbScanButton"
+                  Grid.Column="0"
+                  Classes="actionBtn"
+                  BorderBrush="{DynamicResource SelfTestBorderBrush}"
+                  Command="{Binding RetryUsbScanCommand}"
+                  AutomationProperties.Name="{Binding RetryUsbScanLabel}">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
               <TemplatedControl Width="15"
                                 Height="15"
-                                Foreground="{Binding BeeperIconForeground}"
-                                Template="{DynamicResource IconTemplate.TelemetryBeeper}"
-                                IsVisible="{Binding !IsBeeperMuted}" />
+                                Foreground="{DynamicResource AccentBrush}"
+                                Template="{DynamicResource IconTemplate.MenuUsb}" />
+              <TextBlock Text="{Binding RetryUsbScanLabel}"
+                         Foreground="{DynamicResource AccentBrush}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Button x:Name="OpenSettingsButton"
+                  Grid.Column="2"
+                  Classes="actionBtn"
+                  Command="{Binding OpenSettingsCommand}"
+                  AutomationProperties.Name="{Binding OpenSettingsLabel}">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
               <TemplatedControl Width="15"
                                 Height="15"
-                                Foreground="{Binding BeeperIconForeground}"
-                                Template="{DynamicResource IconTemplate.TelemetryBeeperMute}"
-                                IsVisible="{Binding IsBeeperMuted}" />
-            </Panel>
-            <TextBlock Text="{Binding BeeperButtonLabel}"
-                       Foreground="{Binding BeeperButtonForeground}"
-                       VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-      </Grid>
+                                Foreground="{DynamicResource TextBrush}"
+                                Template="{DynamicResource IconTemplate.MenuSettings}" />
+              <TextBlock Text="{Binding OpenSettingsLabel}"
+                         Foreground="{DynamicResource TextBrush}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Panel>
 
     </StackPanel>
   </Border>

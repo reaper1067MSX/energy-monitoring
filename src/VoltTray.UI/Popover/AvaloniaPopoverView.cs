@@ -55,9 +55,12 @@ internal sealed class AvaloniaPopoverView : IPopoverView
     public event Action? OnSelfTestRequested;
     public event Action? OnToggleBeeperRequested;
     public event Action? OnResumeMonitoringRequested;
+    public event Action? OnSettingsRequested;
+    public event Action? OnThemeToggleRequested;
+    public event Action? OnRetryUsbScanRequested;
 
     public void Show(UpsTelemetry telemetry, UITheme theme, ViewRect iconRect, TaskbarEdge edge, ViewRect workArea)
-        => Show(telemetry, theme, iconRect, edge, workArea, history: null, isDryRun: false, pausedMinutesRemaining: null);
+        => Show(telemetry, theme, iconRect, edge, workArea, history: null, isDryRun: false, pausedMinutesRemaining: null, criticalShutdownPercentThreshold: null);
 
     public void Show(
         UpsTelemetry telemetry,
@@ -66,7 +69,7 @@ internal sealed class AvaloniaPopoverView : IPopoverView
         TaskbarEdge edge,
         ViewRect workArea,
         TelemetryHistorySnapshot? history)
-        => Show(telemetry, theme, iconRect, edge, workArea, history, isDryRun: false, pausedMinutesRemaining: null);
+        => Show(telemetry, theme, iconRect, edge, workArea, history, isDryRun: false, pausedMinutesRemaining: null, criticalShutdownPercentThreshold: null);
 
     public void Show(
         UpsTelemetry telemetry,
@@ -77,6 +80,18 @@ internal sealed class AvaloniaPopoverView : IPopoverView
         TelemetryHistorySnapshot? history,
         bool isDryRun,
         int? pausedMinutesRemaining = null)
+        => Show(telemetry, theme, iconRect, edge, workArea, history, isDryRun, pausedMinutesRemaining, criticalShutdownPercentThreshold: null);
+
+    public void Show(
+        UpsTelemetry telemetry,
+        UITheme theme,
+        ViewRect iconRect,
+        TaskbarEdge edge,
+        ViewRect workArea,
+        TelemetryHistorySnapshot? history,
+        bool isDryRun,
+        int? pausedMinutesRemaining,
+        int? criticalShutdownPercentThreshold)
     {
         ArgumentNullException.ThrowIfNull(telemetry);
         if (_disposed)
@@ -86,7 +101,7 @@ internal sealed class AvaloniaPopoverView : IPopoverView
 
         if (Dispatcher.UIThread.CheckAccess())
         {
-            ShowCore(telemetry, theme, iconRect, edge, workArea, history, isDryRun, pausedMinutesRemaining);
+            ShowCore(telemetry, theme, iconRect, edge, workArea, history, isDryRun, pausedMinutesRemaining, criticalShutdownPercentThreshold);
         }
         else
         {
@@ -94,7 +109,7 @@ internal sealed class AvaloniaPopoverView : IPopoverView
             {
                 if (!_disposed)
                 {
-                    ShowCore(telemetry, theme, iconRect, edge, workArea, history, isDryRun, pausedMinutesRemaining);
+                    ShowCore(telemetry, theme, iconRect, edge, workArea, history, isDryRun, pausedMinutesRemaining, criticalShutdownPercentThreshold);
                 }
             });
         }
@@ -157,7 +172,8 @@ internal sealed class AvaloniaPopoverView : IPopoverView
         ViewRect workArea,
         TelemetryHistorySnapshot? history,
         bool isDryRun,
-        int? pausedMinutesRemaining)
+        int? pausedMinutesRemaining,
+        int? criticalShutdownPercentThreshold)
     {
         if (_disposed)
         {
@@ -185,9 +201,12 @@ internal sealed class AvaloniaPopoverView : IPopoverView
             _viewModel.SelfTestRequested += HandleSelfTestRequested;
             _viewModel.ToggleBeeperRequested += HandleToggleBeeperRequested;
             _viewModel.ResumeMonitoringRequested += HandleResumeMonitoringRequested;
+            _viewModel.SettingsRequested += HandleSettingsRequested;
+            _viewModel.ThemeToggleRequested += HandleThemeToggleRequested;
+            _viewModel.RetryUsbScanRequested += HandleRetryUsbScanRequested;
         }
 
-        _viewModel.Update(telemetry, theme, history, isDryRun, pausedMinutesRemaining, culture);
+        _viewModel.Update(telemetry, theme, history, isDryRun, pausedMinutesRemaining, culture, criticalShutdownPercentThreshold);
         _isVisible = true;
 
         if (_enableWindow)
@@ -278,7 +297,7 @@ internal sealed class AvaloniaPopoverView : IPopoverView
                 _window = null;
                 window.Deactivated -= OnWindowDeactivated;
                 window.Closed -= OnWindowClosed;
-                window.ClearPlotAndClose();
+                window.CloseAndDetach();
             }
 
             DetachViewModel();
@@ -341,6 +360,9 @@ internal sealed class AvaloniaPopoverView : IPopoverView
         _viewModel.SelfTestRequested -= HandleSelfTestRequested;
         _viewModel.ToggleBeeperRequested -= HandleToggleBeeperRequested;
         _viewModel.ResumeMonitoringRequested -= HandleResumeMonitoringRequested;
+        _viewModel.SettingsRequested -= HandleSettingsRequested;
+        _viewModel.ThemeToggleRequested -= HandleThemeToggleRequested;
+        _viewModel.RetryUsbScanRequested -= HandleRetryUsbScanRequested;
         _viewModel.ClearCollections();
         _viewModel = null;
     }
@@ -350,4 +372,10 @@ internal sealed class AvaloniaPopoverView : IPopoverView
     private void HandleToggleBeeperRequested() => OnToggleBeeperRequested?.Invoke();
 
     private void HandleResumeMonitoringRequested() => OnResumeMonitoringRequested?.Invoke();
+
+    private void HandleSettingsRequested() => OnSettingsRequested?.Invoke();
+
+    private void HandleThemeToggleRequested() => OnThemeToggleRequested?.Invoke();
+
+    private void HandleRetryUsbScanRequested() => OnRetryUsbScanRequested?.Invoke();
 }

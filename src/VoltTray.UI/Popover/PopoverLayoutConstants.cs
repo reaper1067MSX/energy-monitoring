@@ -37,6 +37,9 @@ internal static class PopoverLayoutConstants
     public const double HistoryBarMinMaxKwh = 0.1;
     public const double HistoryBarAxisTopHeadroom = 1.18;
     public const double HistoryBarWidthRatio = 0.78;
+    public const double HistoryBarTrackHeight = 48.0;
+    public const double HistoryBarMinHeightRatio = 0.24;
+    public const double HistoryBarSlotContainerHeight = 84.0;
     public const double HistoryKwhWarningThreshold = 3.0;
     public const double HistoryKwhDangerThreshold = 5.0;
     public const float HistoryBarCornerRadius = 6f;
@@ -137,10 +140,10 @@ internal static class PopoverLayoutConstants
     public const float StrokeThin = 1f;
     public const float StrokeFocus = 2f;
 
-    public const byte AcrylicDarkSurfaceAlpha = 204;
-    public const byte AcrylicLightSurfaceAlpha = 218;
-    public const byte AcrylicDarkInsetAlpha = 168;
-    public const byte AcrylicLightInsetAlpha = 186;
+    public const byte AcrylicDarkSurfaceAlpha = 236;
+    public const byte AcrylicLightSurfaceAlpha = 242;
+    public const byte AcrylicDarkInsetAlpha = 224;
+    public const byte AcrylicLightInsetAlpha = 232;
     public const byte SpecularHighlightAlphaDark = 28;
     public const byte SpecularHighlightAlphaLight = 140;
     public const byte DividerAlpha = 80;

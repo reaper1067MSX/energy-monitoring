@@ -3,6 +3,11 @@
         x:Class="VoltTray.UI.Themes.VoltTrayStyles"
         x:CompileBindings="True">
   <!-- ReSharper disable Xaml.DynamicResourceNotResolved -->
+  <Style Selector="Button">
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
   <Style Selector="ToolTip">
     <Setter Property="Background" Value="{DynamicResource TooltipBgBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TooltipTextBrush}" />

@@ -13,6 +13,8 @@ public interface IPopoverView : IDisposable
     event Action? OnToggleBeeperRequested;
     event Action? OnResumeMonitoringRequested { add { } remove { } }
     event Action? OnSettingsRequested { add { } remove { } }
+    event Action? OnThemeToggleRequested { add { } remove { } }
+    event Action? OnRetryUsbScanRequested { add { } remove { } }
 
     void Show(UpsTelemetry telemetry, UITheme theme, ViewRect iconRect, TaskbarEdge edge, ViewRect workArea);
     void Show(UpsTelemetry telemetry, UITheme theme, ViewRect iconRect, TaskbarEdge edge, ViewRect workArea, TelemetryHistorySnapshot? history)
@@ -27,5 +29,16 @@ public interface IPopoverView : IDisposable
         bool isDryRun,
         int? pausedMinutesRemaining = null)
         => Show(telemetry, theme, iconRect, edge, workArea, history);
+    void Show(
+        UpsTelemetry telemetry,
+        UITheme theme,
+        ViewRect iconRect,
+        TaskbarEdge edge,
+        ViewRect workArea,
+        TelemetryHistorySnapshot? history,
+        bool isDryRun,
+        int? pausedMinutesRemaining,
+        int? criticalShutdownPercentThreshold)
+        => Show(telemetry, theme, iconRect, edge, workArea, history, isDryRun, pausedMinutesRemaining);
     void Hide();
 }
