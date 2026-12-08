@@ -33,7 +33,6 @@ OutputBaseFilename=VoltTray-Setup-{#MyAppVersion}-win-x64
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
-AppMutex=Global\VoltTray_SingleInstance_Mutex,VoltTray_SingleInstance_Mutex
 CloseApplications=yes
 RestartApplications=no
 UninstallDisplayIcon={app}\{#MyAppExeName}
@@ -68,7 +67,7 @@ const
 function PostMessageW(hWnd: HWND; Msg: UINT; wParam: WPARAM; lParam: LPARAM): BOOL;
   external 'PostMessageW@user32.dll stdcall';
 
-procedure RequestGracefulShutdown();
+function RequestGracefulShutdown(): Boolean;
 var
   HostHwnd: HWND;
   ElapsedMs: Integer;
@@ -83,17 +82,26 @@ begin
       Sleep(GracefulClosePollMs);
       ElapsedMs := ElapsedMs + GracefulClosePollMs;
     end;
+    Result := FindWindowByClassName('{#TrayHostWindowClass}') = 0;
+    Exit;
   end;
-end;
-
-function InitializeSetup(): Boolean;
-begin
-  RequestGracefulShutdown();
   Result := True;
 end;
 
-function InitializeUninstall(): Boolean;
+function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  RequestGracefulShutdown();
-  Result := True;
+  if not RequestGracefulShutdown() then
+  begin
+    Result := 'VoltTray is still running and could not be closed automatically. Please close VoltTray from the system tray and try again.';
+    Exit;
+  end;
+  Result := '';
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    RequestGracefulShutdown();
+  end;
 end;
