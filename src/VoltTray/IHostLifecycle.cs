@@ -12,6 +12,7 @@ public interface IHostLifecycle : IDisposable
     IEventBus EventBus { get; }
     ShutdownCoordinator ShutdownCoordinator { get; }
     Action? ExitAction { get; set; }
+    bool IsPaused => false;
     bool AutoMuteOvernight { get => false; set { } }
 
     event Action? SettingsRequested { add { } remove { } }
@@ -19,6 +20,7 @@ public interface IHostLifecycle : IDisposable
     void Start(int intervalMs = ApplicationDefaults.DefaultPollingIntervalMs);
     void Stop();
     void UpdatePollingInterval(int intervalMs) { }
+    void ApplyThemePreference(ThemePreference preference) { }
     void TogglePopoverFromTray(ViewRect? anchorOverride = null);
     void OpenContextMenuFromTray();
 }
