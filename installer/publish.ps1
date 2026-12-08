@@ -62,9 +62,16 @@ $checksumTargets = @($exePath)
 if (-not $SkipInstaller) {
     $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue
     if ($null -eq $iscc) {
-        $defaultIscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-        if (Test-Path $defaultIscc) {
-            $iscc = Get-Command $defaultIscc
+        $isccCandidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles}\Inno Setup 6\ISCC.exe",
+            "${env:LOCALAPPDATA}\Programs\Inno Setup 6\ISCC.exe"
+        )
+        foreach ($candidate in $isccCandidates) {
+            if (Test-Path $candidate) {
+                $iscc = Get-Command $candidate
+                break
+            }
         }
     }
 
