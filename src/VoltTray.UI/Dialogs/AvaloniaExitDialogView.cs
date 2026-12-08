@@ -49,7 +49,7 @@ internal sealed class AvaloniaExitDialogView : IExitDialogView
             _resourceCoordinator.EnsureLoaded(app, theme);
         }
 
-        ExitDialogCopy copy = ExitDialog.GetLocalizedCopy(_cultureProvider());
+        ExitDialogCopy copy = ExitDialogLocalizationProvider.GetCopy(_cultureProvider());
         return new ExitDialogWindow(copy);
     }
 

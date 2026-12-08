@@ -86,8 +86,8 @@ public sealed class HostLifecycle : IHostLifecycle
     {
         _upsPort = upsPort ?? throw new ArgumentNullException(nameof(upsPort));
         _trayRenderer = trayRenderer ?? new TrayRenderer();
-        _popoverPainter = popoverPainter ?? new PopoverPainter();
-        _exitDialog = exitDialog ?? new ExitDialog();
+        _popoverPainter = popoverPainter ?? new NoOpPopoverView();
+        _exitDialog = exitDialog ?? new NoOpExitDialogView();
         _screenPlacementProvider = screenPlacementProvider ?? new Win32ScreenPlacementProvider();
         _telemetryProbe = telemetryProbe ?? new InProcessTelemetryProbe();
         _executionBoundary = executionBoundary ?? new SafeExecutionMiddleware(_telemetryProbe);

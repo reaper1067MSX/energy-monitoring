@@ -5,7 +5,6 @@ using VoltTray.Core.Safety;
 using VoltTray.Core.Telemetry;
 using VoltTray.UI.Atoms;
 using VoltTray.UI.Models;
-using VoltTray.UI.Popover;
 using VoltTray.UI.TaskbarPill;
 using VoltTray.UI.Tray;
 
@@ -25,9 +24,7 @@ public partial class Win32UiIntegrationTests
         var anchor = new ViewRect(1700, 1032, 1732, 1064);
         var workArea = new ViewRect(0, 0, 1920, 1040);
 
-        var clock = new StrongBox<DateTimeOffset>(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
         using var tray = new TrayRenderer(isLightTaskbarProvider: () => false);
-        using var popover = new PopoverPainter(enableNativeWindow: true, clock: () => clock.Value);
         using var pillWindow = new TaskbarPillWindow(
             new TaskbarPillPlacementCalculator(),
             new TaskbarPillSurfaceRenderer(TrayIconRasterizer.CreateDefault()),
@@ -38,8 +35,7 @@ public partial class Win32UiIntegrationTests
         using var pill = new TooltipTaskbarPillDecorator(pillWindow, tooltipProvider);
 
         // Warm up one-time Win32/DWM/Shell initialization and bounded surface pools before measuring per-frame delta.
-        RunFrameTick(tray, popover, pill, pillWindow, telemetry, anchor, workArea);
-        clock.Value = clock.Value.AddMilliseconds(400);
+        RunFrameTick(tray, pill, pillWindow, telemetry);
         for (int w = 0; w < 20; w++)
         {
             tray.UpdateIcon(telemetry.State, telemetry.BatteryPercentage, dpi: 96);
@@ -68,11 +64,6 @@ public partial class Win32UiIntegrationTests
             pillWindow.HandleWindowMessage(0x02E0, (IntPtr)144, IntPtr.Zero);
         }
         uint gdiAfterPolling = GetGuiResources(processHandle, 0);
-
-        popover.Show(telemetry, UITheme.Dark, anchor, TaskbarEdge.Bottom, workArea);
-        Assert.True(popover.IsVisible);
-        popover.Hide();
-        Assert.False(popover.IsVisible);
 
         Assert.True(
             gdiAfterPolling <= gdiBeforePolling + 2,
@@ -153,19 +144,12 @@ public partial class Win32UiIntegrationTests
 
     private static void RunFrameTick(
         TrayRenderer tray,
-        PopoverPainter popover,
         ITaskbarPillView pill,
         TaskbarPillWindow pillWindow,
-        UpsTelemetry telemetry,
-        ViewRect anchor,
-        ViewRect workArea)
+        UpsTelemetry telemetry)
     {
         tray.UpdateIcon(telemetry.State, telemetry.BatteryPercentage, dpi: 96);
         tray.SetTooltip("VoltTray Smoke");
-
-        popover.Show(telemetry, UITheme.Dark, anchor, TaskbarEdge.Bottom, workArea);
-        Assert.True(popover.IsVisible);
-        popover.Hide();
 
         pill.Update(telemetry);
         pillWindow.HandleWindowMessage(0x0400 + 102, IntPtr.Zero, IntPtr.Zero);
