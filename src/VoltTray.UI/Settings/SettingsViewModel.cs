@@ -23,10 +23,20 @@ internal sealed partial class SettingsViewModel : ObservableObject
             SettingsUiConstants.MinPreShutdownWarningSeconds);
 
         Copy = SettingsLocalizationProvider.GetCopy(context.Culture);
+        ModelOptions =
+        [
+            UpsModelCatalog.GetProfile(UpsModelPreset.ForzaNt2401Pro).DisplayName,
+            UpsModelCatalog.GetProfile(UpsModelPreset.ForzaFx2200Lcd).DisplayName
+        ];
+        ThemeOptions = [Copy.ThemeAuto, Copy.ThemeDark, Copy.ThemeLight];
+        IconModeOptions = [Copy.IconModeLarge, Copy.IconModeShort];
         ApplyFrom(_persistedSettings);
     }
 
     public SettingsCopyRecord Copy { get; }
+    public IReadOnlyList<string> ModelOptions { get; }
+    public IReadOnlyList<string> ThemeOptions { get; }
+    public IReadOnlyList<string> IconModeOptions { get; }
 
     public event Action? CloseRequested;
 
@@ -75,10 +85,63 @@ internal sealed partial class SettingsViewModel : ObservableObject
 
     public bool HasConnectionTestMessage => !string.IsNullOrWhiteSpace(ConnectionTestMessage);
 
+    public int SelectedModelIndex
+    {
+        get => SelectedModel == UpsModelPreset.ForzaFx2200Lcd ? 1 : 0;
+        set => SelectedModel = value == 1 ? UpsModelPreset.ForzaFx2200Lcd : UpsModelPreset.ForzaNt2401Pro;
+    }
+
+    public int SelectedThemeIndex
+    {
+        get => ThemePreference switch
+        {
+            ThemePreference.Dark => 1,
+            ThemePreference.Light => 2,
+            _ => 0
+        };
+        set => ThemePreference = value switch
+        {
+            1 => ThemePreference.Dark,
+            2 => ThemePreference.Light,
+            _ => ThemePreference.Auto
+        };
+    }
+
+    public int SelectedIconModeIndex
+    {
+        get => IconMode == TrayIconMode.Short ? 1 : 0;
+        set => IconMode = value == 1 ? TrayIconMode.Short : TrayIconMode.Large;
+    }
+
+    public decimal? PollingIntervalDecimal
+    {
+        get => (decimal)PollingIntervalSeconds;
+        set => PollingIntervalSeconds = (double)(value ?? (decimal)SettingsUiConstants.MinPollingSeconds);
+    }
+
+    public decimal? CriticalBatteryDecimal
+    {
+        get => CriticalBatteryPercent;
+        set => CriticalBatteryPercent = (int)(value ?? SettingsUiConstants.DefaultCriticalBatteryPercent);
+    }
+
+    public decimal? WarningSecondsDecimal
+    {
+        get => PreShutdownWarningSeconds;
+        set => PreShutdownWarningSeconds = (int)(value ?? SettingsUiConstants.DefaultPreShutdownWarningSeconds);
+    }
+
     partial void OnSelectedModelChanged(UpsModelPreset value)
     {
         IsRestartRequiredNoticeVisible = value != _context.ActiveRuntimeModel;
+        OnPropertyChanged(nameof(SelectedModelIndex));
     }
+
+    partial void OnThemePreferenceChanged(ThemePreference value) => OnPropertyChanged(nameof(SelectedThemeIndex));
+    partial void OnIconModeChanged(TrayIconMode value) => OnPropertyChanged(nameof(SelectedIconModeIndex));
+    partial void OnPollingIntervalSecondsChanged(double value) => OnPropertyChanged(nameof(PollingIntervalDecimal));
+    partial void OnCriticalBatteryPercentChanged(int value) => OnPropertyChanged(nameof(CriticalBatteryDecimal));
+    partial void OnPreShutdownWarningSecondsChanged(int value) => OnPropertyChanged(nameof(WarningSecondsDecimal));
 
     [RelayCommand]
     private void Save()

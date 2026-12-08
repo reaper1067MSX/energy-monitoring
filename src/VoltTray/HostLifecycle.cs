@@ -253,6 +253,31 @@ public sealed class HostLifecycle : IHostLifecycle
         Start(clamped);
     }
 
+    public void ApplyThemePreference(ThemePreference preference)
+    {
+        _themePreference = preference;
+        _onThemePreferenceChanged?.Invoke(preference);
+        if (_popoverPainter.IsVisible)
+        {
+            UpsTelemetry themeTelemetry = CurrentTelemetry ?? UpsTelemetry.CreateDefault() with { State = OperationalState };
+            if (IsPaused)
+            {
+                themeTelemetry = themeTelemetry with { State = UpsOperationalState.Paused };
+            }
+
+            (ViewRect anchorRect, ViewRect workArea, TaskbarEdge edge) = ResolvePlacement();
+            _popoverPainter.Show(
+                themeTelemetry,
+                ResolveAppTheme(),
+                anchorRect,
+                edge,
+                workArea,
+                _historyTracker?.GetSnapshot(),
+                _shutdownCoordinator.DryRun,
+                ComputePausedMinutesRemaining());
+        }
+    }
+
     private void RefreshVisiblePopover(TelemetryReceived received)
     {
         TelemetryHistorySnapshot? snapshot = _historyTracker?.RecordSample(received.Telemetry);

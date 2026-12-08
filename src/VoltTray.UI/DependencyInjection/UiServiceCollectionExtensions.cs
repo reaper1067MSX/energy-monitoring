@@ -6,6 +6,7 @@ using VoltTray.UI.Atoms;
 using VoltTray.UI.Dialogs;
 using VoltTray.UI.Hosting;
 using VoltTray.UI.Popover;
+using VoltTray.UI.Settings;
 using VoltTray.UI.TaskbarPill;
 using VoltTray.UI.Themes;
 using VoltTray.UI.Tray;
@@ -52,6 +53,12 @@ public static class UiServiceCollectionExtensions
         services.AddSingleton<IExitDialogView>(sp => new AvaloniaExitDialogView(
             sp.GetRequiredService<IThemeResourceCoordinator>(),
             enableNativeDialog: true));
+        services.AddSingleton<IShellLinkLauncher>(sp => new Win32ShellLinkLauncher(
+            sp.GetService<ITelemetryDiagnosticSink>()));
+        services.AddSingleton<ISettingsView>(sp => new AvaloniaSettingsView(
+            sp.GetRequiredService<IThemeResourceCoordinator>(),
+            sp.GetRequiredService<IShellLinkLauncher>(),
+            enableNativeWindow: true));
 
         if (enableTaskbarPill)
         {

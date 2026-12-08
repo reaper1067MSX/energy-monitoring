@@ -4,11 +4,15 @@ using VoltTray.Core.History;
 using VoltTray.Core.Safety;
 using VoltTray.Core.Telemetry;
 using VoltTray.Infrastructure.DependencyInjection;
+using VoltTray.Shared;
 using VoltTray.Subscribers;
 using VoltTray.UI.DependencyInjection;
 using VoltTray.UI.Dialogs;
+using VoltTray.UI.Models;
 using VoltTray.UI.Popover;
+using VoltTray.UI.Settings;
 using VoltTray.UI.TaskbarPill;
+using VoltTray.UI.Tokens;
 using VoltTray.UI.Tray;
 
 namespace VoltTray.Hosting;
@@ -19,11 +23,15 @@ namespace VoltTray.Hosting;
 /// </summary>
 public sealed class TrayMonitorBootstrapper : IDisposable
 {
+    private readonly TrayMonitorLaunchOptions _options;
+    private readonly UpsModelPreset _activeRuntimeModel;
     private readonly IUpsDevicePort _rawPort;
     private readonly ServiceProvider _serviceProvider;
     private readonly ITrayIconView _trayIconView;
     private readonly ITaskbarPillView _taskbarPillView;
     private readonly IUserSettingsStore _settingsStore;
+    private readonly IStartupRegistrationPort _startupRegistrationPort;
+    private readonly ISettingsView _settingsView;
     private TrayIconMode _iconMode;
 
     public IHostLifecycle Lifecycle { get; }
@@ -37,6 +45,7 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(upsPortFactory);
 
+        _options = options;
         _rawPort = upsPortFactory();
 
         var services = new ServiceCollection();
@@ -49,6 +58,7 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         using ServiceProvider probeProvider = services.BuildServiceProvider();
         IUserSettingsStore initialStore = probeProvider.GetRequiredService<IUserSettingsStore>();
         UserSettings settings = initialStore.Load();
+        _activeRuntimeModel = options.SelectedModel ?? settings.SelectedModel;
         _iconMode = ResolveInitialIconMode(options, initialStore, settings);
         ThemePreference initialThemePreference = settings.ThemePreference;
         EffectivePollingIntervalMs = options.HasExplicitInterval
@@ -89,12 +99,15 @@ public sealed class TrayMonitorBootstrapper : IDisposable
 
         _serviceProvider = services.BuildServiceProvider();
         _settingsStore = _serviceProvider.GetRequiredService<IUserSettingsStore>();
+        _startupRegistrationPort = _serviceProvider.GetRequiredService<IStartupRegistrationPort>();
+        _settingsView = _serviceProvider.GetRequiredService<ISettingsView>();
         Lifecycle = _serviceProvider.GetRequiredService<IHostLifecycle>();
         _trayIconView = _serviceProvider.GetRequiredService<ITrayIconView>();
         _taskbarPillView = _serviceProvider.GetRequiredService<ITaskbarPillView>();
         _ = _serviceProvider.GetRequiredService<TaskbarPillSubscriber>();
         _ = _serviceProvider.GetRequiredService<TooltipSubscriber>();
         _trayIconView.OnTaskbarCreated += HandleTaskbarCreated;
+        Lifecycle.SettingsRequested += HandleSettingsRequested;
 
         Lifecycle.ShutdownCoordinator.DryRun = options.IsDryRun || !settings.AutoShutdownEnabled;
         Lifecycle.ShutdownCoordinator.CriticalBatteryPercentThreshold = settings.CriticalBatteryPercent;
@@ -104,7 +117,9 @@ public sealed class TrayMonitorBootstrapper : IDisposable
 
     public void Dispose()
     {
+        Lifecycle.SettingsRequested -= HandleSettingsRequested;
         _trayIconView.OnTaskbarCreated -= HandleTaskbarCreated;
+        _settingsView.Dispose();
         _serviceProvider.Dispose();
         _rawPort.Dispose();
     }
@@ -130,7 +145,12 @@ public sealed class TrayMonitorBootstrapper : IDisposable
 
     private void ToggleIconMode()
     {
-        _iconMode = _iconMode == TrayIconMode.Large ? TrayIconMode.Short : TrayIconMode.Large;
+        SetIconMode(_iconMode == TrayIconMode.Large ? TrayIconMode.Short : TrayIconMode.Large);
+    }
+
+    private void SetIconMode(TrayIconMode targetMode)
+    {
+        _iconMode = targetMode;
         _settingsStore.SaveIconMode(_iconMode);
 
         bool isShort = _iconMode == TrayIconMode.Short;
@@ -143,6 +163,96 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         else if (Lifecycle.CurrentTelemetry is UpsTelemetry telemetry)
         {
             _taskbarPillView.Update(telemetry);
+        }
+    }
+
+    private void HandleSettingsRequested()
+    {
+        UserSettings current = _settingsStore.Load() with
+        {
+            IconMode = _iconMode,
+            StartWithWindows = _startupRegistrationPort.IsEnabled()
+        };
+
+        UITheme activeTheme = current.ThemePreference switch
+        {
+            ThemePreference.Dark => UITheme.Dark,
+            ThemePreference.Light => UITheme.Light,
+            _ => WindowsThemeDetector.GetAppTheme()
+        };
+
+        var context = new SettingsRequestContext(
+            CurrentSettings: current,
+            ActiveRuntimeModel: _activeRuntimeModel,
+            ActiveTheme: activeTheme,
+            ApplyAndPersistSettings: ApplyAndPersistSettings,
+            TestConnectionAsync: TestUpsConnectionAsync);
+
+        _settingsView.Show(context);
+    }
+
+    private Result<UserSettings> ApplyAndPersistSettings(UserSettings candidate)
+    {
+        Result startupResult = _startupRegistrationPort.SetEnabled(candidate.StartWithWindows);
+        if (startupResult.IsFailure)
+        {
+            return Result<UserSettings>.Failure(startupResult.Error!);
+        }
+
+        _settingsStore.Save(candidate);
+
+        Lifecycle.ShutdownCoordinator.DryRun = _options.IsDryRun || !candidate.AutoShutdownEnabled;
+        Lifecycle.ShutdownCoordinator.CriticalBatteryPercentThreshold = candidate.CriticalBatteryPercent;
+        Lifecycle.ShutdownCoordinator.PreShutdownWarningSeconds = candidate.PreShutdownWarningSeconds;
+        Lifecycle.AutoMuteOvernight = candidate.AutoMuteOvernight;
+        Lifecycle.UpdatePollingInterval(candidate.PollingIntervalMs);
+        Lifecycle.ApplyThemePreference(candidate.ThemePreference);
+
+        if (candidate.IconMode is TrayIconMode targetMode && targetMode != _iconMode)
+        {
+            SetIconMode(targetMode);
+        }
+
+        return Result<UserSettings>.Success(candidate);
+    }
+
+    private async Task<Result<string>> TestUpsConnectionAsync(CancellationToken token)
+    {
+        bool wasDisconnected = Lifecycle.IsPaused || !_rawPort.IsConnected;
+        if (wasDisconnected)
+        {
+            Result<string> connectResult = await _rawPort
+                .ConnectAsync(customPath: null, cancellationToken: token)
+                .ConfigureAwait(false);
+            if (connectResult.IsFailure)
+            {
+                return Result<string>.Failure(connectResult.Error ?? new DomainError(
+                    "settings.test_connection_failed",
+                    "Could not connect to UPS device.",
+                    ErrorCategory.DeviceNotFound));
+            }
+        }
+
+        try
+        {
+            UpsTelemetry? sample = await _rawPort.ReadTelemetryAsync(DateTimeOffset.UtcNow, token).ConfigureAwait(false);
+            if (sample is null)
+            {
+                return Result<string>.Failure(new DomainError(
+                    "settings.test_connection_empty",
+                    "No telemetry received from UPS device.",
+                    ErrorCategory.TransportTimeout));
+            }
+
+            return Result<string>.Success(
+                $"{sample.InputVoltageAc:F1} V AC · {sample.BatteryPercentage}% · {sample.EstimatedRuntimeMinutes} min");
+        }
+        finally
+        {
+            if (Lifecycle.IsPaused)
+            {
+                _rawPort.Disconnect();
+            }
         }
     }
 

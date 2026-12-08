@@ -1,0 +1,299 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:settings="using:VoltTray.UI.Settings"
+        x:Class="VoltTray.UI.Settings.SettingsWindow"
+        x:ClassModifier="internal"
+        x:DataType="settings:SettingsViewModel"
+        x:CompileBindings="True"
+        Title="{Binding Copy.Title}"
+        AutomationProperties.Name="{Binding Copy.Title}"
+        Width="520"
+        MaxHeight="680"
+        SizeToContent="Height"
+        ShowInTaskbar="True"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        FontFamily="Segoe UI Variable, Segoe UI, system-ui, sans-serif">
+
+  <!-- ReSharper disable Xaml.DynamicResourceNotResolved -->
+  <Window.Styles>
+    <Style Selector="Border.settingsCard">
+      <Setter Property="Background" Value="{DynamicResource SurfaceInsetBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+
+    <Style Selector="Button.primaryAction">
+      <Setter Property="Height" Value="36" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.secondaryAction">
+      <Setter Property="Height" Value="36" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="Background" Value="{DynamicResource ButtonSecondaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.linkAction">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0,4" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+  </Window.Styles>
+
+  <Border x:Name="RootBorder"
+          Width="520"
+          CornerRadius="8"
+          Background="{DynamicResource SurfaceBrush}"
+          BorderBrush="{DynamicResource FrameBorderBrush}"
+          BorderThickness="1"
+          Padding="16">
+    <StackPanel Spacing="12">
+      <TextBlock Text="{Binding Copy.Title}"
+                 FontSize="16"
+                 FontWeight="Bold"
+                 Foreground="{DynamicResource TextBrush}" />
+
+      <Border x:Name="ErrorBanner"
+              CornerRadius="6"
+              Padding="10,8"
+              Background="{DynamicResource BannerDangerBgBrush}"
+              BorderBrush="{DynamicResource BannerDangerBorderBrush}"
+              BorderThickness="1"
+              IsVisible="{Binding HasError}">
+        <TextBlock Text="{Binding ErrorMessage}"
+                   FontSize="11.5"
+                   Foreground="{DynamicResource DangerBrush}"
+                   TextWrapping="Wrap" />
+      </Border>
+
+      <!-- Device & Polling -->
+      <Border Classes="settingsCard">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{Binding Copy.SectionDevice}"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextMutedBrush}" />
+
+          <Grid ColumnDefinitions="*,220" RowDefinitions="Auto,Auto" RowSpacing="8">
+            <TextBlock Grid.Row="0" Grid.Column="0"
+                       Text="{Binding Copy.ModelLabel}"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" />
+            <ComboBox x:Name="ModelComboBox"
+                      Grid.Row="0" Grid.Column="1"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding ModelOptions}"
+                      SelectedIndex="{Binding SelectedModelIndex, Mode=TwoWay}"
+                      AutomationProperties.Name="{Binding Copy.ModelLabel}" />
+
+            <TextBlock Grid.Row="1" Grid.Column="0"
+                       Text="{Binding Copy.PollingLabel}"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" />
+            <NumericUpDown x:Name="PollingIntervalInput"
+                           Grid.Row="1" Grid.Column="1"
+                           Minimum="0.5"
+                           Maximum="30.0"
+                           Increment="0.5"
+                           FormatString="0.0"
+                           Value="{Binding PollingIntervalDecimal, Mode=TwoWay}"
+                           AutomationProperties.Name="{Binding Copy.PollingLabel}" />
+          </Grid>
+
+          <Border x:Name="RestartRequiredBanner"
+                  CornerRadius="6"
+                  Padding="8,6"
+                  Background="{DynamicResource BannerWarningBgBrush}"
+                  BorderBrush="{DynamicResource BannerWarningBorderBrush}"
+                  BorderThickness="1"
+                  IsVisible="{Binding IsRestartRequiredNoticeVisible}">
+            <TextBlock Text="{Binding Copy.ModelRestartNotice}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource WarningBrush}"
+                       TextWrapping="Wrap" />
+          </Border>
+
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <Button x:Name="TestConnectionButton"
+                    Grid.Column="0"
+                    Classes="secondaryAction"
+                    IsEnabled="{Binding !IsTestingConnection}"
+                    Command="{Binding TestConnectionCommand}"
+                    Content="{Binding Copy.TestConnection}"
+                    AutomationProperties.Name="{Binding Copy.TestConnection}" />
+            <TextBlock x:Name="ConnectionTestText"
+                       Grid.Column="1"
+                       VerticalAlignment="Center"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource TextMutedBrush}"
+                       Text="{Binding ConnectionTestMessage}"
+                       IsVisible="{Binding HasConnectionTestMessage}"
+                       TextWrapping="Wrap" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Safety -->
+      <Border Classes="settingsCard">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{Binding Copy.SectionSafety}"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextMutedBrush}" />
+
+          <Grid ColumnDefinitions="*,140" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+            <TextBlock Grid.Row="0" Grid.Column="0"
+                       Text="{Binding Copy.AutoShutdownLabel}"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" />
+            <ToggleSwitch x:Name="AutoShutdownToggle"
+                          Grid.Row="0" Grid.Column="1"
+                          HorizontalAlignment="Right"
+                          OnContent=""
+                          OffContent=""
+                          IsChecked="{Binding AutoShutdownEnabled, Mode=TwoWay}"
+                          AutomationProperties.Name="{Binding Copy.AutoShutdownLabel}" />
+
+            <TextBlock Grid.Row="1" Grid.Column="0"
+                       Text="{Binding Copy.CriticalBatteryLabel}"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" />
+            <NumericUpDown x:Name="CriticalBatteryInput"
+                           Grid.Row="1" Grid.Column="1"
+                           Minimum="5"
+                           Maximum="40"
+                           Increment="1"
+                           FormatString="0"
+                           Value="{Binding CriticalBatteryDecimal, Mode=TwoWay}"
+                           AutomationProperties.Name="{Binding Copy.CriticalBatteryLabel}" />
+
+            <TextBlock Grid.Row="2" Grid.Column="0"
+                       Text="{Binding Copy.WarningSecondsLabel}"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" />
+            <NumericUpDown x:Name="WarningSecondsInput"
+                           Grid.Row="2" Grid.Column="1"
+                           Minimum="0"
+                           Maximum="300"
+                           Increment="5"
+                           FormatString="0"
+                           Value="{Binding WarningSecondsDecimal, Mode=TwoWay}"
+                           AutomationProperties.Name="{Binding Copy.WarningSecondsLabel}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Appearance & Behavior -->
+      <Border Classes="settingsCard">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{Binding Copy.SectionAppearance}"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextMutedBrush}" />
+
+          <Grid ColumnDefinitions="*,220" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+            <TextBlock Grid.Row="0" Grid.Column="0"
+                       Text="{Binding Copy.ThemeLabel}"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" />
+            <ComboBox x:Name="ThemeComboBox"
+                      Grid.Row="0" Grid.Column="1"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding ThemeOptions}"
+                      SelectedIndex="{Binding SelectedThemeIndex, Mode=TwoWay}"
+                      AutomationProperties.Name="{Binding Copy.ThemeLabel}" />
+
+            <TextBlock Grid.Row="1" Grid.Column="0"
+                       Text="{Binding Copy.IconModeLabel}"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" />
+            <ComboBox x:Name="IconModeComboBox"
+                      Grid.Row="1" Grid.Column="1"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding IconModeOptions}"
+                      SelectedIndex="{Binding SelectedIconModeIndex, Mode=TwoWay}"
+                      AutomationProperties.Name="{Binding Copy.IconModeLabel}" />
+
+            <TextBlock Grid.Row="2" Grid.Column="0"
+                       Text="{Binding Copy.StartWithWindowsLabel}"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" />
+            <ToggleSwitch x:Name="StartWithWindowsToggle"
+                          Grid.Row="2" Grid.Column="1"
+                          HorizontalAlignment="Right"
+                          OnContent=""
+                          OffContent=""
+                          IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                          AutomationProperties.Name="{Binding Copy.StartWithWindowsLabel}" />
+
+            <TextBlock Grid.Row="3" Grid.Column="0"
+                       Text="{Binding Copy.AutoMuteOvernightLabel}"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" />
+            <ToggleSwitch x:Name="AutoMuteOvernightToggle"
+                          Grid.Row="3" Grid.Column="1"
+                          HorizontalAlignment="Right"
+                          OnContent=""
+                          OffContent=""
+                          IsChecked="{Binding AutoMuteOvernight, Mode=TwoWay}"
+                          AutomationProperties.Name="{Binding Copy.AutoMuteOvernightLabel}" />
+          </Grid>
+
+          <Button x:Name="TaskbarSettingsLinkButton"
+                  Classes="linkAction"
+                  Command="{Binding OpenTaskbarSettingsCommand}"
+                  Content="{Binding Copy.TaskbarLinkLabel}"
+                  AutomationProperties.Name="{Binding Copy.TaskbarLinkLabel}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Footer Actions -->
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+        <Button x:Name="ResetDefaultsButton"
+                Grid.Column="0"
+                Classes="secondaryAction"
+                Command="{Binding ResetDefaultsCommand}"
+                Content="{Binding Copy.ResetDefaults}"
+                AutomationProperties.Name="{Binding Copy.ResetDefaults}" />
+        <Button x:Name="CancelButton"
+                Grid.Column="2"
+                Classes="secondaryAction"
+                Command="{Binding CancelCommand}"
+                Content="{Binding Copy.Cancel}"
+                AutomationProperties.Name="{Binding Copy.Cancel}" />
+        <Button x:Name="SaveButton"
+                Grid.Column="3"
+                Classes="primaryAction"
+                Command="{Binding SaveCommand}"
+                Content="{Binding Copy.SaveChanges}"
+                AutomationProperties.Name="{Binding Copy.SaveChanges}" />
+      </Grid>
+    </StackPanel>
+  </Border>
+  <!-- ReSharper restore Xaml.DynamicResourceNotResolved -->
+</Window>
