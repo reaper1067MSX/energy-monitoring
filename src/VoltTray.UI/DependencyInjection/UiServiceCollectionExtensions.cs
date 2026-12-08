@@ -51,6 +51,9 @@ public static class UiServiceCollectionExtensions
         services.AddSingleton<IExitDialogView>(sp => new AvaloniaExitDialogView(
             sp.GetRequiredService<IThemeResourceCoordinator>(),
             enableNativeDialog: true));
+        services.AddSingleton<ICriticalAlertView>(sp => new AvaloniaCriticalAlertView(
+            sp.GetRequiredService<IThemeResourceCoordinator>(),
+            enableNativeWindow: true));
         services.AddSingleton<IShellLinkLauncher>(sp => new Win32ShellLinkLauncher(
             sp.GetService<ITelemetryDiagnosticSink>()));
         services.AddSingleton<ISettingsView>(sp => new AvaloniaSettingsView(

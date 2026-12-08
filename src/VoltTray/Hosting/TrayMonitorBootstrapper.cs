@@ -86,7 +86,8 @@ public sealed class TrayMonitorBootstrapper : IDisposable
             toggleIconModeAction: ToggleIconMode,
             initialThemePreference: initialThemePreference,
             onThemePreferenceChanged: pref => sp.GetRequiredService<IUserSettingsStore>().SaveThemePreference(pref),
-            historyTracker: sp.GetRequiredService<ITelemetryHistoryTracker>()));
+            historyTracker: sp.GetRequiredService<ITelemetryHistoryTracker>(),
+            criticalAlertView: sp.GetRequiredService<ICriticalAlertView>()));
 
         services.AddSingleton(sp => new TaskbarPillSubscriber(
             sp.GetRequiredService<IHostLifecycle>().EventBus,

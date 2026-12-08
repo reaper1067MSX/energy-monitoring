@@ -4,5 +4,6 @@ namespace VoltTray.Infrastructure.OS;
 
 internal interface INativeToastDispatcher
 {
-    void ShowToast(string title, string message, NotificationSeverity severity);
+    event Action<string>? ToastActivated;
+    void ShowToast(string title, string message, NotificationSeverity severity, NotificationKind kind = NotificationKind.Generic);
 }

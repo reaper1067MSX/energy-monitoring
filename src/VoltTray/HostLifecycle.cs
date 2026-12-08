@@ -12,6 +12,7 @@ using VoltTray.Shared;
 using VoltTray.Subscribers;
 using VoltTray.UI.Dialogs;
 using VoltTray.UI.Models;
+using VoltTray.UI.Tokens;
 
 namespace VoltTray;
 
@@ -22,6 +23,8 @@ public sealed class HostLifecycle : IHostLifecycle
     private readonly ITrayIconView _trayRenderer;
     private readonly IPopoverView _popoverPainter;
     private readonly IExitDialogView _exitDialog;
+    private readonly ICriticalAlertView? _criticalAlertView;
+    private readonly INotificationPort _notificationPort;
     private readonly IScreenPlacementProvider _screenPlacementProvider;
     private readonly ITelemetryDiagnosticSink _telemetryProbe;
     private readonly IExecutionBoundary _executionBoundary;
@@ -82,12 +85,15 @@ public sealed class HostLifecycle : IHostLifecycle
         Action? toggleIconModeAction = null,
         ThemePreference initialThemePreference = ThemePreference.Auto,
         Action<ThemePreference>? onThemePreferenceChanged = null,
-        ITelemetryHistoryTracker? historyTracker = null)
+        ITelemetryHistoryTracker? historyTracker = null,
+        ICriticalAlertView? criticalAlertView = null)
     {
         _upsPort = upsPort ?? throw new ArgumentNullException(nameof(upsPort));
         _trayRenderer = trayRenderer ?? new TrayRenderer();
         _popoverPainter = popoverPainter ?? new NoOpPopoverView();
         _exitDialog = exitDialog ?? new NoOpExitDialogView();
+        _criticalAlertView = criticalAlertView;
+        _notificationPort = notificationPort ?? new WindowsNotificationPort();
         _screenPlacementProvider = screenPlacementProvider ?? new Win32ScreenPlacementProvider();
         _telemetryProbe = telemetryProbe ?? new InProcessTelemetryProbe();
         _executionBoundary = executionBoundary ?? new SafeExecutionMiddleware(_telemetryProbe);
@@ -101,7 +107,7 @@ public sealed class HostLifecycle : IHostLifecycle
         _historyTracker = historyTracker;
         _shutdownCoordinator = new ShutdownCoordinator(
             shutdownPort ?? new WindowsShutdownPort(),
-            notificationPort ?? new WindowsNotificationPort());
+            _notificationPort);
         _presenter = new SplitCockpitPresenter(
             _trayRenderer,
             _popoverPainter,
@@ -123,6 +129,12 @@ public sealed class HostLifecycle : IHostLifecycle
         _trayRenderer.OnContextMenuRequested += HandleContextMenuRequested;
         _trayRenderer.OnSystemThemeOrPowerChanged += HandleSystemThemeOrPowerChanged;
         _shutdownCoordinator.PreShutdownWarningChanged += HandlePreShutdownWarningChanged;
+        _notificationPort.NotificationActivated += HandleNotificationActivated;
+        if (_criticalAlertView != null)
+        {
+            _criticalAlertView.OnPostponeRequested += HandlePostponeWarningRequested;
+            _criticalAlertView.OnShutdownNowRequested += HandleCommitShutdownNowRequested;
+        }
     }
 
     public HostLifecycle(IUpsDevicePort port, ITrayIconView tray, IPopoverView popover)
@@ -211,8 +223,20 @@ public sealed class HostLifecycle : IHostLifecycle
             _consecutiveErrors++;
             if (_consecutiveErrors >= HostConstants.ConsecutiveErrorsBeforeCommLost || CurrentTelemetry == null)
             {
+                bool transitionedToLost = OperationalState != UpsOperationalState.CommunicationsLost
+                    && CurrentTelemetry != null;
                 OperationalState = UpsOperationalState.CommunicationsLost;
                 _eventBus.Publish(new MonitoringStatusChanged(UpsOperationalState.CommunicationsLost));
+                if (transitionedToLost)
+                {
+                    bool isSpanish = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName
+                        .Equals(LocalizationConstants.SpanishCulturePrefix, StringComparison.OrdinalIgnoreCase);
+                    _notificationPort.ShowNotification(
+                        isSpanish ? LocalizationConstants.ToastConnectionLostTitleEs : LocalizationConstants.ToastConnectionLostTitleEn,
+                        isSpanish ? LocalizationConstants.ToastConnectionLostBodyEs : LocalizationConstants.ToastConnectionLostBodyEn,
+                        NotificationSeverity.Warning,
+                        NotificationKind.ConnectionLost);
+                }
             }
 
             return CurrentTelemetry;
@@ -235,8 +259,11 @@ public sealed class HostLifecycle : IHostLifecycle
             _telemetryProbe.Record(ReadOnlySpan<byte>.Empty, telemetry);
         }
         _consecutiveErrors = 0;
+        UpsOperationalState previousState = OperationalState;
+        bool hadShutdownInitiated = _shutdownCoordinator.IsShutdownInitiated;
         OperationalState = telemetry.State;
         _eventBus.Publish(new TelemetryReceived(telemetry, timestamp));
+        NotifyPowerTransition(previousState, telemetry, hadShutdownInitiated);
         EvaluateOvernightAutoMute(telemetry, timestamp);
 
         return telemetry;
@@ -419,6 +446,12 @@ public sealed class HostLifecycle : IHostLifecycle
         }
 
         _shutdownCoordinator.PreShutdownWarningChanged -= HandlePreShutdownWarningChanged;
+        _notificationPort.NotificationActivated -= HandleNotificationActivated;
+        if (_criticalAlertView != null)
+        {
+            _criticalAlertView.OnPostponeRequested -= HandlePostponeWarningRequested;
+            _criticalAlertView.OnShutdownNowRequested -= HandleCommitShutdownNowRequested;
+        }
         _popoverPainter.OnSelfTestRequested -= HandleSelfTestRequested;
         _popoverPainter.OnToggleBeeperRequested -= HandleToggleBeeperRequested;
         _popoverPainter.OnResumeMonitoringRequested -= Resume;
@@ -437,6 +470,7 @@ public sealed class HostLifecycle : IHostLifecycle
 
         _trayRenderer.Dispose();
         _popoverPainter.Dispose();
+        _criticalAlertView?.Dispose();
         _upsPort.Dispose();
     }
 
@@ -474,6 +508,22 @@ public sealed class HostLifecycle : IHostLifecycle
 
     private void HandlePreShutdownWarningChanged(PreShutdownWarningState state)
     {
+        if (state.IsActive && _shutdownCoordinator.IsWarningActive && !Volatile.Read(ref _isDisposed))
+        {
+            _criticalAlertView?.UpdateWarning(new CriticalAlertContext(
+                state,
+                ResolveAppTheme(),
+                CurrentTelemetry?.InputVoltageAc ?? 0.0,
+                CurrentTelemetry?.BatteryPercentage ?? 0,
+                CurrentTelemetry?.LoadPercentage ?? 0,
+                CurrentTelemetry?.ActiveLoadWatts ?? 0,
+                IsDryRun: _shutdownCoordinator.DryRun));
+        }
+        else
+        {
+            _criticalAlertView?.Dismiss();
+        }
+
         lock (_warningTimerLock)
         {
             if (state.IsActive && _shutdownCoordinator.IsWarningActive && !Volatile.Read(ref _isDisposed))
@@ -493,6 +543,69 @@ public sealed class HostLifecycle : IHostLifecycle
             _warningTimerGeneration++;
             _warningTickTimer?.Dispose();
             _warningTickTimer = null;
+        }
+    }
+
+    private void NotifyPowerTransition(
+        UpsOperationalState previousState,
+        UpsTelemetry telemetry,
+        bool hadShutdownInitiated)
+    {
+        bool isSpanish = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName
+            .Equals(LocalizationConstants.SpanishCulturePrefix, StringComparison.OrdinalIgnoreCase);
+
+        if (previousState is UpsOperationalState.LineNormal or UpsOperationalState.ChargingAvr &&
+            telemetry.State == UpsOperationalState.OnBattery)
+        {
+            string title = isSpanish ? LocalizationConstants.ToastOutageTitleEs : LocalizationConstants.ToastOutageTitleEn;
+            string bodyTemplate = isSpanish ? LocalizationConstants.ToastOutageBodyEs : LocalizationConstants.ToastOutageBodyEn;
+            string minutesText = telemetry.EstimatedRuntimeMinutes is > 0
+                ? telemetry.EstimatedRuntimeMinutes.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : LocalizationConstants.UnavailablePlaceholder;
+            string body = bodyTemplate
+                .Replace("{battery}", telemetry.BatteryPercentage.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+                .Replace("{minutes}", minutesText, StringComparison.Ordinal);
+            _notificationPort.ShowNotification(title, body, NotificationSeverity.Warning, NotificationKind.PowerOutage);
+        }
+        else if (previousState is UpsOperationalState.OnBattery or UpsOperationalState.BatteryLow &&
+                 telemetry.State is UpsOperationalState.LineNormal or UpsOperationalState.ChargingAvr &&
+                 !hadShutdownInitiated)
+        {
+            _notificationPort.ShowNotification(
+                isSpanish ? LocalizationConstants.ToastRestoreTitleEs : LocalizationConstants.ToastRestoreTitleEn,
+                isSpanish ? LocalizationConstants.ToastRestoreBodyEs : LocalizationConstants.ToastRestoreBodyEn,
+                NotificationSeverity.Info,
+                NotificationKind.AcRestored);
+        }
+    }
+
+    private void HandlePostponeWarningRequested()
+    {
+        _shutdownCoordinator.PostponeWarning();
+    }
+
+    private void HandleCommitShutdownNowRequested()
+    {
+        _shutdownCoordinator.CommitShutdownNow();
+    }
+
+    private void HandleNotificationActivated(string argument)
+    {
+        switch (argument)
+        {
+            case HostConstants.ToastArgOpenPopover:
+            case HostConstants.ToastArgOpenOutages:
+                TogglePopoverFromTray();
+                break;
+            case HostConstants.ToastArgMuteAlarm:
+                HandleToggleBeeperRequested();
+                break;
+            case HostConstants.ToastArgRetryUsb:
+                HandleRetryUsbScanRequested();
+                break;
+            case HostConstants.ToastArgOpenSettings:
+                HandleSettingsRequested();
+                break;
         }
     }
 

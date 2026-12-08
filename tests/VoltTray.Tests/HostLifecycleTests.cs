@@ -104,7 +104,27 @@ public class HostLifecycleTests
         }
     }
     private sealed class FakeShutdownPort : ISafetyShutdownPort { public int Calls { get; private set; } public bool InitiateShutdown(bool d, string r) { Calls++; return true; } public bool AbortShutdown() => true; }
-    private sealed class FakeNotificationPort : INotificationPort { public void ShowNotification(string t, string m, NotificationSeverity s) { } }
+    private sealed class FakeNotificationPort : INotificationPort
+    {
+        public event Action<string>? NotificationActivated;
+        public List<(string Title, string Message, NotificationSeverity Severity, NotificationKind Kind)> Sent { get; } = new();
+        public void ShowNotification(string t, string m, NotificationSeverity s) => Sent.Add((t, m, s, NotificationKind.Generic));
+        public void ShowNotification(string t, string m, NotificationSeverity s, NotificationKind k) => Sent.Add((t, m, s, k));
+        public void RaiseActivated(string arg) => NotificationActivated?.Invoke(arg);
+    }
+    private sealed class MockCriticalAlertView : ICriticalAlertView
+    {
+        public bool IsVisible { get; private set; }
+        public CriticalAlertContext? LastContext { get; private set; }
+        public int DismissCount { get; private set; }
+        public event Action? OnPostponeRequested;
+        public event Action? OnShutdownNowRequested;
+        public void UpdateWarning(CriticalAlertContext context) { IsVisible = true; LastContext = context; }
+        public void Dismiss() { IsVisible = false; DismissCount++; }
+        public void RaisePostpone() => OnPostponeRequested?.Invoke();
+        public void RaiseShutdownNow() => OnShutdownNowRequested?.Invoke();
+        public void Dispose() => Dismiss();
+    }
     private sealed class MockExitDialog : IExitDialogView { public ExitDialogResult Result { get; set; } = ExitDialogResult.Cancel; public ExitDialogResult Show(UITheme t, nint o = 0) => Result; }
 
     private static UpsTelemetry LineNormalTelemetry => TelemetryMother.CreateLineNormal(loadPct: 14, activeWatts: 126, runtimeMinutes: 25);
@@ -630,6 +650,84 @@ public class HostLifecycleTests
 
         Assert.True(port.TryConnectCalls >= 1);
         Assert.Equal(UpsOperationalState.LineNormal, lifecycle.OperationalState);
+    }
+
+    [Fact]
+    public async Task NotificationActivated_RoutesRetryUsbAndOpenSettings_AndCriticalAlertViewTracksWarning()
+    {
+        var port = new MockUpsPort { IsConnected = false, NextTelemetry = LineNormalTelemetry };
+        var tray = new MockTrayIcon();
+        var popover = new MockPopover();
+        var notificationPort = new FakeNotificationPort();
+        var criticalAlert = new MockCriticalAlertView();
+        int settingsRequested = 0;
+
+        using var lifecycle = new HostLifecycle(
+            port,
+            new FakeShutdownPort(),
+            notificationPort,
+            tray,
+            popover,
+            new MockExitDialog(),
+            new FakeScreenPlacementProvider(new ViewRect(0, 0, 1920, 1040), TaskbarEdge.Bottom),
+            criticalAlertView: criticalAlert);
+
+        lifecycle.SettingsRequested += () => settingsRequested++;
+
+        notificationPort.RaiseActivated("open-settings");
+        Assert.Equal(1, settingsRequested);
+
+        notificationPort.RaiseActivated("retry-usb");
+        DateTime deadline = DateTime.UtcNow.AddSeconds(3);
+        while (port.TryConnectCalls == 0 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(20);
+        }
+        Assert.True(port.TryConnectCalls >= 1);
+
+        lifecycle.ShutdownCoordinator.DryRun = false;
+        lifecycle.ShutdownCoordinator.PreShutdownWarningSeconds = 30;
+        UpsTelemetry criticalBattery = TelemetryMother.CreateOnBattery(batteryPct: 15, runtimeMinutes: 15, batV: 22.0);
+        lifecycle.ShutdownCoordinator.Evaluate(criticalBattery);
+        lifecycle.ShutdownCoordinator.Evaluate(criticalBattery);
+        lifecycle.ShutdownCoordinator.Evaluate(criticalBattery);
+        Assert.True(criticalAlert.IsVisible);
+        Assert.NotNull(criticalAlert.LastContext);
+
+        criticalAlert.RaisePostpone();
+        Assert.True(lifecycle.ShutdownCoordinator.IsWarningPostponed);
+        Assert.False(criticalAlert.IsVisible);
+    }
+
+    [Fact]
+    public async Task PollOnceAsync_EmitsPowerOutageAndAcRestoredWithNotificationKind_WithoutDuplicates()
+    {
+        var port = new MockUpsPort { IsConnected = true, NextTelemetry = LineNormalTelemetry };
+        var tray = new MockTrayIcon();
+        var popover = new MockPopover();
+        var notificationPort = new FakeNotificationPort();
+
+        using var lifecycle = new HostLifecycle(
+            port,
+            new FakeShutdownPort(),
+            notificationPort,
+            tray,
+            popover,
+            new MockExitDialog(),
+            new FakeScreenPlacementProvider(new ViewRect(0, 0, 1920, 1040), TaskbarEdge.Bottom));
+
+        await lifecycle.StepAsync();
+        Assert.Empty(notificationPort.Sent);
+
+        port.NextTelemetry = TelemetryMother.CreateOnBattery(batteryPct: 80, runtimeMinutes: 20, batV: 24.5);
+        await lifecycle.StepAsync();
+        Assert.Single(notificationPort.Sent);
+        Assert.Equal(NotificationKind.PowerOutage, notificationPort.Sent[0].Kind);
+
+        port.NextTelemetry = LineNormalTelemetry;
+        await lifecycle.StepAsync();
+        Assert.Equal(2, notificationPort.Sent.Count);
+        Assert.Equal(NotificationKind.AcRestored, notificationPort.Sent[1].Kind);
     }
 
     private sealed class StubContextMenu(ContextMenuAction action) : IContextMenuView

@@ -342,7 +342,8 @@ public sealed class ShutdownCoordinator
             _notificationPort.ShowNotification(
                 "Utility power restored",
                 "Main electrical supply is normal. UPS is operating online.",
-                NotificationSeverity.Info);
+                NotificationSeverity.Info,
+                NotificationKind.AcRestored);
             _shutdownInitiated = false;
         }
 
@@ -354,7 +355,8 @@ public sealed class ShutdownCoordinator
             _notificationPort.ShowNotification(
                 "Weak battery warning",
                 "Battery voltage drop detected while utility power is present. Consider replacing batteries.",
-                NotificationSeverity.Warning);
+                NotificationSeverity.Warning,
+                NotificationKind.WeakBattery);
         }
     }
 
@@ -441,14 +443,16 @@ public sealed class ShutdownCoordinator
             _notificationPort.ShowNotification(
                 "Shutdown simulation (Dry-Run)",
                 "Emergency shutdown condition was met. PC will not shut down due to simulation mode.",
-                NotificationSeverity.Info);
+                NotificationSeverity.Info,
+                NotificationKind.DryRunShutdown);
         }
         else
         {
             _notificationPort.ShowNotification(
                 "Critical low battery",
                 "UPS battery reached critical level. Initiating safe system shutdown.",
-                NotificationSeverity.Critical);
+                NotificationSeverity.Critical,
+                NotificationKind.CriticalLowBattery);
         }
     }
 }
