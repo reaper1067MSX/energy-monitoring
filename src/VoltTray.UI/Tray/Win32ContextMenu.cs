@@ -57,6 +57,7 @@ internal sealed class Win32ContextMenu : IContextMenuView
             string beeperLabel = isSpanish ? LocalizationConstants.MenuMuteAlarmEs : LocalizationConstants.MenuMuteAlarmEn;
             string darkModeLabel = isSpanish ? LocalizationConstants.MenuDarkModeEs : LocalizationConstants.MenuDarkModeEn;
             string compactIconLabel = isSpanish ? LocalizationConstants.MenuCompactIconEs : LocalizationConstants.MenuCompactIconEn;
+            string settingsLabel = isSpanish ? LocalizationConstants.MenuSettingsEs : LocalizationConstants.MenuSettingsEn;
             string exitLabel = isSpanish ? LocalizationConstants.MenuExitEs : LocalizationConstants.MenuExitEn;
 
             AppendStringItem(menuHandle, MENU_ITEM_FLAGS.MF_STRING, Win32UiConstants.MenuCmdOpen, openLabel);
@@ -78,6 +79,8 @@ internal sealed class Win32ContextMenu : IContextMenuView
 
             MENU_ITEM_FLAGS iconModeFlags = MENU_ITEM_FLAGS.MF_STRING | (state.IsCompactIconMode ? MENU_ITEM_FLAGS.MF_CHECKED : 0);
             AppendStringItem(menuHandle, iconModeFlags, Win32UiConstants.MenuCmdToggleIconMode, compactIconLabel);
+
+            AppendStringItem(menuHandle, MENU_ITEM_FLAGS.MF_STRING, Win32UiConstants.MenuCmdSettings, settingsLabel);
 
             PInvoke.AppendMenu(menuHandle, MENU_ITEM_FLAGS.MF_SEPARATOR, 0, default);
             AppendStringItem(menuHandle, MENU_ITEM_FLAGS.MF_STRING, Win32UiConstants.MenuCmdExit, exitLabel);
@@ -120,6 +123,7 @@ internal sealed class Win32ContextMenu : IContextMenuView
                 Win32UiConstants.MenuCmdToggleBeeper => ContextMenuAction.ToggleBeeper,
                 Win32UiConstants.MenuCmdToggleTheme => ContextMenuAction.ToggleTheme,
                 Win32UiConstants.MenuCmdToggleIconMode => ContextMenuAction.ToggleIconMode,
+                Win32UiConstants.MenuCmdSettings => ContextMenuAction.Settings,
                 Win32UiConstants.MenuCmdExit => ContextMenuAction.Exit,
                 _ => ContextMenuAction.None
             };

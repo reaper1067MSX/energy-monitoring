@@ -14,4 +14,8 @@ public static class HostConstants
     public const string TriggerSelfTestOperation = "HostLifecycle.TriggerSelfTest";
     public const string DefaultMutexName = @"Global\VoltTray_SingleInstance_Mutex";
     public const string GlobalMutexPrefix = @"Global\";
+    public const int OvernightMuteStartHour = 23;
+    public const int OvernightMuteEndHour = 7;
+    public const int MinimumPollingIntervalMs = 500;
+    public const int MaximumPollingIntervalMs = 30000;
 }

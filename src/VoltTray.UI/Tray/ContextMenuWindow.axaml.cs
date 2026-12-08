@@ -67,6 +67,9 @@ internal sealed partial class ContextMenuWindow : Window
     private void OnCompactIconClicked(object? sender, RoutedEventArgs e)
         => CloseWithAction(ContextMenuAction.ToggleIconMode);
 
+    private void OnSettingsClicked(object? sender, RoutedEventArgs e)
+        => CloseWithAction(ContextMenuAction.Settings);
+
     private void OnExitClicked(object? sender, RoutedEventArgs e)
         => CloseWithAction(ContextMenuAction.Exit);
 

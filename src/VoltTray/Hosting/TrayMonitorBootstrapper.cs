@@ -27,8 +27,12 @@ public sealed class TrayMonitorBootstrapper : IDisposable
     private TrayIconMode _iconMode;
 
     public IHostLifecycle Lifecycle { get; }
+    public int EffectivePollingIntervalMs { get; }
 
-    public TrayMonitorBootstrapper(TrayMonitorLaunchOptions options, Func<IUpsDevicePort> upsPortFactory)
+    public TrayMonitorBootstrapper(
+        TrayMonitorLaunchOptions options,
+        Func<IUpsDevicePort> upsPortFactory,
+        IUserSettingsStore? settingsStoreOverride = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(upsPortFactory);
@@ -37,10 +41,19 @@ public sealed class TrayMonitorBootstrapper : IDisposable
 
         var services = new ServiceCollection();
         services.AddVoltTrayInfrastructure(() => _rawPort);
+        if (settingsStoreOverride != null)
+        {
+            services.AddSingleton(settingsStoreOverride);
+        }
+
         using ServiceProvider probeProvider = services.BuildServiceProvider();
         IUserSettingsStore initialStore = probeProvider.GetRequiredService<IUserSettingsStore>();
-        _iconMode = ResolveInitialIconMode(options, initialStore);
-        ThemePreference initialThemePreference = initialStore.LoadThemePreference();
+        UserSettings settings = initialStore.Load();
+        _iconMode = ResolveInitialIconMode(options, initialStore, settings);
+        ThemePreference initialThemePreference = settings.ThemePreference;
+        EffectivePollingIntervalMs = options.HasExplicitInterval
+            ? options.PollingIntervalMs
+            : settings.PollingIntervalMs;
 
         services.AddVoltTrayUi(enableTaskbarPill: true, showTrayIcon: _iconMode == TrayIconMode.Short);
 
@@ -83,7 +96,10 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         _ = _serviceProvider.GetRequiredService<TooltipSubscriber>();
         _trayIconView.OnTaskbarCreated += HandleTaskbarCreated;
 
-        Lifecycle.ShutdownCoordinator.DryRun = options.IsDryRun;
+        Lifecycle.ShutdownCoordinator.DryRun = options.IsDryRun || !settings.AutoShutdownEnabled;
+        Lifecycle.ShutdownCoordinator.CriticalBatteryPercentThreshold = settings.CriticalBatteryPercent;
+        Lifecycle.ShutdownCoordinator.PreShutdownWarningSeconds = settings.PreShutdownWarningSeconds;
+        Lifecycle.AutoMuteOvernight = settings.AutoMuteOvernight;
     }
 
     public void Dispose()
@@ -93,7 +109,10 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         _rawPort.Dispose();
     }
 
-    private static TrayIconMode ResolveInitialIconMode(TrayMonitorLaunchOptions options, IUserSettingsStore settingsStore)
+    private static TrayIconMode ResolveInitialIconMode(
+        TrayMonitorLaunchOptions options,
+        IUserSettingsStore settingsStore,
+        UserSettings settings)
     {
         if (options.SelectedIconMode is TrayIconMode explicitMode)
         {
@@ -101,7 +120,7 @@ public sealed class TrayMonitorBootstrapper : IDisposable
             return explicitMode;
         }
 
-        if (settingsStore.LoadIconMode() is TrayIconMode savedMode)
+        if (settings.IconMode is TrayIconMode savedMode)
         {
             return savedMode;
         }

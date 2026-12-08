@@ -11,6 +11,7 @@ internal sealed class CliParseState
     public bool IsDryRun { get; set; }
     public bool EnableTaskbarPill { get; set; }
     public int PollingIntervalMs { get; set; } = ApplicationDefaults.DefaultPollingIntervalMs;
+    public bool HasExplicitInterval { get; set; }
     public UpsModelPreset? SelectedModel { get; set; }
     public TrayIconMode? SelectedIconMode { get; set; }
     public bool IncludeAllHidDevices { get; set; }

@@ -66,7 +66,8 @@ public static class ApplicationOptionsParser
                 state.PollingIntervalMs,
                 state.EnableTaskbarPill,
                 state.SelectedModel,
-                state.SelectedIconMode);
+                state.SelectedIconMode,
+                state.HasExplicitInterval);
     }
 
     private static IReadOnlyDictionary<string, CliFlagRule> BuildFlagRuleRegistry()
@@ -173,6 +174,7 @@ public static class ApplicationOptionsParser
         }
 
         state.PollingIntervalMs = Math.Max(ApplicationDefaults.MinimumPollingIntervalMs, parsedInterval);
+        state.HasExplicitInterval = true;
         return null;
     }
 

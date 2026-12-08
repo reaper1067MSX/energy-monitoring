@@ -188,13 +188,32 @@
         </Grid>
       </Button>
 
+      <Button x:Name="SettingsButton"
+              Classes="menuItem"
+              TabIndex="6"
+              AutomationProperties.Name="{Binding SettingsLabel}"
+              Click="OnSettingsClicked">
+        <Grid ColumnDefinitions="20,*,16" VerticalAlignment="Center">
+          <TemplatedControl Grid.Column="0"
+                            Width="15"
+                            Height="15"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            Template="{DynamicResource IconTemplate.MenuSettings}" />
+          <TextBlock Grid.Column="1"
+                     Text="{Binding SettingsLabel}"
+                     FontSize="12.5"
+                     VerticalAlignment="Center"
+                     Margin="6,0,0,0" />
+        </Grid>
+      </Button>
+
       <Border Height="1"
               Margin="4,3"
               Background="{DynamicResource DividerBrush}" />
 
       <Button x:Name="ExitButton"
               Classes="menuItem"
-              TabIndex="6"
+              TabIndex="7"
               Foreground="{DynamicResource DangerBrush}"
               AutomationProperties.Name="{Binding ExitLabel}"
               Click="OnExitClicked">

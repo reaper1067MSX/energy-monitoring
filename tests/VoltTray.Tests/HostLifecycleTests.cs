@@ -495,4 +495,122 @@ public class HostLifecycleTests
         Assert.Equal(0, shutdown.Calls);
         Assert.Equal(3, lifecycle.ShutdownCoordinator.WarningSecondsRemaining);
     }
+
+    [Fact]
+    public void HostLifecycle_ContextMenuSettingsAction_RaisesSettingsRequested()
+    {
+        using var port = new MockUpsPort();
+        using var tray = new MockTrayIcon();
+        using var popover = new MockPopover();
+        var menu = new StubContextMenu(ContextMenuAction.Settings);
+        using var lifecycle = new HostLifecycle(
+            port,
+            null,
+            null,
+            tray,
+            popover,
+            contextMenu: menu);
+
+        int requestedCount = 0;
+        lifecycle.SettingsRequested += () => requestedCount++;
+
+        tray.RaiseContextMenuRequested();
+
+        Assert.Equal(1, requestedCount);
+    }
+
+    [Fact]
+    public async Task HostLifecycle_AutoMuteOvernight_MutesAtNight_RespectsManualOverride_AndRestoresAtMorning()
+    {
+        using var port = new MockUpsPort();
+        using var tray = new MockTrayIcon();
+        using var popover = new MockPopover();
+        using var lifecycle = new HostLifecycle(port, new FakeShutdownPort(), new FakeNotificationPort(), tray, popover)
+        {
+            AutoMuteOvernight = true
+        };
+
+        TimeSpan localOffset = DateTimeOffset.Now.Offset;
+        var night2305 = new DateTimeOffset(2026, 12, 7, 23, 5, 0, localOffset);
+        var night2315 = new DateTimeOffset(2026, 12, 7, 23, 15, 0, localOffset);
+        var morning0705 = new DateTimeOffset(2026, 12, 8, 7, 5, 0, localOffset);
+
+        port.NextTelemetry = LineNormalTelemetry with { IsBeeperMuted = false };
+        await lifecycle.StepAsync(now: night2305);
+        await Task.Delay(50);
+        Assert.Equal(1, port.ToggleBeeperCalls);
+
+        // Simulate user manually unmuting via popover during the same overnight window
+        popover.RaiseToggleBeeperRequested();
+        await Task.Delay(50);
+        Assert.Equal(2, port.ToggleBeeperCalls);
+
+        port.NextTelemetry = LineNormalTelemetry with { IsBeeperMuted = false };
+        await lifecycle.StepAsync(now: night2315);
+        await Task.Delay(50);
+        Assert.Equal(2, port.ToggleBeeperCalls);
+
+        // Next morning with muted telemetry: auto-restores alarm once
+        port.NextTelemetry = LineNormalTelemetry with { IsBeeperMuted = true };
+        await lifecycle.StepAsync(now: morning0705);
+        await Task.Delay(50);
+        Assert.Equal(3, port.ToggleBeeperCalls);
+    }
+
+    [Fact]
+    public void TrayMonitorBootstrapper_AppliesPersistedSettings_AndRespectsCliPrecedence()
+    {
+        var store = new InMemoryUserSettingsStore(new UserSettings(
+            SelectedModel: UpsModelPreset.ForzaNt2401Pro,
+            IconMode: TrayIconMode.Short,
+            ThemePreference: ThemePreference.Dark,
+            PollingIntervalMs: 2500,
+            AutoShutdownEnabled: false,
+            CriticalBatteryPercent: 18,
+            PreShutdownWarningSeconds: 30,
+            StartWithWindows: false,
+            AutoMuteOvernight: true));
+
+        using var fromSettings = new TrayMonitorBootstrapper(
+            new TrayMonitorLaunchOptions(IsSimulation: true, IsDryRun: false, PollingIntervalMs: ApplicationDefaults.DefaultPollingIntervalMs, HasExplicitInterval: false),
+            () => new MockUpsPort(),
+            store);
+
+        Assert.True(fromSettings.Lifecycle.ShutdownCoordinator.DryRun);
+        Assert.Equal(18, fromSettings.Lifecycle.ShutdownCoordinator.CriticalBatteryPercentThreshold);
+        Assert.Equal(30, fromSettings.Lifecycle.ShutdownCoordinator.PreShutdownWarningSeconds);
+        Assert.True(fromSettings.Lifecycle.AutoMuteOvernight);
+        Assert.Equal(2500, fromSettings.EffectivePollingIntervalMs);
+
+        var autoShutdownStore = new InMemoryUserSettingsStore(new UserSettings(
+            PollingIntervalMs: 4000,
+            AutoShutdownEnabled: true));
+
+        using var cliOverrides = new TrayMonitorBootstrapper(
+            new TrayMonitorLaunchOptions(IsSimulation: true, IsDryRun: true, PollingIntervalMs: 1200, HasExplicitInterval: true),
+            () => new MockUpsPort(),
+            autoShutdownStore);
+
+        Assert.True(cliOverrides.Lifecycle.ShutdownCoordinator.DryRun);
+        Assert.Equal(1200, cliOverrides.EffectivePollingIntervalMs);
+    }
+
+    private sealed class StubContextMenu(ContextMenuAction action) : IContextMenuView
+    {
+        public ContextMenuAction Show(ContextMenuState state, nint ownerHandle = 0) => action;
+    }
+
+    private sealed class InMemoryUserSettingsStore(UserSettings initial) : IUserSettingsStore
+    {
+        private UserSettings _settings = initial;
+
+        public UserSettings Load() => _settings;
+        public void Save(UserSettings settings) => _settings = settings;
+        public UpsModelPreset? LoadSelectedModel() => _settings.SelectedModel;
+        public void SaveSelectedModel(UpsModelPreset preset) => _settings = _settings with { SelectedModel = preset };
+        public TrayIconMode? LoadIconMode() => _settings.IconMode;
+        public void SaveIconMode(TrayIconMode mode) => _settings = _settings with { IconMode = mode };
+        public ThemePreference LoadThemePreference() => _settings.ThemePreference;
+        public void SaveThemePreference(ThemePreference preference) => _settings = _settings with { ThemePreference = preference };
+    }
 }

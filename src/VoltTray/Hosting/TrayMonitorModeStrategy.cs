@@ -35,7 +35,7 @@ public sealed class TrayMonitorModeStrategy : IApplicationModeStrategy
                 var bootstrapper = new TrayMonitorBootstrapper(_options, () => CreateUpsDevicePort(_options, modelProfile));
                 IHostLifecycle lifecycle = bootstrapper.Lifecycle;
                 lifecycle.ExitAction = () => shutdown(ApplicationExitCodes.Success);
-                lifecycle.Start(_options.PollingIntervalMs);
+                lifecycle.Start(bootstrapper.EffectivePollingIntervalMs);
                 return bootstrapper;
             });
         }

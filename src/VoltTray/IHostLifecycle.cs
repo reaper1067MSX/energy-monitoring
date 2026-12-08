@@ -12,9 +12,13 @@ public interface IHostLifecycle : IDisposable
     IEventBus EventBus { get; }
     ShutdownCoordinator ShutdownCoordinator { get; }
     Action? ExitAction { get; set; }
+    bool AutoMuteOvernight { get => false; set { } }
+
+    event Action? SettingsRequested { add { } remove { } }
 
     void Start(int intervalMs = ApplicationDefaults.DefaultPollingIntervalMs);
     void Stop();
+    void UpdatePollingInterval(int intervalMs) { }
     void TogglePopoverFromTray(ViewRect? anchorOverride = null);
     void OpenContextMenuFromTray();
 }
