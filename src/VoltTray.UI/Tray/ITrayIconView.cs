@@ -9,6 +9,7 @@ public interface ITrayIconView : IDisposable
     event Action? OnContextMenuRequested;
     event Action? OnTaskbarCreated { add { } remove { } }
     event Action? OnSystemThemeOrPowerChanged { add { } remove { } }
+    event Action? OnGracefulShutdownRequested { add { } remove { } }
 
     nint WindowHandle => 0;
 

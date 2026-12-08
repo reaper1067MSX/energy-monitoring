@@ -128,6 +128,7 @@ public sealed class HostLifecycle : IHostLifecycle
         _trayRenderer.OnTrayIconClicked += HandleTrayIconClicked;
         _trayRenderer.OnContextMenuRequested += HandleContextMenuRequested;
         _trayRenderer.OnSystemThemeOrPowerChanged += HandleSystemThemeOrPowerChanged;
+        _trayRenderer.OnGracefulShutdownRequested += RequestExit;
         _shutdownCoordinator.PreShutdownWarningChanged += HandlePreShutdownWarningChanged;
         _notificationPort.NotificationActivated += HandleNotificationActivated;
         if (_criticalAlertView != null)
@@ -461,6 +462,7 @@ public sealed class HostLifecycle : IHostLifecycle
         _trayRenderer.OnTrayIconClicked -= HandleTrayIconClicked;
         _trayRenderer.OnContextMenuRequested -= HandleContextMenuRequested;
         _trayRenderer.OnSystemThemeOrPowerChanged -= HandleSystemThemeOrPowerChanged;
+        _trayRenderer.OnGracefulShutdownRequested -= RequestExit;
 
         Stop();
         foreach (IDisposable subscription in _subscriptions)

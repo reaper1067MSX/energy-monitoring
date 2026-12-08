@@ -48,6 +48,7 @@ public sealed class TrayRenderer : ITrayIconView, ITrayBalloonPort
     public event Action? OnContextMenuRequested;
     public event Action? OnTaskbarCreated;
     public event Action? OnSystemThemeOrPowerChanged;
+    public event Action? OnGracefulShutdownRequested;
 
     public IntPtr CurrentHIcon
     {
@@ -158,6 +159,12 @@ public sealed class TrayRenderer : ITrayIconView, ITrayBalloonPort
 
     public bool HandleWindowMessage(uint msg, IntPtr wParam, IntPtr lParam)
     {
+        if (msg == PInvoke.WM_CLOSE)
+        {
+            OnGracefulShutdownRequested?.Invoke();
+            return true;
+        }
+
         if (_taskbarCreatedMessage != 0 && msg == _taskbarCreatedMessage)
         {
             Recreate();
