@@ -22,11 +22,11 @@ internal sealed partial class SettingsViewModel : ObservableObject
             SettingsUiConstants.MaxPollingIntervalMs,
             SettingsUiConstants.MinPreShutdownWarningSeconds);
 
-        Copy = SettingsCopy.FromCulture(context.Culture);
+        Copy = SettingsLocalizationProvider.GetCopy(context.Culture);
         ApplyFrom(_persistedSettings);
     }
 
-    public SettingsCopy Copy { get; }
+    public SettingsCopyRecord Copy { get; }
 
     public event Action? CloseRequested;
 

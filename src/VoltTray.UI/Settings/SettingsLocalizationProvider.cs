@@ -3,40 +3,12 @@ using VoltTray.UI.Tokens;
 
 namespace VoltTray.UI.Settings;
 
-internal sealed record SettingsCopy(
-    string Title,
-    string SectionDevice,
-    string ModelLabel,
-    string ModelRestartNotice,
-    string PollingLabel,
-    string TestConnection,
-    string TestingConnection,
-    string SectionSafety,
-    string AutoShutdownLabel,
-    string CriticalBatteryLabel,
-    string WarningSecondsLabel,
-    string SectionAppearance,
-    string ThemeLabel,
-    string ThemeAuto,
-    string ThemeDark,
-    string ThemeLight,
-    string IconModeLabel,
-    string IconModeLarge,
-    string IconModeShort,
-    string TaskbarLinkLabel,
-    string SectionBehavior,
-    string StartWithWindowsLabel,
-    string AutoMuteOvernightLabel,
-    string ResetDefaults,
-    string Cancel,
-    string SaveChanges,
-    string SaveErrorFallback,
-    string TestUnavailable)
+internal static class SettingsLocalizationProvider
 {
-    public static SettingsCopy FromCulture(CultureInfo? culture = null)
+    public static SettingsCopyRecord GetCopy(CultureInfo? culture = null)
     {
         bool isSpanish = UiLocalizationCatalog.IsSpanish(culture);
-        return new SettingsCopy(
+        return new SettingsCopyRecord(
             Title: isSpanish ? LocalizationConstants.SettingsTitleEs : LocalizationConstants.SettingsTitleEn,
             SectionDevice: isSpanish ? LocalizationConstants.SettingsSectionDeviceEs : LocalizationConstants.SettingsSectionDeviceEn,
             ModelLabel: isSpanish ? LocalizationConstants.SettingsModelLabelEs : LocalizationConstants.SettingsModelLabelEn,
