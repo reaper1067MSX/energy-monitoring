@@ -59,6 +59,25 @@ internal static class ThemeResourceTokens
     public const string TrayNoCommBrush = "TrayNoCommBrush";
     public const string TrayIconOutlineBrush = "TrayIconOutlineBrush";
 
+    public const string VtSurfaceBrush = "VtSurfaceBrush";
+    public const string VtOnSurfaceBrush = "VtOnSurfaceBrush";
+    public const string VtSurfaceInsetBrush = "VtSurfaceInsetBrush";
+    public const string VtSurfaceSubtleBrush = "VtSurfaceSubtleBrush";
+    public const string VtBorderBrush = "VtBorderBrush";
+    public const string VtBorderSubtleBrush = "VtBorderSubtleBrush";
+    public const string VtTextMutedBrush = "VtTextMutedBrush";
+    public const string VtAccentBrush = "VtAccentBrush";
+    public const string VtOnAccentBrush = "VtOnAccentBrush";
+    public const string VtAccentTintBrush = "VtAccentTintBrush";
+    public const string VtOkBrush = "VtOkBrush";
+    public const string VtOkTintBrush = "VtOkTintBrush";
+    public const string VtWarningBrush = "VtWarningBrush";
+    public const string VtWarningTintBrush = "VtWarningTintBrush";
+    public const string VtDangerBrush = "VtDangerBrush";
+    public const string VtDangerSolidBrush = "VtDangerSolidBrush";
+    public const string VtOnDangerSolidBrush = "VtOnDangerSolidBrush";
+    public const string VtDangerTintBrush = "VtDangerTintBrush";
+
     public static readonly string[] AllBrushKeys =
     [
         SurfaceBrush,
@@ -113,6 +132,24 @@ internal static class ThemeResourceTokens
         TrayFaultBrush,
         TrayFaultDetailBrush,
         TrayNoCommBrush,
-        TrayIconOutlineBrush
+        TrayIconOutlineBrush,
+        VtSurfaceBrush,
+        VtOnSurfaceBrush,
+        VtSurfaceInsetBrush,
+        VtSurfaceSubtleBrush,
+        VtBorderBrush,
+        VtBorderSubtleBrush,
+        VtTextMutedBrush,
+        VtAccentBrush,
+        VtOnAccentBrush,
+        VtAccentTintBrush,
+        VtOkBrush,
+        VtOkTintBrush,
+        VtWarningBrush,
+        VtWarningTintBrush,
+        VtDangerBrush,
+        VtDangerSolidBrush,
+        VtOnDangerSolidBrush,
+        VtDangerTintBrush
     ];
 }

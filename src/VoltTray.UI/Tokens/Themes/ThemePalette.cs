@@ -19,4 +19,13 @@ public sealed record ThemePalette(
     string OkChipText,
     string ToggleKnobOn,
     string Taskbar,
-    string Icon);
+    string Icon,
+    string SurfaceSubtle = "",
+    string BorderSubtle = "",
+    string AccentTint = "",
+    string WarningTint = "",
+    string DangerSolid = "",
+    string OnDangerSolid = "#FFFFFF",
+    string DangerTint = "",
+    string OnOk = "#FFFFFF",
+    string OnDanger = "#FFFFFF");

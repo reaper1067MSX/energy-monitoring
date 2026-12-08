@@ -23,5 +23,25 @@ public static class LayoutTokens
     public const int FallbackScreenWidthPx = 1920;
     public const int FallbackScreenHeightPx = 1080;
 
+    public const int UnitXs = 4;
+    public const int UnitSm = 8;
+    public const int UnitGap = 10;
+    public const int SectionGap = 12;
+    public const int OuterPad = 16;
+    public const int RadiusXs = 6;
+    public const int RadiusSm = 8;
+    public const int RadiusMd = 12;
+    public const int RadiusLg = 16;
+    public const int RadiusFull = 9999;
+    public const int SettingsWidth = 520;
+    public const int ModalButtonHeight = 36;
+    public const int CriticalAlertWidth = 420;
+    public const int ToastWidth = 364;
+    public const int StitchPopoverWidth = 400;
+    public const int StitchMenuWidth = 232;
+    public const int StitchMenuItemHeight = 32;
+    public const int StitchExitDialogWidth = 380;
+    public const int StitchActionButtonHeight = 40;
+
     public static readonly int[] TrayIconPx = [16, 20, 24, 32];
 }

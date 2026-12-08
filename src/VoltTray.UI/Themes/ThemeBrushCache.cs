@@ -202,6 +202,25 @@ internal sealed class ThemeBrushCache
             ParseBrush(isLight ? palette.OnWarning : SvgIconConstants.DefaultFaultDetailHex));
         Register(ThemeResourceTokens.TrayNoCommBrush, ParseBrush(defaultTrayColor));
         Register(ThemeResourceTokens.TrayIconOutlineBrush, ParseBrush(palette.Icon));
+
+        Register(ThemeResourceTokens.VtSurfaceBrush, ParseBrush(palette.Surface));
+        Register(ThemeResourceTokens.VtOnSurfaceBrush, ParseBrush(palette.Text));
+        Register(ThemeResourceTokens.VtSurfaceInsetBrush, ParseBrush(palette.SurfaceInset));
+        Register(ThemeResourceTokens.VtSurfaceSubtleBrush, ParseBrush(string.IsNullOrEmpty(palette.SurfaceSubtle) ? palette.Hover : palette.SurfaceSubtle));
+        Register(ThemeResourceTokens.VtBorderBrush, ParseBrush(palette.Border));
+        Register(ThemeResourceTokens.VtBorderSubtleBrush, ParseBrush(string.IsNullOrEmpty(palette.BorderSubtle) ? palette.Border : palette.BorderSubtle));
+        Register(ThemeResourceTokens.VtTextMutedBrush, ParseBrush(palette.TextMuted));
+        Register(ThemeResourceTokens.VtAccentBrush, ParseBrush(palette.Accent));
+        Register(ThemeResourceTokens.VtOnAccentBrush, ParseBrush(palette.OnAccent));
+        Register(ThemeResourceTokens.VtAccentTintBrush, ParseBrush(string.IsNullOrEmpty(palette.AccentTint) ? palette.Hover : palette.AccentTint));
+        Register(ThemeResourceTokens.VtOkBrush, ParseBrush(palette.Ok));
+        Register(ThemeResourceTokens.VtOkTintBrush, ParseBrush(palette.OkChipBg));
+        Register(ThemeResourceTokens.VtWarningBrush, ParseBrush(palette.Warning));
+        Register(ThemeResourceTokens.VtWarningTintBrush, ParseBrush(string.IsNullOrEmpty(palette.WarningTint) ? palette.OkChipBg : palette.WarningTint));
+        Register(ThemeResourceTokens.VtDangerBrush, ParseBrush(palette.Danger));
+        Register(ThemeResourceTokens.VtDangerSolidBrush, ParseBrush(string.IsNullOrEmpty(palette.DangerSolid) ? palette.Danger : palette.DangerSolid));
+        Register(ThemeResourceTokens.VtOnDangerSolidBrush, ParseBrush(palette.OnDangerSolid));
+        Register(ThemeResourceTokens.VtDangerTintBrush, ParseBrush(string.IsNullOrEmpty(palette.DangerTint) ? palette.OkChipBg : palette.DangerTint));
     }
 
     private void Register(string key, IBrush brush) => _brushes[key] = brush;
