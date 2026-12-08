@@ -12,4 +12,6 @@ internal sealed record FiveDaySlotItem(
     string TooltipText,
     IBrush ValueBrush,
     IBrush PcOffStrokeBrush,
-    IBrush PcOffFillBrush);
+    IBrush PcOffFillBrush,
+    double BarHeight,
+    IBrush BarFillBrush);

@@ -52,7 +52,8 @@ public class SplitCockpitPresenter
         UITheme theme,
         TelemetryHistorySnapshot? history = null,
         bool isDryRun = false,
-        int? pausedMinutesRemaining = null)
+        int? pausedMinutesRemaining = null,
+        int? criticalShutdownPercentThreshold = null)
     {
         if (_popover.IsVisible)
         {
@@ -60,7 +61,16 @@ public class SplitCockpitPresenter
         }
         else if (CurrentTelemetry != null)
         {
-            _popover.Show(CurrentTelemetry, theme, iconRect, edge, workArea, history, isDryRun, pausedMinutesRemaining);
+            _popover.Show(
+                CurrentTelemetry,
+                theme,
+                iconRect,
+                edge,
+                workArea,
+                history,
+                isDryRun,
+                pausedMinutesRemaining,
+                criticalShutdownPercentThreshold);
         }
     }
 

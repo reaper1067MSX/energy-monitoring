@@ -30,22 +30,11 @@ internal sealed partial class PopoverWindow : Window
         DetachViewModel();
         _attachedViewModel = viewModel;
         DataContext = viewModel;
-        viewModel.PlotDataUpdated += RefreshPlot;
         UpdateSurfaceTransparency();
-        RefreshPlot();
     }
 
-    public void RefreshPlot()
+    public void CloseAndDetach()
     {
-        if (_attachedViewModel is { IsFiveDaysVisible: true } vm)
-        {
-            FiveDayPlotBinder.Bind(FiveDayPlot, vm.FiveDaySlotItems, vm.Theme);
-        }
-    }
-
-    public void ClearPlotAndClose()
-    {
-        FiveDayPlotBinder.Clear(FiveDayPlot);
         DetachViewModel();
         Content = null;
         _transparencyProvider = null;
@@ -103,7 +92,6 @@ internal sealed partial class PopoverWindow : Window
     {
         if (_attachedViewModel is not null)
         {
-            _attachedViewModel.PlotDataUpdated -= RefreshPlot;
             _attachedViewModel.ClearCollections();
             _attachedViewModel = null;
         }

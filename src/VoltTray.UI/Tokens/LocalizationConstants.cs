@@ -336,4 +336,18 @@ public static class LocalizationConstants
     public const string SettingsSaveErrorFallbackEs = "No se pudo guardar la configuración.";
     public const string SettingsTestUnavailableEn = "Connection test is unavailable in this host mode.";
     public const string SettingsTestUnavailableEs = "La prueba de conexión no está disponible en este modo.";
+
+    public const string BrandTitle = "VoltTray";
+    public const string ShutdownEtaFormatEn = "Shutdown ({0}%): ~{1} min";
+    public const string ShutdownEtaFormatEs = "Apagado ({0}%): ~{1} min";
+    public const string NoCommCardTitleEn = "USB connection lost";
+    public const string NoCommCardTitleEs = "Conexión USB perdida";
+    public const string NoCommCardSubtitleEn = "Check the USB cable or retry scanning.";
+    public const string NoCommCardSubtitleEs = "Verifica el cable USB o reintenta el escaneo.";
+    public const string RetryUsbScanEn = "Retry USB scan";
+    public const string RetryUsbScanEs = "Reintentar USB";
+    public const string OpenSettingsEn = "Open Settings";
+    public const string OpenSettingsEs = "Abrir Configuración";
+    public const string ThemeToggleTooltipEn = "Toggle theme";
+    public const string ThemeToggleTooltipEs = "Cambiar tema";
 }

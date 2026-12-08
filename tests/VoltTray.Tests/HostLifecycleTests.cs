@@ -68,6 +68,8 @@ public class HostLifecycleTests
     {
         public event Action? OnSelfTestRequested;
         public event Action? OnToggleBeeperRequested;
+        public event Action? OnThemeToggleRequested;
+        public event Action? OnRetryUsbScanRequested;
 
         public bool IsVisible { get; set; }
         public UITheme CurrentTheme { get; set; } = UITheme.Dark;
@@ -89,6 +91,8 @@ public class HostLifecycleTests
         public void Hide() => IsVisible = false;
         public void RaiseSelfTestRequested() => OnSelfTestRequested?.Invoke();
         public void RaiseToggleBeeperRequested() => OnToggleBeeperRequested?.Invoke();
+        public void RaiseThemeToggleRequested() => OnThemeToggleRequested?.Invoke();
+        public void RaiseRetryUsbScanRequested() => OnRetryUsbScanRequested?.Invoke();
         public void Dispose() => Hide();
     }
 
@@ -593,6 +597,39 @@ public class HostLifecycleTests
 
         Assert.True(cliOverrides.Lifecycle.ShutdownCoordinator.DryRun);
         Assert.Equal(1200, cliOverrides.EffectivePollingIntervalMs);
+    }
+
+    [Fact]
+    public async Task PopoverThemeToggle_AndRetryUsbScan_RouteToHostLifecycle()
+    {
+        var port = new MockUpsPort { IsConnected = false, NextTelemetry = LineNormalTelemetry };
+        var tray = new MockTrayIcon();
+        var popover = new MockPopover();
+        ThemePreference? savedPreference = null;
+        using var lifecycle = new HostLifecycle(
+            port,
+            new FakeShutdownPort(),
+            new FakeNotificationPort(),
+            tray,
+            popover,
+            new MockExitDialog(),
+            new FakeScreenPlacementProvider(new ViewRect(0, 0, 1920, 1040), TaskbarEdge.Bottom),
+            appThemeProvider: () => UITheme.Dark,
+            initialThemePreference: ThemePreference.Dark,
+            onThemePreferenceChanged: pref => savedPreference = pref);
+
+        popover.RaiseThemeToggleRequested();
+        Assert.Equal(ThemePreference.Light, savedPreference);
+
+        popover.RaiseRetryUsbScanRequested();
+        DateTime deadline = DateTime.UtcNow.AddSeconds(3);
+        while (port.TryConnectCalls == 0 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(20);
+        }
+
+        Assert.True(port.TryConnectCalls >= 1);
+        Assert.Equal(UpsOperationalState.LineNormal, lifecycle.OperationalState);
     }
 
     private sealed class StubContextMenu(ContextMenuAction action) : IContextMenuView

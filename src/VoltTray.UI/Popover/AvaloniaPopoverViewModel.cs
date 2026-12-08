@@ -29,7 +29,9 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
     public event Action? SelfTestRequested;
     public event Action? ToggleBeeperRequested;
     public event Action? ResumeMonitoringRequested;
-    public event Action? PlotDataUpdated;
+    public event Action? SettingsRequested;
+    public event Action? ThemeToggleRequested;
+    public event Action? RetryUsbScanRequested;
 
     public UITheme Theme { get; private set; } = UITheme.Dark;
     public UpsOperationalState State { get; private set; } = UpsOperationalState.LineNormal;
@@ -39,12 +41,23 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
     [ObservableProperty] public partial IBrush CardSurfaceBrush { get; set; } = Brushes.Transparent;
     [ObservableProperty] public partial IBrush InsetSurfaceBrush { get; set; } = Brushes.Transparent;
 
+    [ObservableProperty] public partial string BrandTitle { get; set; } = LocalizationConstants.BrandTitle;
     [ObservableProperty] public partial string Title { get; set; } = ApplicationDefaults.DefaultUpsDisplayName;
     [ObservableProperty] public partial string BankSubtitle { get; set; } = string.Empty;
     [ObservableProperty] public partial string StatusLabel { get; set; } = string.Empty;
     [ObservableProperty] public partial IBrush ChipBackgroundBrush { get; set; } = Brushes.Transparent;
     [ObservableProperty] public partial IBrush ChipForegroundBrush { get; set; } = Brushes.White;
     [ObservableProperty] public partial bool IsOnlineStatusIconVisible { get; set; }
+    [ObservableProperty] public partial bool IsDarkTheme { get; set; } = true;
+    [ObservableProperty] public partial string ThemeToggleTooltip { get; set; } = LocalizationConstants.ThemeToggleTooltipEn;
+
+    [ObservableProperty] public partial bool IsNoCommState { get; set; }
+    [ObservableProperty] public partial string NoCommTitle { get; set; } = LocalizationConstants.NoCommCardTitleEn;
+    [ObservableProperty] public partial string NoCommSubtitle { get; set; } = LocalizationConstants.NoCommCardSubtitleEn;
+    [ObservableProperty] public partial string RetryUsbScanLabel { get; set; } = LocalizationConstants.RetryUsbScanEn;
+    [ObservableProperty] public partial string OpenSettingsLabel { get; set; } = LocalizationConstants.OpenSettingsEn;
+    [ObservableProperty] public partial bool HasShutdownEta { get; set; }
+    [ObservableProperty] public partial string ShutdownEtaText { get; set; } = string.Empty;
 
     [ObservableProperty] public partial bool IsDryRun { get; set; }
     [ObservableProperty] public partial string DryRunBadgeLabel { get; set; } = LocalizationConstants.StatusDryRunBadgeEn;
@@ -198,7 +211,8 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
         TelemetryHistorySnapshot? history,
         bool isDryRun,
         int? pausedMinutesRemaining,
-        CultureInfo culture)
+        CultureInfo culture,
+        int? criticalShutdownPercentThreshold = null)
     {
         ArgumentNullException.ThrowIfNull(telemetry);
         ArgumentNullException.ThrowIfNull(culture);
@@ -207,7 +221,9 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
         _lastHistory = history;
         _culture = culture;
         Theme = theme;
+        IsDarkTheme = theme == UITheme.Dark;
         State = telemetry.State;
+        IsNoCommState = telemetry.State == UpsOperationalState.CommunicationsLost;
         IsDryRun = isDryRun;
 
         ApplyLocalizedStaticLabels(culture);
@@ -223,11 +239,9 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
         IsOnlineStatusIconVisible = telemetry.State == UpsOperationalState.LineNormal;
 
         UpdateOperationalBanners(telemetry.State, pausedMinutesRemaining, brushes, culture);
-        UpdateElectricalMetrics(telemetry, baseModel, history, brushes, culture);
+        UpdateElectricalMetrics(telemetry, baseModel, history, brushes, culture, criticalShutdownPercentThreshold);
         UpdateHistoryView(history, brushes, culture);
         UpdateActionDock(telemetry, baseModel, brushes);
-
-        PlotDataUpdated?.Invoke();
     }
 
     public void ApplyTransparency(bool useTransparentSurface)
@@ -264,6 +278,15 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsPausedBannerVisible))]
     private void ResumeMonitoring() => ResumeMonitoringRequested?.Invoke();
 
+    [RelayCommand]
+    private void ToggleTheme() => ThemeToggleRequested?.Invoke();
+
+    [RelayCommand]
+    private void RetryUsbScan() => RetryUsbScanRequested?.Invoke();
+
+    [RelayCommand]
+    private void OpenSettings() => SettingsRequested?.Invoke();
+
     private void SetActiveTab(HistoryViewTab tab)
     {
         if (_activeTab == tab)
@@ -274,7 +297,6 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
         _activeTab = tab;
         ThemeBrushCache brushes = ThemeBrushCache.ForTheme(Theme);
         UpdateHistoryView(_lastHistory, brushes, _culture);
-        PlotDataUpdated?.Invoke();
     }
 
     private void ApplyThemeBrushes(UITheme theme)
@@ -288,6 +310,18 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
 
     private void ApplyLocalizedStaticLabels(CultureInfo culture)
     {
+        BrandTitle = LocalizationConstants.BrandTitle;
+        ThemeToggleTooltip = UiLocalizationCatalog.Resolve(
+            LocalizationConstants.ThemeToggleTooltipEn, LocalizationConstants.ThemeToggleTooltipEs, culture);
+        NoCommTitle = UiLocalizationCatalog.Resolve(
+            LocalizationConstants.NoCommCardTitleEn, LocalizationConstants.NoCommCardTitleEs, culture);
+        NoCommSubtitle = UiLocalizationCatalog.Resolve(
+            LocalizationConstants.NoCommCardSubtitleEn, LocalizationConstants.NoCommCardSubtitleEs, culture);
+        RetryUsbScanLabel = UiLocalizationCatalog.Resolve(
+            LocalizationConstants.RetryUsbScanEn, LocalizationConstants.RetryUsbScanEs, culture);
+        OpenSettingsLabel = UiLocalizationCatalog.Resolve(
+            LocalizationConstants.OpenSettingsEn, LocalizationConstants.OpenSettingsEs, culture);
+
         DryRunBadgeLabel = UiLocalizationCatalog.Resolve(
             LocalizationConstants.StatusDryRunBadgeEn, LocalizationConstants.StatusDryRunBadgeEs, culture);
         DryRunBannerText = UiLocalizationCatalog.Resolve(
@@ -467,7 +501,8 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
         PopoverViewModel baseModel,
         TelemetryHistorySnapshot? history,
         ThemeBrushCache brushes,
-        CultureInfo culture)
+        CultureInfo culture,
+        int? criticalShutdownPercentThreshold)
     {
         GridStateBrush = brushes.ResolveGridStateBrush(telemetry.State);
         InputVoltageBrush = telemetry.State == UpsOperationalState.ChargingAvr
@@ -483,6 +518,8 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
 
         if (telemetry.State == UpsOperationalState.CommunicationsLost)
         {
+            HasShutdownEta = false;
+            ShutdownEtaText = string.Empty;
             InputVoltageText = LocalizationConstants.UnavailablePlaceholder;
             OutputVoltageText = LocalizationConstants.UnavailablePlaceholder;
             FrequencyText = LocalizationConstants.UnavailablePlaceholder;
@@ -551,6 +588,27 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
             ? FormattableString.Invariant($"{baseModel.BankEnergyWhText} · {baseModel.LoadPercentageText} {loadSuffix}")
             : FormattableString.Invariant($"{baseModel.LoadPercentageText} {loadSuffix}");
 
+        bool showEta = telemetry.State is UpsOperationalState.OnBattery or UpsOperationalState.BatteryLow
+            && criticalShutdownPercentThreshold is int threshold
+            && telemetry.EstimatedRuntimeMinutes is > 0;
+        if (showEta && criticalShutdownPercentThreshold is int pctThreshold && telemetry.EstimatedRuntimeMinutes is int estMinutes)
+        {
+            int etaMinutes = telemetry.BatteryPercentage > pctThreshold
+                ? Math.Max(1, (int)Math.Round(
+                    estMinutes * (double)(telemetry.BatteryPercentage - pctThreshold) / Math.Max(1, telemetry.BatteryPercentage),
+                    MidpointRounding.AwayFromZero))
+                : 0;
+            string etaFormat = UiLocalizationCatalog.Resolve(
+                LocalizationConstants.ShutdownEtaFormatEn, LocalizationConstants.ShutdownEtaFormatEs, culture);
+            ShutdownEtaText = string.Format(CultureInfo.InvariantCulture, etaFormat, pctThreshold, etaMinutes);
+            HasShutdownEta = true;
+        }
+        else
+        {
+            HasShutdownEta = false;
+            ShutdownEtaText = string.Empty;
+        }
+
         LoadPercentage = baseModel.LoadPercentage;
         LoadPercentageText = baseModel.LoadPercentageText;
         ActiveLoadCeilingText = baseModel.ActiveLoadCeilingText ?? string.Empty;
@@ -611,6 +669,16 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
         IBrush mutedBrush = brushes.GetBrush(ThemeResourceTokens.TextMutedBrush);
 
         int slotCount = PopoverLayoutConstants.HistoryFiveDaySlots;
+        double maxKwh = PopoverLayoutConstants.HistoryBarMinMaxKwh;
+        for (int i = 0; i < slotCount; i++)
+        {
+            DateOnly slotDate = today.AddDays(-(slotCount - 1 - i));
+            if (byDate.TryGetValue(slotDate, out DailyTelemetrySummary? activeSummary) && activeSummary.EnergyKwh > maxKwh)
+            {
+                maxKwh = activeSummary.EnergyKwh;
+            }
+        }
+
         for (int i = 0; i < slotCount; i++)
         {
             DateOnly date = today.AddDays(-(slotCount - 1 - i));
@@ -635,13 +703,23 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
                     TooltipText: pcOffTip,
                     ValueBrush: mutedBrush,
                     PcOffStrokeBrush: pcOffStroke,
-                    PcOffFillBrush: pcOffFill));
+                    PcOffFillBrush: pcOffFill,
+                    BarHeight: 0.0,
+                    BarFillBrush: Brushes.Transparent));
                 continue;
             }
 
             double kwh = summary!.EnergyKwh;
             string valueText = PopoverViewModel.FormatEnergyText(kwh);
             MetricSeverity severity = ResolveKwhSeverity(kwh);
+            double ratio = Math.Clamp(kwh / maxKwh, PopoverLayoutConstants.HistoryBarMinHeightRatio, 1.0);
+            double barHeight = Math.Round(ratio * PopoverLayoutConstants.HistoryBarTrackHeight, 1);
+            IBrush barBrush = brushes.GetBrush(severity switch
+            {
+                MetricSeverity.Critical => ThemeResourceTokens.VtDangerBrush,
+                MetricSeverity.Medium => ThemeResourceTokens.VtWarningBrush,
+                _ => ThemeResourceTokens.VtOkBrush
+            });
             string tip = string.Format(
                 CultureInfo.InvariantCulture,
                 UiLocalizationCatalog.Resolve(LocalizationConstants.HistoryBarTooltipFormatEn, LocalizationConstants.HistoryBarTooltipFormatEs, culture),
@@ -656,7 +734,9 @@ internal sealed partial class AvaloniaPopoverViewModel : ObservableObject
                 TooltipText: tip,
                 ValueBrush: brushes.ResolveSeverityBrush(severity),
                 PcOffStrokeBrush: pcOffStroke,
-                PcOffFillBrush: pcOffFill));
+                PcOffFillBrush: pcOffFill,
+                BarHeight: barHeight,
+                BarFillBrush: barBrush));
         }
     }
 
