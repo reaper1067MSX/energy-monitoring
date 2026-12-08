@@ -360,7 +360,7 @@ public class HostLifecycleTests
         using var tray = new MockTrayIcon();
         using var popover = new MockPopover();
         var exitDialog = new MockExitDialog { Result = ExitDialogResult.Cancel };
-        var menu = new Win32ContextMenu(enableNativeMenu: false);
+        var menu = new MutableContextMenu();
 
         using var lifecycle = new HostLifecycle(
             port,
@@ -598,6 +598,13 @@ public class HostLifecycleTests
     private sealed class StubContextMenu(ContextMenuAction action) : IContextMenuView
     {
         public ContextMenuAction Show(ContextMenuState state, nint ownerHandle = 0) => action;
+    }
+
+    private sealed class MutableContextMenu : IContextMenuView
+    {
+        public Func<ContextMenuState, ContextMenuAction>? MockMenuHandler { get; set; }
+        public ContextMenuAction Show(ContextMenuState state, nint ownerHandle = 0)
+            => MockMenuHandler?.Invoke(state) ?? ContextMenuAction.None;
     }
 
     private sealed class InMemoryUserSettingsStore(UserSettings initial) : IUserSettingsStore

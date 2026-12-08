@@ -8,7 +8,7 @@ namespace VoltTray.UI.Dialogs;
 internal sealed partial class ExitDialogWindow : Window
 {
     public ExitDialogWindow()
-        : this(ExitDialog.GetLocalizedCopy())
+        : this(ExitDialogLocalizationProvider.GetCopy())
     {
     }
 

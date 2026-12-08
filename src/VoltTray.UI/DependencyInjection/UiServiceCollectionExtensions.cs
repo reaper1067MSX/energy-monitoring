@@ -25,10 +25,8 @@ public static class UiServiceCollectionExtensions
         services.AddSingleton<IThemeResourceCoordinator, VoltTrayResourceCoordinator>();
         services.AddSingleton<ITransparencyStatusProvider>(sp => new Win32TransparencyStatusProvider(
             sp.GetService<ITelemetryDiagnosticSink>()));
-        services.AddSingleton<ISvgIconLibrary, SkiaSvgIconLibrary>();
         services.AddSingleton<ITrayIconRasterizer, TrayIconRasterizer>();
         services.AddSingleton<INativeIconFactory, Win32NativeIconFactory>();
-        services.AddSingleton<IPopoverSurfaceRenderer>(sp => new SkiaPopoverSurfaceRenderer(sp.GetRequiredService<ISvgIconLibrary>()));
         services.AddSingleton<IScreenPlacementProvider>(sp => new Win32ScreenPlacementProvider(
             sp.GetService<ITelemetryDiagnosticSink>()));
 

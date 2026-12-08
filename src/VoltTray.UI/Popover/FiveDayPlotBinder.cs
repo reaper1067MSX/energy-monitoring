@@ -54,7 +54,7 @@ internal static class FiveDayPlotBinder
                 continue;
             }
 
-            SKColor skColor = HistoryCardRenderer.ResolveKwhColor(slot.EnergyKwh, palette);
+            SKColor skColor = HistoryColorResolver.ResolveKwhColor(slot.EnergyKwh, palette);
             bars.Add(new Bar
             {
                 Position = i,
