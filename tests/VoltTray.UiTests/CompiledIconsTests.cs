@@ -186,8 +186,8 @@ public sealed class CompiledIconsTests
         using WriteableBitmap? frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);
         List<Color> pixels = FramebufferPixelReader.ReadRegionPixels(frame, new PixelRect(0, 0, 24, 24));
-        Color expectedBg = Color.Parse(SvgIconConstants.DefaultOnBatteryBgHex);
-        Color expectedDigits = Color.Parse(SvgIconConstants.DefaultOnBatteryTextHex);
+        Color expectedBg = ((ISolidColorBrush)ThemeBrushCache.Dark.GetBrush(ThemeResourceTokens.TrayOnBatteryBrush)).Color;
+        Color expectedDigits = ((ISolidColorBrush)ThemeBrushCache.Dark.GetBrush(ThemeResourceTokens.OnWarningBrush)).Color;
 
         Assert.Contains(pixels, px => FramebufferPixelReader.ColorApproximatelyMatches(px, expectedBg));
         Assert.Contains(pixels, px => FramebufferPixelReader.ColorApproximatelyMatches(px, expectedDigits));

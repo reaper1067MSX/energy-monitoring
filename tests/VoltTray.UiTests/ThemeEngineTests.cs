@@ -185,6 +185,22 @@ public sealed class ThemeEngineTests
         Assert.Equal(ThemeVariant.Light, standbyApp.RequestedThemeVariant);
     }
 
+    [AvaloniaFact]
+    public void StitchVtBrushTokens_ResolveExactDarkAndLightPaletteValues()
+    {
+        Assert.Equal(Color.Parse("#1B1D24"), ((ISolidColorBrush)ThemeBrushCache.Dark.GetBrush(ThemeResourceTokens.VtSurfaceBrush)).Color);
+        Assert.Equal(Color.Parse("#F4F4F5"), ((ISolidColorBrush)ThemeBrushCache.Dark.GetBrush(ThemeResourceTokens.VtOnSurfaceBrush)).Color);
+        Assert.Equal(Color.Parse("#5BB8E8"), ((ISolidColorBrush)ThemeBrushCache.Dark.GetBrush(ThemeResourceTokens.VtAccentBrush)).Color);
+        Assert.Equal(Color.Parse("#323644"), ((ISolidColorBrush)ThemeBrushCache.Dark.GetBrush(ThemeResourceTokens.VtBorderBrush)).Color);
+        Assert.Equal(Color.Parse("#B8424F"), ((ISolidColorBrush)ThemeBrushCache.Dark.GetBrush(ThemeResourceTokens.VtDangerSolidBrush)).Color);
+
+        Assert.Equal(Color.Parse("#F8FAFC"), ((ISolidColorBrush)ThemeBrushCache.Light.GetBrush(ThemeResourceTokens.VtSurfaceBrush)).Color);
+        Assert.Equal(Color.Parse("#18181B"), ((ISolidColorBrush)ThemeBrushCache.Light.GetBrush(ThemeResourceTokens.VtOnSurfaceBrush)).Color);
+        Assert.Equal(Color.Parse("#0F5E8C"), ((ISolidColorBrush)ThemeBrushCache.Light.GetBrush(ThemeResourceTokens.VtAccentBrush)).Color);
+        Assert.Equal(Color.Parse("#DCE2EC"), ((ISolidColorBrush)ThemeBrushCache.Light.GetBrush(ThemeResourceTokens.VtBorderBrush)).Color);
+        Assert.Equal(Color.Parse("#A83242"), ((ISolidColorBrush)ThemeBrushCache.Light.GetBrush(ThemeResourceTokens.VtDangerSolidBrush)).Color);
+    }
+
     private static Border CreateSwatch(string brushKey, double width, double height) => new()
     {
         Width = width,
