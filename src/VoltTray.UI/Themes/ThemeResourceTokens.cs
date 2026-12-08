@@ -35,7 +35,7 @@ internal static class ThemeResourceTokens
     public const string NeutralChipBgBrush = "NeutralChipBgBrush";
     public const string TooltipBgBrush = "TooltipBgBrush";
     public const string TooltipTextBrush = "TooltipTextBrush";
-    public const string TooltipBorderBrush = "TooltipBorderBrush";
+    public const string TooltipBorderBrush = "VtTooltipBorderBrush";
     public const string TabTrackBrush = "TabTrackBrush";
     public const string TabActiveBgBrush = "TabActiveBgBrush";
     public const string PcOffFillBrush = "PcOffFillBrush";

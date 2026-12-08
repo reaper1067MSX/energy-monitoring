@@ -6,7 +6,7 @@
   <Style Selector="ToolTip">
     <Setter Property="Background" Value="{DynamicResource TooltipBgBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TooltipTextBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource TooltipBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VtTooltipBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="9,6" />
