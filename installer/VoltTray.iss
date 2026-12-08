@@ -64,9 +64,6 @@ const
   GracefulCloseTimeoutMs = 5000;
   GracefulClosePollMs = 100;
 
-function PostMessageW(hWnd: HWND; Msg: UINT; wParam: WPARAM; lParam: LPARAM): BOOL;
-  external 'PostMessageW@user32.dll stdcall';
-
 function RequestGracefulShutdown(): Boolean;
 var
   HostHwnd: HWND;
@@ -75,7 +72,7 @@ begin
   HostHwnd := FindWindowByClassName('{#TrayHostWindowClass}');
   if HostHwnd <> 0 then
   begin
-    PostMessageW(HostHwnd, WM_CLOSE, 0, 0);
+    PostMessage(HostHwnd, WM_CLOSE, 0, 0);
     ElapsedMs := 0;
     while (FindWindowByClassName('{#TrayHostWindowClass}') <> 0) and (ElapsedMs < GracefulCloseTimeoutMs) do
     begin
