@@ -1,4 +1,5 @@
 using System.Globalization;
+using VoltTray.Shared;
 using VoltTray.UI.Tokens;
 
 namespace VoltTray.UI.Tray;
@@ -17,13 +18,23 @@ internal sealed record ContextMenuCopy(
     bool IsBatteryTestEnabled,
     bool IsBeeperMuted,
     bool IsDarkTheme,
-    bool IsCompactIconMode)
+    bool IsCompactIconMode,
+    string HeaderModel = ApplicationDefaults.DefaultUpsDisplayName,
+    string HeaderStatus = LocalizationConstants.StatusOnlineEn,
+    string OpenShortcut = LocalizationConstants.MenuShortcutClick,
+    string BatteryTestShortcut = LocalizationConstants.MenuShortcutTest,
+    string MuteAlarmShortcut = LocalizationConstants.MenuShortcutMute,
+    string SettingsShortcut = LocalizationConstants.MenuShortcutSettings)
 {
     public static ContextMenuCopy FromState(ContextMenuState state, CultureInfo? culture = null)
     {
         ArgumentNullException.ThrowIfNull(state);
 
         bool isSpanish = UiLocalizationCatalog.IsSpanish(culture);
+        string fallbackStatus = state.IsPaused
+            ? (isSpanish ? LocalizationConstants.StatusPausedEs : LocalizationConstants.StatusPausedEn)
+            : (isSpanish ? LocalizationConstants.StatusOnlineEs : LocalizationConstants.StatusOnlineEn);
+
         return new ContextMenuCopy(
             WindowTitle: LocalizationConstants.CardDefaultTitle,
             OpenLabel: isSpanish ? LocalizationConstants.MenuOpenEs : LocalizationConstants.MenuOpenEn,
@@ -38,6 +49,12 @@ internal sealed record ContextMenuCopy(
             IsBatteryTestEnabled: !state.IsTestInProgress,
             IsBeeperMuted: state.IsBeeperMuted,
             IsDarkTheme: state.IsDarkTheme,
-            IsCompactIconMode: state.IsCompactIconMode);
+            IsCompactIconMode: state.IsCompactIconMode,
+            HeaderModel: string.IsNullOrWhiteSpace(state.ModelName)
+                ? ApplicationDefaults.DefaultUpsDisplayName
+                : state.ModelName,
+            HeaderStatus: string.IsNullOrWhiteSpace(state.StatusSummary)
+                ? fallbackStatus
+                : state.StatusSummary);
     }
 }

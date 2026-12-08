@@ -350,4 +350,16 @@ public static class LocalizationConstants
     public const string OpenSettingsEs = "Abrir Configuración";
     public const string ThemeToggleTooltipEn = "Toggle theme";
     public const string ThemeToggleTooltipEs = "Cambiar tema";
+
+    public const string ExitKeepRunningEn = "Keep running";
+    public const string ExitKeepRunningEs = "Seguir ejecutando";
+    public const string ExitConfirmActionEn = "Exit VoltTray";
+    public const string ExitConfirmActionEs = "Salir de VoltTray";
+    public const string ExitCurrentStateLabelEn = "CURRENT UPS STATE";
+    public const string ExitCurrentStateLabelEs = "ESTADO ACTUAL DEL UPS";
+    public const string MenuShortcutClick = "Click";
+    public const string MenuShortcutTest = "T";
+    public const string MenuShortcutMute = "M";
+    public const string MenuShortcutSettings = "Ctrl+,";
+    public const string SettingsHidChipLabel = "USB HID";
 }

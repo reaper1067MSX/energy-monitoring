@@ -8,8 +8,8 @@
         Title="{Binding Title}"
         AutomationProperties.Name="{Binding Title}"
         AutomationProperties.HelpText="{Binding Body}"
-        Width="560"
-        MinHeight="210"
+        Width="380"
+        MinHeight="200"
         SizeToContent="Height"
         ShowInTaskbar="False"
         CanResize="False"
@@ -22,96 +22,107 @@
 
   <Window.Styles>
     <Style Selector="Button.dialogAction">
-      <Setter Property="Height" Value="44" />
-      <Setter Property="MinHeight" Value="44" />
-      <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="12,0" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Cursor" Value="Hand" />
-    </Style>
-
-    <Style Selector="Button.primaryAction">
-      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
     </Style>
 
     <Style Selector="Button.secondaryAction">
       <Setter Property="Background" Value="{DynamicResource ButtonSecondaryBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VtBorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VtOnSurfaceBrush}" />
+    </Style>
+
+    <Style Selector="Button.dangerAction">
+      <Setter Property="Background" Value="{DynamicResource VtDangerSolidBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VtDangerSolidBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource VtOnDangerSolidBrush}" />
     </Style>
   </Window.Styles>
 
-  <Border CornerRadius="8"
-          Background="{DynamicResource SurfaceBrush}"
-          BorderBrush="{DynamicResource FrameBorderBrush}"
+  <Border CornerRadius="16"
+          Background="{DynamicResource VtSurfaceBrush}"
+          BorderBrush="{DynamicResource VtBorderBrush}"
           BorderThickness="1"
-          Padding="16">
-    <StackPanel Spacing="12">
-      <StackPanel Spacing="4">
-        <TextBlock x:Name="TitleText"
-                   Text="{Binding Title}"
-                   FontSize="14"
-                   FontWeight="SemiBold"
-                   Foreground="{DynamicResource TextBrush}"
-                   TextWrapping="Wrap" />
-        <TextBlock x:Name="BodyText"
-                   Text="{Binding Body}"
-                   FontSize="12"
-                   Foreground="{DynamicResource TextMutedBrush}"
-                   TextWrapping="Wrap" />
-      </StackPanel>
+          Padding="18">
+    <StackPanel Spacing="14">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <Border Grid.Column="0"
+                Width="36"
+                Height="36"
+                CornerRadius="12"
+                Background="{DynamicResource VtWarningTintBrush}"
+                VerticalAlignment="Top">
+          <TemplatedControl Width="18"
+                            Height="18"
+                            Foreground="{DynamicResource VtWarningBrush}"
+                            Template="{DynamicResource IconTemplate.DialogWarning}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+          <TextBlock x:Name="TitleText"
+                     Text="{Binding Title}"
+                     FontSize="15"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource VtOnSurfaceBrush}"
+                     TextWrapping="Wrap" />
+          <TextBlock x:Name="BodyText"
+                     Text="{Binding Body}"
+                     FontSize="12"
+                     Foreground="{DynamicResource VtTextMutedBrush}"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
 
-      <StackPanel Spacing="8">
-        <Button x:Name="PauseButton"
-                Classes="dialogAction primaryAction"
+      <Border x:Name="UpsStateSummaryCard"
+              CornerRadius="12"
+              Background="{DynamicResource VtSurfaceInsetBrush}"
+              BorderBrush="{DynamicResource VtBorderBrush}"
+              BorderThickness="1"
+              Padding="12,10"
+              IsVisible="{Binding HasUpsStateSummary}">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding CurrentStateHeader}"
+                     FontSize="9.5"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource VtTextMutedBrush}" />
+          <TextBlock x:Name="UpsStateSummaryText"
+                     Text="{Binding UpsStateSummary}"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource VtOnSurfaceBrush}"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Grid ColumnDefinitions="*,10,*">
+        <Button x:Name="KeepRunningButton"
+                Grid.Column="0"
+                Classes="dialogAction secondaryAction"
                 TabIndex="0"
-                AutomationProperties.Name="{Binding PauseLabel}"
-                AutomationProperties.HelpText="{Binding PauseHelp}"
-                Click="OnPauseClicked">
-          <StackPanel Spacing="1">
-            <TextBlock Text="{Binding PauseLabel}"
-                       FontSize="12"
-                       FontWeight="SemiBold" />
-            <TextBlock Text="{Binding PauseHelp}"
-                       FontSize="10.5"
-                       Opacity="0.88" />
-          </StackPanel>
-        </Button>
+                Content="{Binding KeepRunningLabel}"
+                AutomationProperties.Name="{Binding KeepRunningLabel}"
+                Click="OnCancelClicked" />
 
         <Button x:Name="CloseButton"
-                Classes="dialogAction secondaryAction"
+                Grid.Column="2"
+                Classes="dialogAction dangerAction"
                 TabIndex="1"
-                AutomationProperties.Name="{Binding CloseLabel}"
+                Content="{Binding ExitConfirmLabel}"
+                AutomationProperties.Name="{Binding ExitConfirmLabel}"
                 AutomationProperties.HelpText="{Binding CloseHelp}"
-                Click="OnCloseClicked">
-          <StackPanel Spacing="1">
-            <TextBlock Text="{Binding CloseLabel}"
-                       FontSize="12"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource DangerBrush}" />
-            <TextBlock Text="{Binding CloseHelp}"
-                       FontSize="10.5"
-                       Foreground="{DynamicResource TextMutedBrush}" />
-          </StackPanel>
-        </Button>
-
-        <Button x:Name="CancelButton"
-                Classes="dialogAction secondaryAction"
-                TabIndex="2"
-                HorizontalContentAlignment="Center"
-                AutomationProperties.Name="{Binding CancelLabel}"
-                Click="OnCancelClicked">
-          <TextBlock Text="{Binding CancelLabel}"
-                     FontSize="12"
-                     FontWeight="SemiBold" />
-        </Button>
-      </StackPanel>
+                Click="OnCloseClicked" />
+      </Grid>
     </StackPanel>
   </Border>
 </Window>

@@ -24,7 +24,7 @@ internal sealed partial class ExitDialogWindow : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        PauseButton.Focus();
+        KeepRunningButton.Focus();
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

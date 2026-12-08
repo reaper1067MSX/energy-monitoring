@@ -14,6 +14,7 @@ using VoltTray.Shared;
 using VoltTray.UI.Models;
 using VoltTray.UI.Settings;
 using VoltTray.UI.Themes;
+using VoltTray.UI.Tokens.Primitives;
 using VoltTray.UI.Tokens.Themes;
 
 namespace VoltTray.UiTests;
@@ -36,7 +37,10 @@ public sealed class SettingsWindowTests
 
         Assert.True(view.HasActiveWindow);
         SettingsWindow darkWindow = view.CurrentWindow!;
-        Assert.Equal(520, darkWindow.Bounds.Width, precision: 1);
+        Assert.Equal(LayoutTokens.SettingsWidth, darkWindow.Bounds.Width, precision: 1);
+        Assert.True(darkWindow.CanResize);
+        Assert.Equal(LayoutTokens.SettingsMinWidth, darkWindow.MinWidth, precision: 1);
+        Assert.Equal(LayoutTokens.SettingsMinHeight, darkWindow.MinHeight, precision: 1);
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(darkWindow)));
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(darkWindow.ModelComboBox)));
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(darkWindow.SaveButton)));

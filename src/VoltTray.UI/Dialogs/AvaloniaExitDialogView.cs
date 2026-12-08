@@ -26,6 +26,9 @@ internal sealed class AvaloniaExitDialogView : IExitDialogView
     public Func<UITheme, ExitDialogResult>? MockDialogHandler { get; set; }
 
     public ExitDialogResult Show(UITheme theme, nint ownerHandle = 0)
+        => Show(theme, ownerHandle, upsStateSummary: null);
+
+    public ExitDialogResult Show(UITheme theme, nint ownerHandle, string? upsStateSummary)
     {
         if (MockDialogHandler != null)
         {
@@ -38,24 +41,24 @@ internal sealed class AvaloniaExitDialogView : IExitDialogView
         }
 
         return Dispatcher.UIThread.CheckAccess()
-            ? ShowCore(theme)
-            : Dispatcher.UIThread.Invoke(() => ShowCore(theme));
+            ? ShowCore(theme, upsStateSummary)
+            : Dispatcher.UIThread.Invoke(() => ShowCore(theme, upsStateSummary));
     }
 
-    internal ExitDialogWindow CreateWindow(UITheme theme)
+    internal ExitDialogWindow CreateWindow(UITheme theme, string? upsStateSummary = null)
     {
         if (Application.Current is Application app)
         {
             _resourceCoordinator.EnsureLoaded(app, theme);
         }
 
-        ExitDialogCopy copy = ExitDialogLocalizationProvider.GetCopy(_cultureProvider());
+        ExitDialogCopy copy = ExitDialogLocalizationProvider.GetCopy(_cultureProvider(), upsStateSummary);
         return new ExitDialogWindow(copy);
     }
 
-    private ExitDialogResult ShowCore(UITheme theme)
+    private ExitDialogResult ShowCore(UITheme theme, string? upsStateSummary)
     {
-        ExitDialogWindow window = CreateWindow(theme);
+        ExitDialogWindow window = CreateWindow(theme, upsStateSummary);
         var frame = new DispatcherFrame();
         window.Closed += (_, _) => frame.Continue = false;
 

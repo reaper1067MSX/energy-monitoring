@@ -336,7 +336,8 @@ public sealed class HostLifecycle : IHostLifecycle
 
     public ExitDialogResult ShowExitDialog(UITheme theme = UITheme.Dark, nint ownerHandle = 0)
     {
-        ExitDialogResult result = _exitDialog.Show(theme, ownerHandle);
+        string upsStateSummary = BuildExitStateSummary();
+        ExitDialogResult result = _exitDialog.Show(theme, ownerHandle, upsStateSummary);
         if (result == ExitDialogResult.Pause)
         {
             Pause();
@@ -347,6 +348,23 @@ public sealed class HostLifecycle : IHostLifecycle
         }
 
         return result;
+    }
+
+    private string BuildExitStateSummary()
+    {
+        if (IsPaused)
+        {
+            return UpsOperationalState.Paused.ToString();
+        }
+
+        if (CurrentTelemetry is not { } telemetry)
+        {
+            return OperationalState.ToString();
+        }
+
+        return telemetry.EstimatedRuntimeMinutes is > 0
+            ? FormattableString.Invariant($"{telemetry.State} · {telemetry.BatteryPercentage}% (≈ {telemetry.EstimatedRuntimeMinutes} min)")
+            : FormattableString.Invariant($"{telemetry.State} · {telemetry.BatteryPercentage}%");
     }
 
     public void RequestExit()
@@ -600,12 +618,21 @@ public sealed class HostLifecycle : IHostLifecycle
             return;
         }
 
+        string? modelName = CurrentTelemetry?.BankSpec.Label ?? ApplicationDefaults.DefaultUpsDisplayName;
+        string statusSummary = IsPaused
+            ? UpsOperationalState.Paused.ToString()
+            : (CurrentTelemetry is { } telemetry
+                ? FormattableString.Invariant($"{telemetry.State} · {telemetry.BatteryPercentage}%")
+                : OperationalState.ToString());
+
         var state = new ContextMenuState(
             IsPaused,
             CurrentTelemetry?.IsBeeperMuted ?? false,
             CurrentTelemetry?.IsTestInProgress ?? false,
             ResolveAppTheme() == UITheme.Dark,
-            _isCompactIconModeProvider?.Invoke() ?? false);
+            _isCompactIconModeProvider?.Invoke() ?? false,
+            modelName,
+            statusSummary);
 
         _contextMenu.ShowAsync(state, ApplyContextMenuAction, _trayRenderer.WindowHandle);
     }

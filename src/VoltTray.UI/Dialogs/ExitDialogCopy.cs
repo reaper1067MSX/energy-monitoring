@@ -1,3 +1,5 @@
+using VoltTray.UI.Tokens;
+
 namespace VoltTray.UI.Dialogs;
 
 public sealed record ExitDialogCopy(
@@ -7,4 +9,11 @@ public sealed record ExitDialogCopy(
     string PauseHelp,
     string CloseLabel,
     string CloseHelp,
-    string CancelLabel);
+    string CancelLabel,
+    string KeepRunningLabel = LocalizationConstants.ExitKeepRunningEn,
+    string ExitConfirmLabel = LocalizationConstants.ExitConfirmActionEn,
+    string CurrentStateHeader = LocalizationConstants.ExitCurrentStateLabelEn,
+    string? UpsStateSummary = null)
+{
+    public bool HasUpsStateSummary => !string.IsNullOrWhiteSpace(UpsStateSummary);
+}

@@ -15,11 +15,11 @@ public static class LayoutTokens
     public const int PopoverEdgeMarginPx = 8;
     public const int PopoverDebounceMs = 350;
     public const int DialogWidth = 560;
-    public const int MenuWidth = 268;
-    public const int ButtonHeight = 44;
+    public const int MenuWidth = 232;
+    public const int ButtonHeight = 36;
     public const int ActionButtonHeight = 40;
-    public const int MenuItemHeight = 36;
-    public const int ExitDialogWidth = DialogWidth;
+    public const int MenuItemHeight = 32;
+    public const int ExitDialogWidth = 380;
     public const int ExitDialogHeight = 220;
     public const int FallbackScreenWidthPx = 1920;
     public const int FallbackScreenHeightPx = 1080;
@@ -34,7 +34,10 @@ public static class LayoutTokens
     public const int RadiusMd = 12;
     public const int RadiusLg = 16;
     public const int RadiusFull = 9999;
-    public const int SettingsWidth = 520;
+    public const int SettingsWidth = 600;
+    public const int SettingsHeight = 720;
+    public const int SettingsMinWidth = 520;
+    public const int SettingsMinHeight = 560;
     public const int ModalButtonHeight = 36;
     public const int CriticalAlertWidth = 420;
     public const int ToastWidth = 364;

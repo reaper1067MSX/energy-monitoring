@@ -36,6 +36,7 @@ internal static class SettingsLocalizationProvider
             Cancel: isSpanish ? LocalizationConstants.SettingsCancelEs : LocalizationConstants.SettingsCancelEn,
             SaveChanges: isSpanish ? LocalizationConstants.SettingsSaveEs : LocalizationConstants.SettingsSaveEn,
             SaveErrorFallback: isSpanish ? LocalizationConstants.SettingsSaveErrorFallbackEs : LocalizationConstants.SettingsSaveErrorFallbackEn,
-            TestUnavailable: isSpanish ? LocalizationConstants.SettingsTestUnavailableEs : LocalizationConstants.SettingsTestUnavailableEn);
+            TestUnavailable: isSpanish ? LocalizationConstants.SettingsTestUnavailableEs : LocalizationConstants.SettingsTestUnavailableEn,
+            HidChipLabel: LocalizationConstants.SettingsHidChipLabel);
     }
 }

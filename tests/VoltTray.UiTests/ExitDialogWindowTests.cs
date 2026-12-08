@@ -20,22 +20,23 @@ namespace VoltTray.UiTests;
 public sealed class ExitDialogWindowTests
 {
     [AvaloniaFact]
-    public void ExitDialogWindow_RendersThemeSurface_AndEnforces44PxActionButtons()
+    public void ExitDialogWindow_RendersThemeSurface_AndEnforces36PxActionButtons()
     {
         var view = new AvaloniaExitDialogView(
             new VoltTrayResourceCoordinator(),
             cultureProvider: () => CultureInfo.GetCultureInfo("en-US"));
 
-        ExitDialogWindow window = view.CreateWindow(UITheme.Dark);
+        ExitDialogWindow window = view.CreateWindow(UITheme.Dark, "Online · 100% (≈ 29 min)");
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(DesignTokens.Sizes.ExitDialogWidth, window.Width);
-        Assert.True(window.PauseButton.Bounds.Height >= DesignTokens.Sizes.ButtonHeight);
+        Assert.True(window.KeepRunningButton.Bounds.Height >= DesignTokens.Sizes.ButtonHeight);
         Assert.True(window.CloseButton.Bounds.Height >= DesignTokens.Sizes.ButtonHeight);
-        Assert.True(window.CancelButton.Bounds.Height >= DesignTokens.Sizes.ButtonHeight);
         Assert.Equal(LocalizationConstants.ExitTitleEn, window.TitleText.Text);
         Assert.Equal(LocalizationConstants.ExitBodyEn, window.BodyText.Text);
+        Assert.True(window.UpsStateSummaryCard.IsVisible);
+        Assert.Equal("Online · 100% (≈ 29 min)", window.UpsStateSummaryText.Text);
 
         using (WriteableBitmap? darkFrame = window.CaptureRenderedFrame())
         {
@@ -55,6 +56,7 @@ public sealed class ExitDialogWindowTests
 
         Assert.Equal(LocalizationConstants.ExitTitleEs, lightWindow.TitleText.Text);
         Assert.Equal(LocalizationConstants.ExitBodyEs, lightWindow.BodyText.Text);
+        Assert.False(lightWindow.UpsStateSummaryCard.IsVisible);
 
         using (WriteableBitmap? lightFrame = lightWindow.CaptureRenderedFrame())
         {
@@ -77,13 +79,13 @@ public sealed class ExitDialogWindowTests
             new VoltTrayResourceCoordinator(),
             cultureProvider: () => CultureInfo.GetCultureInfo("en-US"));
 
-        ExitDialogWindow pauseWin = view.CreateWindow(UITheme.Dark);
-        pauseWin.Show();
+        ExitDialogWindow keepRunningWin = view.CreateWindow(UITheme.Dark);
+        keepRunningWin.Show();
         Dispatcher.UIThread.RunJobs();
-        pauseWin.PauseButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        keepRunningWin.KeepRunningButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(ExitDialogResult.Pause, pauseWin.Result);
-        Assert.False(pauseWin.IsVisible);
+        Assert.Equal(ExitDialogResult.Cancel, keepRunningWin.Result);
+        Assert.False(keepRunningWin.IsVisible);
 
         ExitDialogWindow closeWin = view.CreateWindow(UITheme.Dark);
         closeWin.Show();
@@ -92,14 +94,6 @@ public sealed class ExitDialogWindowTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(ExitDialogResult.Close, closeWin.Result);
         Assert.False(closeWin.IsVisible);
-
-        ExitDialogWindow cancelWin = view.CreateWindow(UITheme.Dark);
-        cancelWin.Show();
-        Dispatcher.UIThread.RunJobs();
-        cancelWin.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Dispatcher.UIThread.RunJobs();
-        Assert.Equal(ExitDialogResult.Cancel, cancelWin.Result);
-        Assert.False(cancelWin.IsVisible);
 
         ExitDialogWindow escWin = view.CreateWindow(UITheme.Dark);
         escWin.Show();
@@ -134,9 +128,8 @@ public sealed class ExitDialogWindowTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window)));
-        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.PauseButton)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.KeepRunningButton)));
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.CloseButton)));
-        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(window.CancelButton)));
 
         window.Close();
         Dispatcher.UIThread.RunJobs();
