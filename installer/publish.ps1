@@ -1,0 +1,103 @@
+[CmdletBinding()]
+param(
+    [string]$Version = "1.0.0",
+    [string]$OutputRoot = "artifacts/release",
+    [switch]$SkipInstaller
+)
+
+$ErrorActionPreference = "Stop"
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$resolvedOutputRoot = if ([System.IO.Path]::IsPathRooted($OutputRoot)) {
+    $OutputRoot
+} else {
+    Join-Path $repoRoot $OutputRoot
+}
+
+$publishDir = Join-Path $resolvedOutputRoot "publish-win-x64"
+if (Test-Path $publishDir) {
+    Remove-Item -Path $publishDir -Recurse -Force
+}
+
+New-Item -ItemType Directory -Path $resolvedOutputRoot -Force | Out-Null
+
+$csproj = Join-Path $repoRoot "src\VoltTray\VoltTray.csproj"
+Write-Host "Publishing VoltTray v$Version (win-x64, self-contained ReadyToRun) to $publishDir..."
+& dotnet publish $csproj `
+    -c Release `
+    -r win-x64 `
+    --self-contained true `
+    -p:PublishReadyToRun=true `
+    -p:DebugType=None `
+    -p:DebugSymbols=false `
+    -p:Version=$Version `
+    -o $publishDir
+
+if ($LASTEXITCODE -ne 0) {
+    throw "dotnet publish failed with exit code $LASTEXITCODE"
+}
+
+Get-ChildItem -Path $publishDir -Filter "*.pdb" -Recurse -File | Remove-Item -Force
+
+$exePath = Join-Path $publishDir "VoltTray.exe"
+if (-not (Test-Path $exePath)) {
+    throw "Expected published binary not found: $exePath"
+}
+
+$signThumbprint = $env:VOLTTRAY_SIGN_CERT_THUMBPRINT
+if (-not [string]::IsNullOrWhiteSpace($signThumbprint)) {
+    $signtool = Get-Command signtool.exe -ErrorAction SilentlyContinue
+    if ($null -eq $signtool) {
+        throw "VOLTTRAY_SIGN_CERT_THUMBPRINT is set, but signtool.exe was not found on PATH."
+    }
+
+    & $signtool.Source sign /sha1 $signThumbprint /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $exePath
+    if ($LASTEXITCODE -ne 0) {
+        throw "signtool failed for $exePath with exit code $LASTEXITCODE"
+    }
+}
+
+$checksumTargets = @($exePath)
+
+if (-not $SkipInstaller) {
+    $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue
+    if ($null -eq $iscc) {
+        $defaultIscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+        if (Test-Path $defaultIscc) {
+            $iscc = Get-Command $defaultIscc
+        }
+    }
+
+    if ($null -eq $iscc) {
+        throw "Inno Setup compiler (iscc.exe) not found. Install Inno Setup 6 or pass -SkipInstaller."
+    }
+
+    $issPath = Join-Path $PSScriptRoot "VoltTray.iss"
+    Write-Host "Building Inno Setup installer from $issPath..."
+    & $iscc.Source "/DMyAppVersion=$Version" "/DPublishDir=$publishDir" "/DOutputDir=$resolvedOutputRoot" $issPath
+    if ($LASTEXITCODE -ne 0) {
+        throw "iscc.exe failed with exit code $LASTEXITCODE"
+    }
+
+    $installerExe = Join-Path $resolvedOutputRoot "VoltTray-Setup-$Version-win-x64.exe"
+    if (Test-Path $installerExe) {
+        if (-not [string]::IsNullOrWhiteSpace($signThumbprint) -and $null -ne $signtool) {
+            & $signtool.Source sign /sha1 $signThumbprint /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $installerExe
+            if ($LASTEXITCODE -ne 0) {
+                throw "signtool failed for $installerExe with exit code $LASTEXITCODE"
+            }
+        }
+        $checksumTargets += $installerExe
+    }
+}
+
+$checksumPath = Join-Path $resolvedOutputRoot "SHA256SUMS.txt"
+$checksumLines = foreach ($target in $checksumTargets) {
+    $hash = (Get-FileHash -Path $target -Algorithm SHA256).Hash.ToLowerInvariant()
+    $name = Split-Path -Leaf $target
+    "$hash  $name"
+}
+$checksumLines | Set-Content -Path $checksumPath -Encoding ASCII
+
+Write-Host "Release artifacts ready in $resolvedOutputRoot"
+Get-Content $checksumPath

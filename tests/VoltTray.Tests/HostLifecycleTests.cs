@@ -44,6 +44,7 @@ public class HostLifecycleTests
     {
         public event Action? OnTrayIconClicked;
         public event Action? OnContextMenuRequested;
+        public event Action? OnGracefulShutdownRequested;
 
         public UpsOperationalState? LastState { get; set; }
         public int LastBatteryPct { get; set; }
@@ -61,6 +62,7 @@ public class HostLifecycleTests
         public ViewRect? TryGetIconRect() => IconRect;
         public void RaiseTrayIconClicked() => OnTrayIconClicked?.Invoke();
         public void RaiseContextMenuRequested() => OnContextMenuRequested?.Invoke();
+        public void RaiseGracefulShutdownRequested() => OnGracefulShutdownRequested?.Invoke();
         public void Dispose() { }
     }
 
@@ -728,6 +730,37 @@ public class HostLifecycleTests
         await lifecycle.StepAsync();
         Assert.Equal(2, notificationPort.Sent.Count);
         Assert.Equal(NotificationKind.AcRestored, notificationPort.Sent[1].Kind);
+    }
+
+    [Fact]
+    public void TrayGracefulShutdown_WmClose_TriggersRequestExitAndDisconnectsPort()
+    {
+        var port = new MockUpsPort();
+        var tray = new MockTrayIcon();
+        var popover = new MockPopover();
+        int exitCalls = 0;
+
+        using var lifecycle = new HostLifecycle(
+            port,
+            new FakeShutdownPort(),
+            new FakeNotificationPort(),
+            tray,
+            popover,
+            new MockExitDialog(),
+            new FakeScreenPlacementProvider(new ViewRect(0, 0, 1920, 1040), TaskbarEdge.Bottom));
+        lifecycle.ExitAction = () => exitCalls++;
+
+        tray.RaiseGracefulShutdownRequested();
+
+        Assert.Equal(1, exitCalls);
+        Assert.False(port.IsConnected);
+
+        using var realRenderer = new TrayRenderer(showTrayIcon: false);
+        int rendererShutdownCalls = 0;
+        realRenderer.OnGracefulShutdownRequested += () => rendererShutdownCalls++;
+        bool handled = realRenderer.HandleWindowMessage(0x0010, IntPtr.Zero, IntPtr.Zero);
+        Assert.True(handled);
+        Assert.Equal(1, rendererShutdownCalls);
     }
 
     private sealed class StubContextMenu(ContextMenuAction action) : IContextMenuView
