@@ -142,6 +142,55 @@ public partial class Win32UiIntegrationTests
             $"GDI handle leak detected during TrayRenderer.ShowBalloon: before={gdiBefore}, after={gdiAfter}");
     }
 
+    [Fact]
+    public void TaskbarPillWindow_OneThousandConsecutiveUpdates_MaintainsFlatGdiHandleCount()
+    {
+        IntPtr processHandle = Process.GetCurrentProcess().Handle;
+        using var pillWindow = new TaskbarPillWindow(
+            new TaskbarPillPlacementCalculator(),
+            new TaskbarPillSurfaceRenderer(TrayIconRasterizer.CreateDefault()),
+            new Win32FullscreenStateProvider(),
+            isLightTaskbarProvider: () => false,
+            enableNativeWindow: true);
+
+        UpsOperationalState[] states = Enum.GetValues<UpsOperationalState>();
+        int[] dpis = [96, 120, 144, 192];
+
+        for (int i = 0; i < 5; i++)
+        {
+            UpsTelemetry warmup = UpsTelemetry.CreateDefault() with
+            {
+                State = states[i % states.Length],
+                BatteryPercentage = 100
+            };
+            pillWindow.Update(warmup);
+            pillWindow.HandleWindowMessage(0x0400 + 102, IntPtr.Zero, IntPtr.Zero);
+            pillWindow.HandleWindowMessage(0x02E0, (IntPtr)dpis[i % dpis.Length], IntPtr.Zero);
+        }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+
+        uint gdiBefore = GetGuiResources(processHandle, 0);
+        for (int i = 0; i < 1000; i++)
+        {
+            UpsTelemetry sample = UpsTelemetry.CreateDefault() with
+            {
+                State = states[i % states.Length],
+                BatteryPercentage = i % 101
+            };
+            int dpi = dpis[i % dpis.Length];
+            pillWindow.Update(sample);
+            pillWindow.HandleWindowMessage(0x0400 + 102, IntPtr.Zero, IntPtr.Zero);
+            pillWindow.HandleWindowMessage(0x02E0, (IntPtr)dpi, IntPtr.Zero);
+        }
+
+        uint gdiAfter = GetGuiResources(processHandle, 0);
+        Assert.True(
+            gdiAfter <= gdiBefore + 2,
+            $"GDI handle leak detected across 1,000 consecutive TaskbarPillWindow updates: before={gdiBefore}, after={gdiAfter}");
+    }
+
     private static void RunFrameTick(
         TrayRenderer tray,
         ITaskbarPillView pill,

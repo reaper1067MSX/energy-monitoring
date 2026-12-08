@@ -164,8 +164,6 @@ public class ArchitectureBoundaryTests
         HashSet<string> allowedPublicEntryPoints = new(StringComparer.Ordinal)
         {
             "TrayRenderer",
-            "PopoverPainter",
-            "ExitDialog",
             "Win32ScreenPlacementProvider",
             "InProcessTelemetryProbe",
             "SafeExecutionMiddleware",
