@@ -67,7 +67,12 @@ public class TaskbarPillTests
         string tooltip = TaskbarPillWindow.FormatTooltipText(telemetry);
         Assert.Contains("In 116.2V", tooltip, StringComparison.Ordinal);
         Assert.Contains("Out 116.2V", tooltip, StringComparison.Ordinal);
-        Assert.Contains("Bat 100%", tooltip, StringComparison.Ordinal);
+        Assert.DoesNotContain("%", tooltip, StringComparison.Ordinal);
+        Assert.Contains("27.41V", tooltip, StringComparison.Ordinal);
+        Assert.Contains("≈25m", tooltip, StringComparison.Ordinal);
+
+        string shortModeTooltip = TooltipMessage.FromTelemetry(telemetry, TrayIconMode.Short).Format();
+        Assert.Contains("Bat 100%", shortModeTooltip, StringComparison.Ordinal);
 
         Assert.Equal(80 * 34, darkPixels.Length);
         Assert.All(darkPixels, px =>
@@ -199,7 +204,10 @@ public class TaskbarPillTests
 
         decorator.Update(telemetry);
         Assert.NotNull(fakeProvider.LastMessage);
-        Assert.Contains("In 119.5V · Out 119.5V · Bat 88%", fakeProvider.LastMessage.Value.Format(), StringComparison.Ordinal);
+        string formattedLarge = fakeProvider.LastMessage.Value.Format();
+        Assert.Contains("In 119.5V · Out 119.5V", formattedLarge, StringComparison.Ordinal);
+        Assert.DoesNotContain("88%", formattedLarge, StringComparison.Ordinal);
+        Assert.Contains("Bat 88%", fakeProvider.LastMessage.Value.Format(TrayIconMode.Short), StringComparison.Ordinal);
 
         pillWindow.HandleWindowMessage(0x0200, IntPtr.Zero, IntPtr.Zero);
         Assert.Equal(1, fakeProvider.ShowCount);
@@ -229,7 +237,10 @@ public class TaskbarPillTests
         eventBus.Publish(new VoltTray.Core.Events.TelemetryReceived(telemetry, DateTimeOffset.UtcNow));
 
         Assert.NotNull(sink.CurrentMessage);
-        Assert.Contains("In 121.0V · Out 121.0V · Bat 95%", sink.CurrentMessage.Value.Format(), StringComparison.Ordinal);
+        string formattedSubscriberLarge = sink.CurrentMessage.Value.Format();
+        Assert.Contains("In 121.0V · Out 121.0V", formattedSubscriberLarge, StringComparison.Ordinal);
+        Assert.DoesNotContain("95%", formattedSubscriberLarge, StringComparison.Ordinal);
+        Assert.Contains("Bat 95%", sink.CurrentMessage.Value.Format(TrayIconMode.Short), StringComparison.Ordinal);
     }
 
     private sealed class NoOpExecutionBoundary : VoltTray.Core.Diagnostics.IExecutionBoundary

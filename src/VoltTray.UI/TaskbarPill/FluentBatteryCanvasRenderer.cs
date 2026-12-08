@@ -5,20 +5,25 @@ using VoltTray.UI.Tray;
 namespace VoltTray.UI.TaskbarPill;
 
 /// <summary>
-/// Renders the Fluent Style A (28x16) battery status glyph directly via SkiaSharp geometry.
+/// Renders the unified Stitch Fluent 2 (28x16) 8-state battery status glyph via SkiaSharp geometry.
 /// </summary>
 internal static class FluentBatteryCanvasRenderer
 {
-    private static readonly SKPath ChargingBoltPath = SKPath.ParseSvgPathData(FluentBatterySvgConstants.ChargingBoltPath);
-    private static readonly SKPath AvrWavePath = SKPath.ParseSvgPathData(FluentBatterySvgConstants.AvrWavePath);
-    private static readonly SKPath FaultTrianglePath = SKPath.ParseSvgPathData(FluentBatterySvgConstants.FaultTrianglePath);
-    private static readonly SKPath PausedBarsPath = SKPath.ParseSvgPathData(FluentBatterySvgConstants.PausedBarsPath);
-    private static readonly SKPath NoCommCrossPath = SKPath.ParseSvgPathData(FluentBatterySvgConstants.NoCommCrossPath);
-
     public static void Draw(
         SKCanvas canvas,
         SKRect destination,
         UpsOperationalState state,
+        int batteryPct,
+        bool isLightTaskbar)
+    {
+        TrayVisualState visualState = TrayVisualStateResolver.Resolve(state, batteryPct);
+        Draw(canvas, destination, visualState, batteryPct, isLightTaskbar);
+    }
+
+    public static void Draw(
+        SKCanvas canvas,
+        SKRect destination,
+        TrayVisualState visualState,
         int batteryPct,
         bool isLightTaskbar)
     {
@@ -34,41 +39,58 @@ internal static class FluentBatteryCanvasRenderer
         float offsetX = destination.Left + ((destination.Width - (FluentBatterySvgConstants.ViewBoxWidth * scale)) / 2f);
         float offsetY = destination.Top + ((destination.Height - (FluentBatterySvgConstants.ViewBoxHeight * scale)) / 2f);
 
-        SKColor strokeColor = SKColor.Parse(isLightTaskbar
+        SKColor baseStrokeColor = SKColor.Parse(isLightTaskbar
             ? FluentBatterySvgConstants.LightStrokeColor
             : FluentBatterySvgConstants.DarkStrokeColor);
-        SKColor haloColor = SKColor.Parse(isLightTaskbar
-            ? FluentBatterySvgConstants.LightHaloColor
-            : FluentBatterySvgConstants.DarkHaloColor);
-        SKColor fillColor = ResolveFillColor(state, isLightTaskbar, strokeColor);
-        (SKColor topStop, SKColor bottomStop) = ResolveGradientStops(state, isLightTaskbar);
+        SKColor neutralColor = SKColor.Parse(isLightTaskbar
+            ? FluentBatterySvgConstants.LightPausedColor
+            : FluentBatterySvgConstants.DarkPausedColor);
+        SKColor faultColor = SKColor.Parse(isLightTaskbar
+            ? FluentBatterySvgConstants.LightFaultColor
+            : FluentBatterySvgConstants.DarkFaultColor);
+
+        SKColor shellStroke = visualState switch
+        {
+            TrayVisualState.UpsFault => faultColor,
+            TrayVisualState.LostConnection or TrayVisualState.Paused => neutralColor,
+            _ => baseStrokeColor
+        };
+
+        SKColor? fillColor = ResolveFillColor(visualState, isLightTaskbar, neutralColor);
 
         int clampedPct = Math.Clamp(batteryPct, 0, 100);
-        double barWidth = state == UpsOperationalState.CommunicationsLost || clampedPct == 0
-            ? 0.0
-            : Math.Round(
+        bool hasFill = fillColor.HasValue
+            && visualState is not (TrayVisualState.LostConnection or TrayVisualState.UpsFault)
+            && clampedPct > 0;
+        double barWidth = hasFill
+            ? Math.Round(
                 Math.Max(
                     FluentBatterySvgConstants.MinFillBarWidth,
                     (clampedPct / 100.0) * FluentBatterySvgConstants.MaxFillBarWidth),
                 2,
-                MidpointRounding.AwayFromZero);
+                MidpointRounding.AwayFromZero)
+            : 0.0;
 
         canvas.Save();
         canvas.Translate(offsetX, offsetY);
         canvas.Scale(scale, scale);
 
-        DrawShell(canvas, strokeColor);
+        DrawShell(canvas, shellStroke, dashed: visualState == TrayVisualState.LostConnection);
 
-        if (barWidth > 0.0)
+        if (barWidth > 0.0 && fillColor is SKColor activeFill)
         {
-            DrawFillBar(canvas, (float)barWidth, topStop, bottomStop);
+            DrawFillBar(canvas, (float)barWidth, activeFill);
         }
 
-        DrawBadge(canvas, state, strokeColor, haloColor, fillColor);
+        if (visualState == TrayVisualState.UpsFault)
+        {
+            DrawFaultCross(canvas, faultColor);
+        }
+
         canvas.Restore();
     }
 
-    private static void DrawShell(SKCanvas canvas, SKColor strokeColor)
+    private static void DrawShell(SKCanvas canvas, SKColor strokeColor, bool dashed)
     {
         var shellRect = new SKRect(
             FluentBatterySvgConstants.ShellX,
@@ -76,11 +98,17 @@ internal static class FluentBatteryCanvasRenderer
             FluentBatterySvgConstants.ShellX + FluentBatterySvgConstants.ShellWidth,
             FluentBatterySvgConstants.ShellY + FluentBatterySvgConstants.ShellHeight);
 
+        using SKPathEffect? dashEffect = dashed
+            ? SKPathEffect.CreateDash(
+                [FluentBatterySvgConstants.LostConnectionDashOn, FluentBatterySvgConstants.LostConnectionDashOff],
+                0f)
+            : null;
         using var shellPaint = new SKPaint
         {
             Color = strokeColor,
             Style = SKPaintStyle.Stroke,
             StrokeWidth = FluentBatterySvgConstants.ShellStrokeWidth,
+            PathEffect = dashEffect,
             IsAntialias = true
         };
         canvas.DrawRoundRect(
@@ -105,7 +133,7 @@ internal static class FluentBatteryCanvasRenderer
             capPaint);
     }
 
-    private static void DrawFillBar(SKCanvas canvas, float barWidth, SKColor topStop, SKColor bottomStop)
+    private static void DrawFillBar(SKCanvas canvas, float barWidth, SKColor fillColor)
     {
         var barRect = new SKRect(
             FluentBatterySvgConstants.BarX,
@@ -113,14 +141,9 @@ internal static class FluentBatteryCanvasRenderer
             FluentBatterySvgConstants.BarX + barWidth,
             FluentBatterySvgConstants.BarY + FluentBatterySvgConstants.BarHeight);
 
-        using var shader = SKShader.CreateLinearGradient(
-            new SKPoint(FluentBatterySvgConstants.BarX, FluentBatterySvgConstants.BarY),
-            new SKPoint(FluentBatterySvgConstants.BarX, FluentBatterySvgConstants.BarY + FluentBatterySvgConstants.BarHeight),
-            [topStop, bottomStop],
-            SKShaderTileMode.Clamp);
         using var barPaint = new SKPaint
         {
-            Shader = shader,
+            Color = fillColor,
             Style = SKPaintStyle.Fill,
             IsAntialias = true
         };
@@ -129,192 +152,47 @@ internal static class FluentBatteryCanvasRenderer
             FluentBatterySvgConstants.BarRadius,
             FluentBatterySvgConstants.BarRadius,
             barPaint);
+    }
 
-        float highlightWidth = (float)Math.Round(
-            Math.Max(FluentBatterySvgConstants.MinHighlightWidth, barWidth - FluentBatterySvgConstants.HighlightInset),
-            2,
-            MidpointRounding.AwayFromZero);
-        var highlightRect = new SKRect(
-            FluentBatterySvgConstants.HighlightX,
-            FluentBatterySvgConstants.HighlightY,
-            FluentBatterySvgConstants.HighlightX + highlightWidth,
-            FluentBatterySvgConstants.HighlightY + FluentBatterySvgConstants.HighlightHeight);
-        using var highlightPaint = new SKPaint
+    private static void DrawFaultCross(SKCanvas canvas, SKColor faultColor)
+    {
+        using var crossPaint = new SKPaint
         {
-            Color = SKColors.White.WithAlpha(FluentBatterySvgConstants.HighlightAlpha),
-            Style = SKPaintStyle.Fill,
+            Color = faultColor,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = FluentBatterySvgConstants.NoCommStrokeWidth,
+            StrokeCap = SKStrokeCap.Round,
             IsAntialias = true
         };
-        canvas.DrawRoundRect(
-            highlightRect,
-            FluentBatterySvgConstants.HighlightRadius,
-            FluentBatterySvgConstants.HighlightRadius,
-            highlightPaint);
+        canvas.DrawLine(
+            FluentBatterySvgConstants.FaultCrossX1,
+            FluentBatterySvgConstants.FaultCrossY1,
+            FluentBatterySvgConstants.FaultCrossX2,
+            FluentBatterySvgConstants.FaultCrossY2,
+            crossPaint);
+        canvas.DrawLine(
+            FluentBatterySvgConstants.FaultCrossX2,
+            FluentBatterySvgConstants.FaultCrossY1,
+            FluentBatterySvgConstants.FaultCrossX1,
+            FluentBatterySvgConstants.FaultCrossY2,
+            crossPaint);
     }
 
-    private static void DrawBadge(
-        SKCanvas canvas,
-        UpsOperationalState state,
-        SKColor strokeColor,
-        SKColor haloColor,
-        SKColor fillColor)
+    private static SKColor? ResolveFillColor(TrayVisualState state, bool isLightTaskbar, SKColor neutralColor) => state switch
     {
-        switch (state)
-        {
-            case UpsOperationalState.LineNormal:
-                using (var boltHaloFill = new SKPaint { Color = fillColor, Style = SKPaintStyle.Fill, IsAntialias = true })
-                using (var boltHaloStroke = new SKPaint
-                {
-                    Color = fillColor,
-                    Style = SKPaintStyle.Stroke,
-                    StrokeWidth = FluentBatterySvgConstants.ChargingBoltHaloWidth,
-                    StrokeJoin = SKStrokeJoin.Round,
-                    IsAntialias = true
-                })
-                using (var boltFill = new SKPaint { Color = strokeColor, Style = SKPaintStyle.Fill, IsAntialias = true })
-                {
-                    canvas.DrawPath(ChargingBoltPath, boltHaloStroke);
-                    canvas.DrawPath(ChargingBoltPath, boltHaloFill);
-                    canvas.DrawPath(ChargingBoltPath, boltFill);
-                }
-                break;
-
-            case UpsOperationalState.ChargingAvr:
-                using (var avrHalo = new SKPaint
-                {
-                    Color = haloColor,
-                    Style = SKPaintStyle.Stroke,
-                    StrokeWidth = FluentBatterySvgConstants.AvrWaveHaloWidth,
-                    StrokeCap = SKStrokeCap.Round,
-                    IsAntialias = true
-                })
-                using (var avrStroke = new SKPaint
-                {
-                    Color = strokeColor,
-                    Style = SKPaintStyle.Stroke,
-                    StrokeWidth = FluentBatterySvgConstants.AvrWaveStrokeWidth,
-                    StrokeCap = SKStrokeCap.Round,
-                    IsAntialias = true
-                })
-                {
-                    canvas.DrawPath(AvrWavePath, avrHalo);
-                    canvas.DrawPath(AvrWavePath, avrStroke);
-                }
-                break;
-
-            case UpsOperationalState.Fault:
-                using (var faultHaloStroke = new SKPaint
-                {
-                    Color = haloColor,
-                    Style = SKPaintStyle.Stroke,
-                    StrokeWidth = FluentBatterySvgConstants.FaultHaloWidth,
-                    StrokeJoin = SKStrokeJoin.Round,
-                    IsAntialias = true
-                })
-                using (var faultHaloFill = new SKPaint { Color = haloColor, Style = SKPaintStyle.Fill, IsAntialias = true })
-                using (var faultFill = new SKPaint { Color = fillColor, Style = SKPaintStyle.Fill, IsAntialias = true })
-                using (var exclaimPaint = new SKPaint
-                {
-                    Color = haloColor,
-                    Style = SKPaintStyle.Stroke,
-                    StrokeWidth = FluentBatterySvgConstants.FaultExclaimStrokeWidth,
-                    StrokeCap = SKStrokeCap.Round,
-                    IsAntialias = true
-                })
-                {
-                    canvas.DrawPath(FaultTrianglePath, faultHaloStroke);
-                    canvas.DrawPath(FaultTrianglePath, faultHaloFill);
-                    canvas.DrawPath(FaultTrianglePath, faultFill);
-                    canvas.DrawLine(
-                        FluentBatterySvgConstants.FaultExclaimX,
-                        FluentBatterySvgConstants.FaultExclaimTopY,
-                        FluentBatterySvgConstants.FaultExclaimX,
-                        FluentBatterySvgConstants.FaultExclaimBottomY,
-                        exclaimPaint);
-                    canvas.DrawCircle(
-                        FluentBatterySvgConstants.FaultExclaimX,
-                        FluentBatterySvgConstants.FaultDotY,
-                        FluentBatterySvgConstants.FaultDotRadius,
-                        faultHaloFill);
-                }
-                break;
-
-            case UpsOperationalState.Paused:
-                using (var pausedHalo = new SKPaint
-                {
-                    Color = haloColor,
-                    Style = SKPaintStyle.Stroke,
-                    StrokeWidth = FluentBatterySvgConstants.PausedHaloWidth,
-                    StrokeCap = SKStrokeCap.Round,
-                    IsAntialias = true
-                })
-                using (var pausedStroke = new SKPaint
-                {
-                    Color = strokeColor,
-                    Style = SKPaintStyle.Stroke,
-                    StrokeWidth = FluentBatterySvgConstants.PausedStrokeWidth,
-                    StrokeCap = SKStrokeCap.Round,
-                    IsAntialias = true
-                })
-                {
-                    canvas.DrawPath(PausedBarsPath, pausedHalo);
-                    canvas.DrawPath(PausedBarsPath, pausedStroke);
-                }
-                break;
-
-            case UpsOperationalState.CommunicationsLost:
-                using (var noCommPaint = new SKPaint
-                {
-                    Color = strokeColor,
-                    Style = SKPaintStyle.Stroke,
-                    StrokeWidth = FluentBatterySvgConstants.NoCommStrokeWidth,
-                    StrokeCap = SKStrokeCap.Round,
-                    IsAntialias = true
-                })
-                {
-                    canvas.DrawPath(NoCommCrossPath, noCommPaint);
-                }
-                break;
-        }
-    }
-
-    private static (SKColor Top, SKColor Bottom) ResolveGradientStops(UpsOperationalState state, bool isLightTaskbar) => state switch
-    {
-        UpsOperationalState.LineNormal => isLightTaskbar
-            ? (SKColor.Parse(FluentBatterySvgConstants.LightOnlineTopColor), SKColor.Parse(FluentBatterySvgConstants.LightOnlineBottomColor))
-            : (SKColor.Parse(FluentBatterySvgConstants.DarkOnlineTopColor), SKColor.Parse(FluentBatterySvgConstants.DarkOnlineBottomColor)),
-        UpsOperationalState.OnBattery => isLightTaskbar
-            ? (SKColor.Parse(FluentBatterySvgConstants.LightOnBatteryTopColor), SKColor.Parse(FluentBatterySvgConstants.LightOnBatteryBottomColor))
-            : (SKColor.Parse(FluentBatterySvgConstants.DarkOnBatteryTopColor), SKColor.Parse(FluentBatterySvgConstants.DarkOnBatteryBottomColor)),
-        UpsOperationalState.BatteryLow or UpsOperationalState.Fault => isLightTaskbar
-            ? (SKColor.Parse(FluentBatterySvgConstants.LightCriticalTopColor), SKColor.Parse(FluentBatterySvgConstants.LightCriticalBottomColor))
-            : (SKColor.Parse(FluentBatterySvgConstants.DarkCriticalTopColor), SKColor.Parse(FluentBatterySvgConstants.DarkCriticalBottomColor)),
-        UpsOperationalState.ChargingAvr => isLightTaskbar
-            ? (SKColor.Parse(FluentBatterySvgConstants.LightAvrTopColor), SKColor.Parse(FluentBatterySvgConstants.LightAvrBottomColor))
-            : (SKColor.Parse(FluentBatterySvgConstants.DarkAvrTopColor), SKColor.Parse(FluentBatterySvgConstants.DarkAvrBottomColor)),
-        UpsOperationalState.Paused => isLightTaskbar
-            ? (SKColor.Parse(FluentBatterySvgConstants.LightPausedTopColor), SKColor.Parse(FluentBatterySvgConstants.LightPausedBottomColor))
-            : (SKColor.Parse(FluentBatterySvgConstants.DarkPausedTopColor), SKColor.Parse(FluentBatterySvgConstants.DarkPausedBottomColor)),
-        _ => (SKColor.Parse(FluentBatterySvgConstants.DarkOnlineTopColor), SKColor.Parse(FluentBatterySvgConstants.DarkOnlineBottomColor))
-    };
-
-    private static SKColor ResolveFillColor(UpsOperationalState state, bool isLightTaskbar, SKColor strokeColor) => state switch
-    {
-        UpsOperationalState.LineNormal => SKColor.Parse(isLightTaskbar
+        TrayVisualState.Online => SKColor.Parse(isLightTaskbar
             ? FluentBatterySvgConstants.LightOnlineGreenColor
             : FluentBatterySvgConstants.DarkOnlineGreenColor),
-        UpsOperationalState.OnBattery => SKColor.Parse(isLightTaskbar
+        TrayVisualState.Charging => SKColor.Parse(isLightTaskbar
+            ? FluentBatterySvgConstants.LightChargingColor
+            : FluentBatterySvgConstants.DarkChargingColor),
+        TrayVisualState.AvrActive or TrayVisualState.OnBattery => SKColor.Parse(isLightTaskbar
             ? FluentBatterySvgConstants.LightOnBatteryColor
             : FluentBatterySvgConstants.DarkOnBatteryColor),
-        UpsOperationalState.BatteryLow or UpsOperationalState.Fault => SKColor.Parse(isLightTaskbar
+        TrayVisualState.CriticalLow => SKColor.Parse(isLightTaskbar
             ? FluentBatterySvgConstants.LightCriticalColor
             : FluentBatterySvgConstants.DarkCriticalColor),
-        UpsOperationalState.ChargingAvr => SKColor.Parse(isLightTaskbar
-            ? FluentBatterySvgConstants.LightAvrColor
-            : FluentBatterySvgConstants.DarkAvrColor),
-        UpsOperationalState.Paused => SKColor.Parse(isLightTaskbar
-            ? FluentBatterySvgConstants.LightPausedColor
-            : FluentBatterySvgConstants.DarkPausedColor),
-        _ => strokeColor
+        TrayVisualState.Paused => neutralColor,
+        _ => null
     };
 }

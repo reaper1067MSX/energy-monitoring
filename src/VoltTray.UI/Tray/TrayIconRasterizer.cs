@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using SkiaSharp;
 using VoltTray.Core.Telemetry;
 using VoltTray.UI.Interop;
+using VoltTray.UI.TaskbarPill;
 using VoltTray.UI.Tokens.Primitives;
 
 namespace VoltTray.UI.Tray;
@@ -82,7 +83,7 @@ internal sealed class TrayIconRasterizer : ITrayIconRasterizer, IDisposable
 
         SKCanvas canvas = surface.Canvas;
         canvas.Clear(SKColors.Transparent);
-        RingBatteryCanvasRenderer.Draw(canvas, size, state, batteryPct, isLightTaskbar);
+        FluentBatteryCanvasRenderer.Draw(canvas, new SKRect(0, 0, size, size), state, batteryPct, isLightTaskbar);
         return surface;
     }
 }

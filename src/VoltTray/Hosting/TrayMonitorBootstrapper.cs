@@ -32,6 +32,7 @@ public sealed class TrayMonitorBootstrapper : IDisposable
     private readonly IUserSettingsStore _settingsStore;
     private readonly IStartupRegistrationPort _startupRegistrationPort;
     private readonly ISettingsView _settingsView;
+    private readonly ITooltipContentSink _tooltipSink;
     private TrayIconMode _iconMode;
 
     public IHostLifecycle Lifecycle { get; }
@@ -95,12 +96,14 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         services.AddSingleton(sp => new TooltipSubscriber(
             sp.GetRequiredService<IHostLifecycle>().EventBus,
             sp.GetRequiredService<ITooltipContentSink>(),
-            sp.GetRequiredService<IHostLifecycle>()));
+            sp.GetRequiredService<IHostLifecycle>(),
+            () => _iconMode));
 
         _serviceProvider = services.BuildServiceProvider();
         _settingsStore = _serviceProvider.GetRequiredService<IUserSettingsStore>();
         _startupRegistrationPort = _serviceProvider.GetRequiredService<IStartupRegistrationPort>();
         _settingsView = _serviceProvider.GetRequiredService<ISettingsView>();
+        _tooltipSink = _serviceProvider.GetRequiredService<ITooltipContentSink>();
         Lifecycle = _serviceProvider.GetRequiredService<IHostLifecycle>();
         _trayIconView = _serviceProvider.GetRequiredService<ITrayIconView>();
         _taskbarPillView = _serviceProvider.GetRequiredService<ITaskbarPillView>();
@@ -163,6 +166,11 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         else if (Lifecycle.CurrentTelemetry is UpsTelemetry telemetry)
         {
             _taskbarPillView.Update(telemetry);
+        }
+
+        if (Lifecycle.CurrentTelemetry is UpsTelemetry activeTelemetry)
+        {
+            _tooltipSink.Update(TooltipMessage.FromTelemetry(activeTelemetry, _iconMode));
         }
     }
 

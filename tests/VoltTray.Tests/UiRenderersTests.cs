@@ -306,4 +306,39 @@ public class UiRenderersTests
         // Post-dispose call must remain a safe no-op
         renderer.ShowBalloon("Post-dispose", "Ignored safely", NotificationSeverity.Info);
     }
+
+    [Fact]
+    public void TrayVisualStateResolver_AndTrayIconRasterizer_MapAndRenderAll8StatesAcrossThemes()
+    {
+        Assert.Equal(TrayVisualState.Online, TrayVisualStateResolver.Resolve(UpsOperationalState.LineNormal, 100));
+        Assert.Equal(TrayVisualState.Charging, TrayVisualStateResolver.Resolve(UpsOperationalState.LineNormal, 72));
+        Assert.Equal(TrayVisualState.AvrActive, TrayVisualStateResolver.Resolve(UpsOperationalState.ChargingAvr, 100));
+        Assert.Equal(TrayVisualState.AvrActive, TrayVisualStateResolver.Resolve(UpsOperationalState.LineNormal, 100, isAvrActive: true));
+        Assert.Equal(TrayVisualState.OnBattery, TrayVisualStateResolver.Resolve(UpsOperationalState.OnBattery, 50));
+        Assert.Equal(TrayVisualState.CriticalLow, TrayVisualStateResolver.Resolve(UpsOperationalState.OnBattery, 20));
+        Assert.Equal(TrayVisualState.CriticalLow, TrayVisualStateResolver.Resolve(UpsOperationalState.BatteryLow, 50));
+        Assert.Equal(TrayVisualState.UpsFault, TrayVisualStateResolver.Resolve(UpsOperationalState.Fault, 100));
+        Assert.Equal(TrayVisualState.LostConnection, TrayVisualStateResolver.Resolve(UpsOperationalState.CommunicationsLost, 0));
+        Assert.Equal(TrayVisualState.Paused, TrayVisualStateResolver.Resolve(UpsOperationalState.Paused, 100));
+
+        using var rasterizer = TrayIconRasterizer.CreateDefault();
+        uint[] darkOnline = rasterizer.RenderArgbPixels(UpsOperationalState.LineNormal, 100, 32, isLightTaskbar: false);
+        uint[] darkCharging = rasterizer.RenderArgbPixels(UpsOperationalState.LineNormal, 72, 32, isLightTaskbar: false);
+        uint[] darkAvr = rasterizer.RenderArgbPixels(UpsOperationalState.ChargingAvr, 100, 32, isLightTaskbar: false);
+        uint[] darkOnBat = rasterizer.RenderArgbPixels(UpsOperationalState.OnBattery, 50, 32, isLightTaskbar: false);
+        uint[] darkCrit = rasterizer.RenderArgbPixels(UpsOperationalState.BatteryLow, 15, 32, isLightTaskbar: false);
+        uint[] darkFault = rasterizer.RenderArgbPixels(UpsOperationalState.Fault, 0, 32, isLightTaskbar: false);
+        uint[] darkLost = rasterizer.RenderArgbPixels(UpsOperationalState.CommunicationsLost, 0, 32, isLightTaskbar: false);
+        uint[] darkPaused = rasterizer.RenderArgbPixels(UpsOperationalState.Paused, 100, 32, isLightTaskbar: false);
+        uint[] lightOnline = rasterizer.RenderArgbPixels(UpsOperationalState.LineNormal, 100, 32, isLightTaskbar: true);
+
+        Assert.NotEqual(darkOnline, darkCharging);
+        Assert.NotEqual(darkOnline, darkAvr);
+        Assert.NotEqual(darkAvr, darkOnBat);
+        Assert.NotEqual(darkOnBat, darkCrit);
+        Assert.NotEqual(darkCrit, darkFault);
+        Assert.NotEqual(darkFault, darkLost);
+        Assert.NotEqual(darkLost, darkPaused);
+        Assert.NotEqual(darkOnline, lightOnline);
+    }
 }
