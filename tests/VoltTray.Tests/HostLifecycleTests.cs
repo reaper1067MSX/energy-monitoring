@@ -699,6 +699,37 @@ public class HostLifecycleTests
         Assert.False(criticalAlert.IsVisible);
     }
 
+    [Fact]
+    public async Task PollOnceAsync_EmitsPowerOutageAndAcRestoredWithNotificationKind_WithoutDuplicates()
+    {
+        var port = new MockUpsPort { IsConnected = true, NextTelemetry = LineNormalTelemetry };
+        var tray = new MockTrayIcon();
+        var popover = new MockPopover();
+        var notificationPort = new FakeNotificationPort();
+
+        using var lifecycle = new HostLifecycle(
+            port,
+            new FakeShutdownPort(),
+            notificationPort,
+            tray,
+            popover,
+            new MockExitDialog(),
+            new FakeScreenPlacementProvider(new ViewRect(0, 0, 1920, 1040), TaskbarEdge.Bottom));
+
+        await lifecycle.StepAsync();
+        Assert.Empty(notificationPort.Sent);
+
+        port.NextTelemetry = TelemetryMother.CreateOnBattery(batteryPct: 80, runtimeMinutes: 20, batV: 24.5);
+        await lifecycle.StepAsync();
+        Assert.Single(notificationPort.Sent);
+        Assert.Equal(NotificationKind.PowerOutage, notificationPort.Sent[0].Kind);
+
+        port.NextTelemetry = LineNormalTelemetry;
+        await lifecycle.StepAsync();
+        Assert.Equal(2, notificationPort.Sent.Count);
+        Assert.Equal(NotificationKind.AcRestored, notificationPort.Sent[1].Kind);
+    }
+
     private sealed class StubContextMenu(ContextMenuAction action) : IContextMenuView
     {
         public ContextMenuAction Show(ContextMenuState state, nint ownerHandle = 0) => action;

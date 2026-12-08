@@ -9,4 +9,5 @@ public sealed record CriticalAlertContext(
     double InputVoltageAc,
     int BatteryPercentage,
     int LoadPercentage,
-    int ActiveLoadWatts);
+    int ActiveLoadWatts,
+    bool IsDryRun = false);

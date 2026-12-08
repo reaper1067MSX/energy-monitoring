@@ -259,8 +259,11 @@ public sealed class HostLifecycle : IHostLifecycle
             _telemetryProbe.Record(ReadOnlySpan<byte>.Empty, telemetry);
         }
         _consecutiveErrors = 0;
+        UpsOperationalState previousState = OperationalState;
+        bool hadShutdownInitiated = _shutdownCoordinator.IsShutdownInitiated;
         OperationalState = telemetry.State;
         _eventBus.Publish(new TelemetryReceived(telemetry, timestamp));
+        NotifyPowerTransition(previousState, telemetry, hadShutdownInitiated);
         EvaluateOvernightAutoMute(telemetry, timestamp);
 
         return telemetry;
@@ -513,7 +516,8 @@ public sealed class HostLifecycle : IHostLifecycle
                 CurrentTelemetry?.InputVoltageAc ?? 0.0,
                 CurrentTelemetry?.BatteryPercentage ?? 0,
                 CurrentTelemetry?.LoadPercentage ?? 0,
-                CurrentTelemetry?.ActiveLoadWatts ?? 0));
+                CurrentTelemetry?.ActiveLoadWatts ?? 0,
+                IsDryRun: _shutdownCoordinator.DryRun));
         }
         else
         {
@@ -539,6 +543,39 @@ public sealed class HostLifecycle : IHostLifecycle
             _warningTimerGeneration++;
             _warningTickTimer?.Dispose();
             _warningTickTimer = null;
+        }
+    }
+
+    private void NotifyPowerTransition(
+        UpsOperationalState previousState,
+        UpsTelemetry telemetry,
+        bool hadShutdownInitiated)
+    {
+        bool isSpanish = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName
+            .Equals(LocalizationConstants.SpanishCulturePrefix, StringComparison.OrdinalIgnoreCase);
+
+        if (previousState is UpsOperationalState.LineNormal or UpsOperationalState.ChargingAvr &&
+            telemetry.State == UpsOperationalState.OnBattery)
+        {
+            string title = isSpanish ? LocalizationConstants.ToastOutageTitleEs : LocalizationConstants.ToastOutageTitleEn;
+            string bodyTemplate = isSpanish ? LocalizationConstants.ToastOutageBodyEs : LocalizationConstants.ToastOutageBodyEn;
+            string minutesText = telemetry.EstimatedRuntimeMinutes is > 0
+                ? telemetry.EstimatedRuntimeMinutes.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : LocalizationConstants.UnavailablePlaceholder;
+            string body = bodyTemplate
+                .Replace("{battery}", telemetry.BatteryPercentage.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+                .Replace("{minutes}", minutesText, StringComparison.Ordinal);
+            _notificationPort.ShowNotification(title, body, NotificationSeverity.Warning, NotificationKind.PowerOutage);
+        }
+        else if (previousState is UpsOperationalState.OnBattery or UpsOperationalState.BatteryLow &&
+                 telemetry.State is UpsOperationalState.LineNormal or UpsOperationalState.ChargingAvr &&
+                 !hadShutdownInitiated)
+        {
+            _notificationPort.ShowNotification(
+                isSpanish ? LocalizationConstants.ToastRestoreTitleEs : LocalizationConstants.ToastRestoreTitleEn,
+                isSpanish ? LocalizationConstants.ToastRestoreBodyEs : LocalizationConstants.ToastRestoreBodyEn,
+                NotificationSeverity.Info,
+                NotificationKind.AcRestored);
         }
     }
 

@@ -10,6 +10,7 @@ using VoltTray.Core.Safety;
 using VoltTray.UI.Dialogs;
 using VoltTray.UI.Models;
 using VoltTray.UI.Themes;
+using VoltTray.UI.Tokens;
 using VoltTray.UI.Tokens.Primitives;
 using VoltTray.UI.Tokens.Themes;
 
@@ -88,5 +89,34 @@ public sealed class CriticalAlertWindowTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(1, shutdownNowCount);
         Assert.False(view.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void CriticalShutdownAlertWindow_DryRunMode_UsesDisabledShutdownCopy_AndDoesNotPromiseAutoShutdown()
+    {
+        using var view = new AvaloniaCriticalAlertView(
+            new VoltTrayResourceCoordinator(),
+            cultureProvider: () => CultureInfo.GetCultureInfo("en-US"),
+            enableNativeWindow: true);
+
+        var context = new CriticalAlertContext(
+            new PreShutdownWarningState(IsActive: true, SecondsRemaining: 42, TotalSeconds: 60, Reason: "Critical battery"),
+            UITheme.Dark,
+            InputVoltageAc: 0.0,
+            BatteryPercentage: 18,
+            LoadPercentage: 20,
+            ActiveLoadWatts: 240,
+            IsDryRun: true);
+
+        view.UpdateWarning(context);
+        Dispatcher.UIThread.RunJobs();
+
+        CriticalShutdownAlertWindow window = view.CurrentWindow!;
+        Assert.Equal(LocalizationConstants.CriticalAlertDryRunTitleEn, window.TitleText.Text);
+        Assert.Equal(LocalizationConstants.CriticalAlertDryRunSubtitleEn, window.SubtitleText.Text);
+        Assert.Equal(LocalizationConstants.CriticalAlertDryRunActionEn, window.ShutdownNowButton.Content);
+
+        view.Dismiss();
+        Dispatcher.UIThread.RunJobs();
     }
 }

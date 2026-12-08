@@ -23,6 +23,7 @@ internal sealed partial class CriticalAlertViewModel : ObservableObject
     [ObservableProperty] public partial string ActiveLoadText { get; set; } = LocalizationConstants.UnavailablePlaceholder;
     [ObservableProperty] public partial string PostponeLabel { get; set; } = LocalizationConstants.CriticalAlertPostponeEn;
     [ObservableProperty] public partial string ShutdownNowLabel { get; set; } = LocalizationConstants.CriticalAlertShutdownNowEn;
+    [ObservableProperty] public partial bool IsDryRun { get; set; }
 
     public void Update(CriticalAlertContext context, CultureInfo culture)
     {
@@ -30,13 +31,14 @@ internal sealed partial class CriticalAlertViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(culture);
 
         CriticalAlertCopyRecord copy = CriticalAlertLocalizationProvider.GetCopy(culture);
-        Title = copy.Title;
-        Subtitle = copy.Subtitle;
+        IsDryRun = context.IsDryRun;
+        Title = context.IsDryRun ? copy.DryRunTitle : copy.Title;
+        Subtitle = context.IsDryRun ? copy.DryRunSubtitle : copy.Subtitle;
         InputAcLabel = copy.InputAcLabel;
         BatteryLabel = copy.BatteryLabel;
         ActiveLoadLabel = copy.ActiveLoadLabel;
         PostponeLabel = copy.PostponeLabel;
-        ShutdownNowLabel = copy.ShutdownNowLabel;
+        ShutdownNowLabel = context.IsDryRun ? copy.DryRunActionLabel : copy.ShutdownNowLabel;
 
         int batteryPct = Math.Clamp(context.BatteryPercentage, 0, 100);
         BatteryChipText = string.Format(CultureInfo.InvariantCulture, copy.ChipFormat, batteryPct);

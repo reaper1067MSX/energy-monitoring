@@ -18,7 +18,10 @@ internal static class CriticalAlertLocalizationProvider
                 LocalizationConstants.CriticalAlertBatteryLabelEs,
                 LocalizationConstants.CriticalAlertLoadLabelEs,
                 LocalizationConstants.CriticalAlertPostponeEs,
-                LocalizationConstants.CriticalAlertShutdownNowEs)
+                LocalizationConstants.CriticalAlertShutdownNowEs,
+                LocalizationConstants.CriticalAlertDryRunTitleEs,
+                LocalizationConstants.CriticalAlertDryRunSubtitleEs,
+                LocalizationConstants.CriticalAlertDryRunActionEs)
             : new CriticalAlertCopyRecord(
                 LocalizationConstants.CriticalAlertTitleEn,
                 LocalizationConstants.CriticalAlertSubtitleEn,
@@ -27,6 +30,9 @@ internal static class CriticalAlertLocalizationProvider
                 LocalizationConstants.CriticalAlertBatteryLabelEn,
                 LocalizationConstants.CriticalAlertLoadLabelEn,
                 LocalizationConstants.CriticalAlertPostponeEn,
-                LocalizationConstants.CriticalAlertShutdownNowEn);
+                LocalizationConstants.CriticalAlertShutdownNowEn,
+                LocalizationConstants.CriticalAlertDryRunTitleEn,
+                LocalizationConstants.CriticalAlertDryRunSubtitleEn,
+                LocalizationConstants.CriticalAlertDryRunActionEn);
     }
 }

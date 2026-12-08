@@ -385,4 +385,11 @@ public static class LocalizationConstants
     public const string ToastConnectionLostTitleEs = "Conexión con UPS perdida";
     public const string ToastConnectionLostBodyEn = "USB communication with the UPS was interrupted. Check the cable or retry scanning.";
     public const string ToastConnectionLostBodyEs = "Se interrumpió la comunicación USB con el UPS. Verifica el cable o reintenta el escaneo.";
+
+    public const string CriticalAlertDryRunTitleEn = "Critical battery — Auto-shutdown disabled";
+    public const string CriticalAlertDryRunTitleEs = "Batería crítica — Apagado automático deshabilitado";
+    public const string CriticalAlertDryRunSubtitleEn = "Save your open work manually. Windows will not shut down automatically in simulation or disabled-shutdown mode.";
+    public const string CriticalAlertDryRunSubtitleEs = "Guarda tu trabajo manualmente. Windows no se apagará automáticamente en modo simulación o con apagado deshabilitado.";
+    public const string CriticalAlertDryRunActionEn = "Dismiss alert";
+    public const string CriticalAlertDryRunActionEs = "Descartar alerta";
 }

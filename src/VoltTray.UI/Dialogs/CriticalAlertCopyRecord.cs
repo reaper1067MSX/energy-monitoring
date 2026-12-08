@@ -8,4 +8,7 @@ internal sealed record CriticalAlertCopyRecord(
     string BatteryLabel,
     string ActiveLoadLabel,
     string PostponeLabel,
-    string ShutdownNowLabel);
+    string ShutdownNowLabel,
+    string DryRunTitle,
+    string DryRunSubtitle,
+    string DryRunActionLabel);
