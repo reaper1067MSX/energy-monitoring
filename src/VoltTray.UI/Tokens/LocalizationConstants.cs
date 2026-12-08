@@ -362,4 +362,27 @@ public static class LocalizationConstants
     public const string MenuShortcutMute = "M";
     public const string MenuShortcutSettings = "Ctrl+,";
     public const string SettingsHidChipLabel = "USB HID";
+
+    public const string CriticalAlertTitleEn = "Critical battery — Shutdown imminent";
+    public const string CriticalAlertTitleEs = "Batería crítica — Apagado inminente";
+    public const string CriticalAlertSubtitleEn = "Save your open work. Windows will shut down automatically when the timer expires.";
+    public const string CriticalAlertSubtitleEs = "Guarda tu trabajo abierto. Windows se apagará automáticamente al terminar el temporizador.";
+    public const string CriticalAlertChipFormatEn = "Battery low · {0}%";
+    public const string CriticalAlertChipFormatEs = "Batería baja · {0}%";
+    public const string CriticalAlertInputAcLabelEn = "INPUT AC";
+    public const string CriticalAlertInputAcLabelEs = "ENTRADA AC";
+    public const string CriticalAlertBatteryLabelEn = "BATTERY";
+    public const string CriticalAlertBatteryLabelEs = "BATERÍA";
+    public const string CriticalAlertLoadLabelEn = "ACTIVE LOAD";
+    public const string CriticalAlertLoadLabelEs = "CARGA ACTIVA";
+    public const string CriticalAlertPostponeEn = "Postpone 5 min";
+    public const string CriticalAlertPostponeEs = "Posponer 5 min";
+    public const string CriticalAlertShutdownNowEn = "Shut down now";
+    public const string CriticalAlertShutdownNowEs = "Apagar ahora";
+    public const string CriticalAlertCountdownFormat = "{0:00}:{1:00}";
+    public const string CriticalAlertLoadWattsFormat = "{0}% · {1} W";
+    public const string ToastConnectionLostTitleEn = "UPS connection lost";
+    public const string ToastConnectionLostTitleEs = "Conexión con UPS perdida";
+    public const string ToastConnectionLostBodyEn = "USB communication with the UPS was interrupted. Check the cable or retry scanning.";
+    public const string ToastConnectionLostBodyEs = "Se interrumpió la comunicación USB con el UPS. Verifica el cable o reintenta el escaneo.";
 }

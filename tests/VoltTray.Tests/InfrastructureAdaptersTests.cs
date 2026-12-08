@@ -331,6 +331,38 @@ public class InfrastructureAdaptersTests
     }
 
     [Fact]
+    public void WinRtToastDispatcher_BuildSanitizedToastXml_IncludesExpectedActionsPerNotificationKind()
+    {
+        string genericXml = WinRtToastDispatcher.BuildSanitizedToastXml("Title", "Body", NotificationSeverity.Info, NotificationKind.Generic);
+        Assert.DoesNotContain("<actions>", genericXml, StringComparison.Ordinal);
+
+        string outageXml = WinRtToastDispatcher.BuildSanitizedToastXml("Power Outage", "On battery", NotificationSeverity.Warning, NotificationKind.PowerOutage);
+        Assert.Contains("arguments=\"open-popover\"", outageXml, StringComparison.Ordinal);
+        Assert.Contains("arguments=\"mute-alarm\"", outageXml, StringComparison.Ordinal);
+
+        string restoredXml = WinRtToastDispatcher.BuildSanitizedToastXml("AC Restored", "Online", NotificationSeverity.Info, NotificationKind.AcRestored);
+        Assert.Contains("arguments=\"open-outages\"", restoredXml, StringComparison.Ordinal);
+        Assert.Contains("arguments=\"dismiss\"", restoredXml, StringComparison.Ordinal);
+
+        string lostXml = WinRtToastDispatcher.BuildSanitizedToastXml("Connection Lost", "Check USB", NotificationSeverity.Warning, NotificationKind.ConnectionLost);
+        Assert.Contains("arguments=\"retry-usb\"", lostXml, StringComparison.Ordinal);
+        Assert.Contains("arguments=\"open-settings\"", lostXml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WindowsNotificationPort_ForwardsToastActivated_ToNotificationActivated()
+    {
+        var toastSpy = new SpyToastDispatcher();
+        var port = new WindowsNotificationPort(toastSpy, new FakeBalloonPort(), new InProcessTelemetryProbe());
+        string? activatedArg = null;
+        port.NotificationActivated += arg => activatedArg = arg;
+
+        toastSpy.RaiseActivated("retry-usb");
+
+        Assert.Equal("retry-usb", activatedArg);
+    }
+
+    [Fact]
     public void JsonUserSettingsStore_LegacyThreeFieldJson_LoadsWithSlice5ADefaults()
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-legacy-settings-{Guid.NewGuid():N}");
@@ -737,10 +769,11 @@ public class InfrastructureAdaptersTests
 
     private sealed class SpyToastDispatcher : INativeToastDispatcher
     {
+        public event Action<string>? ToastActivated;
         public int Calls { get; private set; }
         public Exception? ExceptionToThrow { get; set; }
 
-        public void ShowToast(string title, string message, NotificationSeverity severity)
+        public void ShowToast(string title, string message, NotificationSeverity severity, NotificationKind kind = NotificationKind.Generic)
         {
             Calls++;
             if (ExceptionToThrow != null)
@@ -748,6 +781,8 @@ public class InfrastructureAdaptersTests
                 throw ExceptionToThrow;
             }
         }
+
+        public void RaiseActivated(string argument) => ToastActivated?.Invoke(argument);
     }
 
     private sealed class FakeBalloonPort : ITrayBalloonPort

@@ -31,6 +31,7 @@ public sealed class WindowsNotificationPort : INotificationPort
         _toastDispatcher = toastDispatcher ?? new WinRtToastDispatcher();
         _balloonPort = balloonPort;
         _diagnosticSink = diagnosticSink;
+        _toastDispatcher.ToastActivated += HandleToastActivated;
     }
 
     public IReadOnlyList<NotificationRecord> History
@@ -45,8 +46,12 @@ public sealed class WindowsNotificationPort : INotificationPort
     }
 
     public event Action<NotificationRecord>? NotificationDispatched;
+    public event Action<string>? NotificationActivated;
 
     public void ShowNotification(string title, string message, NotificationSeverity severity)
+        => ShowNotification(title, message, severity, NotificationKind.Generic);
+
+    public void ShowNotification(string title, string message, NotificationSeverity severity, NotificationKind kind)
     {
         var record = new NotificationRecord(title, message, severity, DateTime.UtcNow);
         lock (_lock)
@@ -58,7 +63,7 @@ public sealed class WindowsNotificationPort : INotificationPort
 
         try
         {
-            _toastDispatcher.ShowToast(title, message, severity);
+            _toastDispatcher.ShowToast(title, message, severity, kind);
         }
         catch (Exception ex) when (ex is COMException
             or PlatformNotSupportedException
@@ -74,4 +79,6 @@ public sealed class WindowsNotificationPort : INotificationPort
             _balloonPort?.ShowBalloon(title, message, severity);
         }
     }
+
+    private void HandleToastActivated(string argument) => NotificationActivated?.Invoke(argument);
 }

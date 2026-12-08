@@ -1,0 +1,193 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:dialogs="using:VoltTray.UI.Dialogs"
+        x:Class="VoltTray.UI.Dialogs.CriticalShutdownAlertWindow"
+        x:ClassModifier="internal"
+        x:DataType="dialogs:CriticalAlertViewModel"
+        x:CompileBindings="True"
+        Title="{Binding Title}"
+        AutomationProperties.Name="{Binding Title}"
+        AutomationProperties.HelpText="{Binding Subtitle}"
+        AutomationProperties.LiveSetting="Assertive"
+        Width="420"
+        SizeToContent="Height"
+        ShowInTaskbar="False"
+        CanResize="False"
+        Topmost="True"
+        WindowDecorations="None"
+        WindowStartupLocation="CenterScreen"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        FontFamily="Segoe UI Variable, Segoe UI, system-ui, sans-serif">
+
+  <Window.Styles>
+    <Style Selector="Button.alertAction">
+      <Setter Property="Height" Value="36" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.secondaryAction">
+      <Setter Property="Background" Value="{DynamicResource ButtonSecondaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VtBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource VtOnSurfaceBrush}" />
+    </Style>
+
+    <Style Selector="Button.dangerAction">
+      <Setter Property="Background" Value="{DynamicResource VtDangerSolidBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VtDangerSolidBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource VtOnDangerSolidBrush}" />
+    </Style>
+  </Window.Styles>
+
+  <Border x:Name="AlertRootBorder"
+          Width="420"
+          CornerRadius="16"
+          Background="{DynamicResource VtSurfaceBrush}"
+          BorderBrush="{DynamicResource VtBorderBrush}"
+          BorderThickness="1"
+          Padding="18">
+    <StackPanel Spacing="14">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+        <Border Grid.Column="0"
+                Width="36"
+                Height="36"
+                CornerRadius="12"
+                Background="{DynamicResource VtDangerTintBrush}"
+                VerticalAlignment="Top">
+          <TemplatedControl Width="18"
+                            Height="18"
+                            Foreground="{DynamicResource VtDangerBrush}"
+                            Template="{DynamicResource IconTemplate.DialogWarning}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Border>
+
+        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+          <TextBlock x:Name="TitleText"
+                     Text="{Binding Title}"
+                     FontSize="15"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource VtOnSurfaceBrush}"
+                     TextWrapping="Wrap" />
+          <TextBlock x:Name="SubtitleText"
+                     Text="{Binding Subtitle}"
+                     FontSize="12"
+                     Foreground="{DynamicResource VtTextMutedBrush}"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Border x:Name="BatteryChip"
+                Grid.Column="2"
+                CornerRadius="9999"
+                Padding="10,4"
+                Background="{DynamicResource VtWarningTintBrush}"
+                BorderBrush="{DynamicResource VtBorderBrush}"
+                BorderThickness="1"
+                VerticalAlignment="Top">
+          <TextBlock Text="{Binding BatteryChipText}"
+                     FontSize="11"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource VtWarningBrush}"
+                     VerticalAlignment="Center" />
+        </Border>
+      </Grid>
+
+      <!-- Countdown + Progress -->
+      <Border CornerRadius="12"
+              Background="{DynamicResource VtSurfaceInsetBrush}"
+              BorderBrush="{DynamicResource VtBorderBrush}"
+              BorderThickness="1"
+              Padding="14,12">
+        <StackPanel Spacing="10">
+          <TextBlock x:Name="CountdownText"
+                     Text="{Binding CountdownText}"
+                     FontSize="32"
+                     FontWeight="Bold"
+                     FontFamily="Cascadia Mono, Consolas, monospace"
+                     Foreground="{DynamicResource VtOnSurfaceBrush}"
+                     HorizontalAlignment="Center" />
+          <ProgressBar x:Name="CountdownProgressBar"
+                       Height="8"
+                       MinHeight="8"
+                       Minimum="0"
+                       Maximum="100"
+                       CornerRadius="4"
+                       Value="{Binding ProgressPercent}"
+                       Foreground="{DynamicResource VtDangerSolidBrush}"
+                       Background="{DynamicResource VtBorderSubtleBrush}" />
+        </StackPanel>
+      </Border>
+
+      <!-- 3-Column Metrics Strip -->
+      <Border CornerRadius="12"
+              Background="{DynamicResource VtSurfaceInsetBrush}"
+              BorderBrush="{DynamicResource VtBorderBrush}"
+              BorderThickness="1"
+              Padding="12,10">
+        <Grid ColumnDefinitions="*,*,*">
+          <StackPanel Grid.Column="0" Spacing="2">
+            <TextBlock Text="{Binding InputAcLabel}"
+                       FontSize="9.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource VtTextMutedBrush}" />
+            <TextBlock x:Name="InputAcValueText"
+                       Text="{Binding InputAcText}"
+                       FontSize="12.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource VtOnSurfaceBrush}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Text="{Binding BatteryLabel}"
+                       FontSize="9.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource VtTextMutedBrush}" />
+            <TextBlock x:Name="BatteryValueText"
+                       Text="{Binding BatteryText}"
+                       FontSize="12.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource VtWarningBrush}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Spacing="2">
+            <TextBlock Text="{Binding ActiveLoadLabel}"
+                       FontSize="9.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource VtTextMutedBrush}" />
+            <TextBlock x:Name="ActiveLoadValueText"
+                       Text="{Binding ActiveLoadText}"
+                       FontSize="12.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource VtOnSurfaceBrush}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Action Buttons -->
+      <Grid ColumnDefinitions="*,10,*">
+        <Button x:Name="PostponeButton"
+                Grid.Column="0"
+                Classes="alertAction secondaryAction"
+                Command="{Binding PostponeCommand}"
+                Content="{Binding PostponeLabel}"
+                AutomationProperties.Name="{Binding PostponeLabel}" />
+        <Button x:Name="ShutdownNowButton"
+                Grid.Column="2"
+                Classes="alertAction dangerAction"
+                Command="{Binding ShutdownNowCommand}"
+                Content="{Binding ShutdownNowLabel}"
+                AutomationProperties.Name="{Binding ShutdownNowLabel}" />
+      </Grid>
+    </StackPanel>
+  </Border>
+</Window>

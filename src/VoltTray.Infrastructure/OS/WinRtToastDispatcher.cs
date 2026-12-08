@@ -9,31 +9,57 @@ namespace VoltTray.Infrastructure.OS;
 
 internal sealed class WinRtToastDispatcher : INativeToastDispatcher
 {
-    public void ShowToast(string title, string message, NotificationSeverity severity)
+    public event Action<string>? ToastActivated;
+
+    public void ShowToast(
+        string title,
+        string message,
+        NotificationSeverity severity,
+        NotificationKind kind = NotificationKind.Generic)
     {
-        string toastXmlContent = BuildSanitizedToastXml(title, message, severity);
+        string toastXmlContent = BuildSanitizedToastXml(title, message, severity, kind);
         var xmlDocument = new XmlDocument();
         xmlDocument.LoadXml(toastXmlContent);
 
         var notification = new ToastNotification(xmlDocument);
+        notification.Activated += (_, args) =>
+        {
+            if (args is ToastActivatedEventArgs activatedArgs &&
+                !string.IsNullOrWhiteSpace(activatedArgs.Arguments))
+            {
+                ToastActivated?.Invoke(activatedArgs.Arguments);
+            }
+        };
         ToastNotifier notifier = ToastNotificationManager.CreateToastNotifier(ApplicationDefaults.AppUserModelId);
         notifier.Show(notification);
     }
 
-    internal static string BuildSanitizedToastXml(string? title, string? message, NotificationSeverity severity)
+    internal static string BuildSanitizedToastXml(
+        string? title,
+        string? message,
+        NotificationSeverity severity,
+        NotificationKind kind = NotificationKind.Generic)
     {
         string safeTitle = SanitizeXmlText(title);
         string safeMessage = SanitizeXmlText(message);
         string scenarioAttribute = severity == NotificationSeverity.Critical
             ? Win32NotificationConstants.CriticalScenarioAttribute
             : string.Empty;
+        string actionsXml = kind switch
+        {
+            NotificationKind.PowerOutage => Win32NotificationConstants.PowerOutageActionsXml,
+            NotificationKind.AcRestored => Win32NotificationConstants.AcRestoredActionsXml,
+            NotificationKind.ConnectionLost => Win32NotificationConstants.ConnectionLostActionsXml,
+            _ => string.Empty
+        };
 
         return string.Format(
             CultureInfo.InvariantCulture,
             Win32NotificationConstants.ToastXmlTemplate,
             scenarioAttribute,
             safeTitle,
-            safeMessage);
+            safeMessage,
+            actionsXml);
     }
 
     internal static string SanitizeXmlText(string? input)
