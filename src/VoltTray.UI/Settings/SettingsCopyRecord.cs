@@ -1,3 +1,5 @@
+using VoltTray.UI.Tokens;
+
 namespace VoltTray.UI.Settings;
 
 internal sealed record SettingsCopyRecord(
@@ -28,4 +30,5 @@ internal sealed record SettingsCopyRecord(
     string Cancel,
     string SaveChanges,
     string SaveErrorFallback,
-    string TestUnavailable);
+    string TestUnavailable,
+    string HidChipLabel = LocalizationConstants.SettingsHidChipLabel);

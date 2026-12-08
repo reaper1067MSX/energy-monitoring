@@ -20,7 +20,7 @@ namespace VoltTray.UiTests;
 public sealed class ContextMenuWindowTests
 {
     [AvaloniaFact]
-    public void ContextMenuWindow_RendersDarkAndLightSurfaces_With268PxWidth_And36PxRows()
+    public void ContextMenuWindow_RendersDarkAndLightSurfaces_With232PxWidth_And32PxRows()
     {
         var view = new AvaloniaContextMenuView(
             new VoltTrayResourceCoordinator(),
@@ -31,13 +31,16 @@ public sealed class ContextMenuWindowTests
             IsBeeperMuted: false,
             IsTestInProgress: false,
             IsDarkTheme: true,
-            IsCompactIconMode: false));
+            IsCompactIconMode: false,
+            ModelName: "Forza NT-2401PRO",
+            StatusSummary: "Online · 100%"));
         darkWindow.Show();
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(LayoutTokens.MenuWidth, darkWindow.Bounds.Width, precision: 1);
         Assert.Equal(LayoutTokens.MenuItemHeight, darkWindow.OpenButton.Bounds.Height, precision: 1);
         Assert.Equal(LayoutTokens.MenuItemHeight, darkWindow.ExitButton.Bounds.Height, precision: 1);
+        Assert.True(darkWindow.MenuHeaderStrip.IsVisible);
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(darkWindow)));
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(darkWindow.OpenButton)));
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(darkWindow.UsbMonitoringButton)));

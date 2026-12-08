@@ -5,7 +5,7 @@ namespace VoltTray.UI.Dialogs;
 
 internal static class ExitDialogLocalizationProvider
 {
-    public static ExitDialogCopy GetCopy(CultureInfo? culture = null)
+    public static ExitDialogCopy GetCopy(CultureInfo? culture = null, string? upsStateSummary = null)
     {
         bool isSpanish = UiLocalizationCatalog.IsSpanish(culture);
 
@@ -17,7 +17,11 @@ internal static class ExitDialogLocalizationProvider
                 LocalizationConstants.ExitPauseHelpEs,
                 LocalizationConstants.ExitCloseLabelEs,
                 LocalizationConstants.ExitCloseHelpEs,
-                LocalizationConstants.ExitCancelEs)
+                LocalizationConstants.ExitCancelEs,
+                LocalizationConstants.ExitKeepRunningEs,
+                LocalizationConstants.ExitConfirmActionEs,
+                LocalizationConstants.ExitCurrentStateLabelEs,
+                upsStateSummary)
             : new ExitDialogCopy(
                 LocalizationConstants.ExitTitleEn,
                 LocalizationConstants.ExitBodyEn,
@@ -25,6 +29,10 @@ internal static class ExitDialogLocalizationProvider
                 LocalizationConstants.ExitPauseHelpEn,
                 LocalizationConstants.ExitCloseLabelEn,
                 LocalizationConstants.ExitCloseHelpEn,
-                LocalizationConstants.ExitCancelEn);
+                LocalizationConstants.ExitCancelEn,
+                LocalizationConstants.ExitKeepRunningEn,
+                LocalizationConstants.ExitConfirmActionEn,
+                LocalizationConstants.ExitCurrentStateLabelEn,
+                upsStateSummary);
     }
 }

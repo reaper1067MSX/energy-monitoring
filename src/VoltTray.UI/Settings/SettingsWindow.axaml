@@ -7,49 +7,53 @@
         x:CompileBindings="True"
         Title="{Binding Copy.Title}"
         AutomationProperties.Name="{Binding Copy.Title}"
-        Width="520"
-        MaxHeight="680"
-        SizeToContent="Height"
+        Width="600"
+        Height="720"
+        MinWidth="520"
+        MinHeight="560"
         ShowInTaskbar="True"
-        CanResize="False"
+        CanResize="True"
         WindowStartupLocation="CenterScreen"
-        TransparencyLevelHint="Transparent"
-        Background="Transparent"
+        Background="{DynamicResource VtSurfaceBrush}"
         FontFamily="Segoe UI Variable, Segoe UI, system-ui, sans-serif">
 
   <!-- ReSharper disable Xaml.DynamicResourceNotResolved -->
   <Window.Styles>
     <Style Selector="Border.settingsCard">
-      <Setter Property="Background" Value="{DynamicResource SurfaceInsetBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="Background" Value="{DynamicResource VtSurfaceInsetBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VtBorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="12" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14" />
     </Style>
 
     <Style Selector="Button.primaryAction">
       <Setter Property="Height" Value="36" />
-      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="CornerRadius" Value="10" />
       <Setter Property="Padding" Value="14,0" />
-      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Background" Value="{DynamicResource VtAccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VtAccentBrush}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VtOnAccentBrush}" />
       <Setter Property="FontSize" Value="12" />
       <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
 
     <Style Selector="Button.secondaryAction">
       <Setter Property="Height" Value="36" />
-      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="CornerRadius" Value="10" />
       <Setter Property="Padding" Value="12,0" />
       <Setter Property="Background" Value="{DynamicResource ButtonSecondaryBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VtBorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VtOnSurfaceBrush}" />
       <Setter Property="FontSize" Value="12" />
       <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
 
@@ -57,55 +61,87 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="0,4" />
-      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource VtAccentBrush}" />
       <Setter Property="FontSize" Value="12" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="HorizontalContentAlignment" Value="Left" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
+
+    <Style Selector="ToggleSwitch:checked /template/ Border#SwitchKnobBounds">
+      <Setter Property="Background" Value="{DynamicResource VtAccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VtAccentBrush}" />
+    </Style>
   </Window.Styles>
 
   <Border x:Name="RootBorder"
-          Width="520"
-          CornerRadius="8"
-          Background="{DynamicResource SurfaceBrush}"
-          BorderBrush="{DynamicResource FrameBorderBrush}"
-          BorderThickness="1"
-          Padding="16">
-    <StackPanel Spacing="12">
-      <TextBlock Text="{Binding Copy.Title}"
-                 FontSize="16"
-                 FontWeight="Bold"
-                 Foreground="{DynamicResource TextBrush}" />
+          Background="{DynamicResource VtSurfaceBrush}"
+          BorderThickness="0">
+    <Grid RowDefinitions="Auto,*,Auto">
+      <!-- S1-WindowTitleBar -->
+      <Border Grid.Row="0"
+              Padding="20,14"
+              BorderBrush="{DynamicResource VtBorderBrush}"
+              BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+          <TextBlock Grid.Column="0"
+                     Text="{Binding Copy.Title}"
+                     FontSize="16"
+                     FontWeight="Bold"
+                     Foreground="{DynamicResource VtOnSurfaceBrush}"
+                     VerticalAlignment="Center" />
+          <Border Grid.Column="1"
+                  CornerRadius="9999"
+                  Padding="10,4"
+                  Background="{DynamicResource VtAccentTintBrush}"
+                  BorderBrush="{DynamicResource VtBorderBrush}"
+                  BorderThickness="1"
+                  VerticalAlignment="Center">
+            <TextBlock Text="{Binding Copy.HidChipLabel}"
+                       FontSize="11"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource VtAccentBrush}"
+                       VerticalAlignment="Center" />
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- Scrollable Body -->
+      <ScrollViewer Grid.Row="1"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="20,16" Spacing="12">
 
       <Border x:Name="ErrorBanner"
-              CornerRadius="6"
+              CornerRadius="8"
               Padding="10,8"
-              Background="{DynamicResource BannerDangerBgBrush}"
-              BorderBrush="{DynamicResource BannerDangerBorderBrush}"
+              Background="{DynamicResource VtDangerTintBrush}"
+              BorderBrush="{DynamicResource VtDangerBrush}"
               BorderThickness="1"
               IsVisible="{Binding HasError}">
         <TextBlock Text="{Binding ErrorMessage}"
                    FontSize="11.5"
-                   Foreground="{DynamicResource DangerBrush}"
+                   Foreground="{DynamicResource VtDangerBrush}"
                    TextWrapping="Wrap" />
       </Border>
 
-      <!-- Device & Polling -->
+      <!-- S2-ConnectionCard: Device & Polling -->
       <Border Classes="settingsCard">
-        <StackPanel Spacing="8">
+        <StackPanel Spacing="10">
           <TextBlock Text="{Binding Copy.SectionDevice}"
                      FontSize="12"
                      FontWeight="SemiBold"
-                     Foreground="{DynamicResource TextMutedBrush}" />
+                     Foreground="{DynamicResource VtTextMutedBrush}" />
 
-          <Grid ColumnDefinitions="*,220" RowDefinitions="Auto,Auto" RowSpacing="8">
+          <Grid ColumnDefinitions="*,220" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="12">
             <TextBlock Grid.Row="0" Grid.Column="0"
                        Text="{Binding Copy.ModelLabel}"
+                       TextWrapping="Wrap"
                        VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextBrush}" />
+                       Foreground="{DynamicResource VtOnSurfaceBrush}" />
             <ComboBox x:Name="ModelComboBox"
                       Grid.Row="0" Grid.Column="1"
+                      MinHeight="32"
                       HorizontalAlignment="Stretch"
                       ItemsSource="{Binding ModelOptions}"
                       SelectedIndex="{Binding SelectedModelIndex, Mode=TwoWay}"
@@ -113,10 +149,12 @@
 
             <TextBlock Grid.Row="1" Grid.Column="0"
                        Text="{Binding Copy.PollingLabel}"
+                       TextWrapping="Wrap"
                        VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextBrush}" />
+                       Foreground="{DynamicResource VtOnSurfaceBrush}" />
             <NumericUpDown x:Name="PollingIntervalInput"
                            Grid.Row="1" Grid.Column="1"
+                           MinHeight="32"
                            Minimum="0.5"
                            Maximum="30.0"
                            Increment="0.5"
@@ -126,15 +164,15 @@
           </Grid>
 
           <Border x:Name="RestartRequiredBanner"
-                  CornerRadius="6"
+                  CornerRadius="8"
                   Padding="8,6"
-                  Background="{DynamicResource BannerWarningBgBrush}"
-                  BorderBrush="{DynamicResource BannerWarningBorderBrush}"
+                  Background="{DynamicResource VtWarningTintBrush}"
+                  BorderBrush="{DynamicResource VtWarningBrush}"
                   BorderThickness="1"
                   IsVisible="{Binding IsRestartRequiredNoticeVisible}">
             <TextBlock Text="{Binding Copy.ModelRestartNotice}"
                        FontSize="11.5"
-                       Foreground="{DynamicResource WarningBrush}"
+                       Foreground="{DynamicResource VtWarningBrush}"
                        TextWrapping="Wrap" />
           </Border>
 
@@ -150,7 +188,7 @@
                        Grid.Column="1"
                        VerticalAlignment="Center"
                        FontSize="11.5"
-                       Foreground="{DynamicResource TextMutedBrush}"
+                       Foreground="{DynamicResource VtTextMutedBrush}"
                        Text="{Binding ConnectionTestMessage}"
                        IsVisible="{Binding HasConnectionTestMessage}"
                        TextWrapping="Wrap" />
@@ -158,19 +196,20 @@
         </StackPanel>
       </Border>
 
-      <!-- Safety -->
+      <!-- S3-ProtectionCard: Safety -->
       <Border Classes="settingsCard">
-        <StackPanel Spacing="8">
+        <StackPanel Spacing="10">
           <TextBlock Text="{Binding Copy.SectionSafety}"
                      FontSize="12"
                      FontWeight="SemiBold"
-                     Foreground="{DynamicResource TextMutedBrush}" />
+                     Foreground="{DynamicResource VtTextMutedBrush}" />
 
-          <Grid ColumnDefinitions="*,140" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+          <Grid ColumnDefinitions="*,140" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
             <TextBlock Grid.Row="0" Grid.Column="0"
                        Text="{Binding Copy.AutoShutdownLabel}"
+                       TextWrapping="Wrap"
                        VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextBrush}" />
+                       Foreground="{DynamicResource VtOnSurfaceBrush}" />
             <ToggleSwitch x:Name="AutoShutdownToggle"
                           Grid.Row="0" Grid.Column="1"
                           HorizontalAlignment="Right"
@@ -181,10 +220,12 @@
 
             <TextBlock Grid.Row="1" Grid.Column="0"
                        Text="{Binding Copy.CriticalBatteryLabel}"
+                       TextWrapping="Wrap"
                        VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextBrush}" />
+                       Foreground="{DynamicResource VtOnSurfaceBrush}" />
             <NumericUpDown x:Name="CriticalBatteryInput"
                            Grid.Row="1" Grid.Column="1"
+                           MinHeight="32"
                            Minimum="5"
                            Maximum="40"
                            Increment="1"
@@ -194,10 +235,12 @@
 
             <TextBlock Grid.Row="2" Grid.Column="0"
                        Text="{Binding Copy.WarningSecondsLabel}"
+                       TextWrapping="Wrap"
                        VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextBrush}" />
+                       Foreground="{DynamicResource VtOnSurfaceBrush}" />
             <NumericUpDown x:Name="WarningSecondsInput"
                            Grid.Row="2" Grid.Column="1"
+                           MinHeight="32"
                            Minimum="0"
                            Maximum="300"
                            Increment="5"
@@ -208,21 +251,23 @@
         </StackPanel>
       </Border>
 
-      <!-- Appearance & Behavior -->
+      <!-- S4-BehaviorCard: Appearance & Behavior -->
       <Border Classes="settingsCard">
-        <StackPanel Spacing="8">
+        <StackPanel Spacing="10">
           <TextBlock Text="{Binding Copy.SectionAppearance}"
                      FontSize="12"
                      FontWeight="SemiBold"
-                     Foreground="{DynamicResource TextMutedBrush}" />
+                     Foreground="{DynamicResource VtTextMutedBrush}" />
 
-          <Grid ColumnDefinitions="*,220" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+          <Grid ColumnDefinitions="*,220" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
             <TextBlock Grid.Row="0" Grid.Column="0"
                        Text="{Binding Copy.ThemeLabel}"
+                       TextWrapping="Wrap"
                        VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextBrush}" />
+                       Foreground="{DynamicResource VtOnSurfaceBrush}" />
             <ComboBox x:Name="ThemeComboBox"
                       Grid.Row="0" Grid.Column="1"
+                      MinHeight="32"
                       HorizontalAlignment="Stretch"
                       ItemsSource="{Binding ThemeOptions}"
                       SelectedIndex="{Binding SelectedThemeIndex, Mode=TwoWay}"
@@ -230,10 +275,12 @@
 
             <TextBlock Grid.Row="1" Grid.Column="0"
                        Text="{Binding Copy.IconModeLabel}"
+                       TextWrapping="Wrap"
                        VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextBrush}" />
+                       Foreground="{DynamicResource VtOnSurfaceBrush}" />
             <ComboBox x:Name="IconModeComboBox"
                       Grid.Row="1" Grid.Column="1"
+                      MinHeight="32"
                       HorizontalAlignment="Stretch"
                       ItemsSource="{Binding IconModeOptions}"
                       SelectedIndex="{Binding SelectedIconModeIndex, Mode=TwoWay}"
@@ -241,8 +288,9 @@
 
             <TextBlock Grid.Row="2" Grid.Column="0"
                        Text="{Binding Copy.StartWithWindowsLabel}"
+                       TextWrapping="Wrap"
                        VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextBrush}" />
+                       Foreground="{DynamicResource VtOnSurfaceBrush}" />
             <ToggleSwitch x:Name="StartWithWindowsToggle"
                           Grid.Row="2" Grid.Column="1"
                           HorizontalAlignment="Right"
@@ -253,8 +301,9 @@
 
             <TextBlock Grid.Row="3" Grid.Column="0"
                        Text="{Binding Copy.AutoMuteOvernightLabel}"
+                       TextWrapping="Wrap"
                        VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextBrush}" />
+                       Foreground="{DynamicResource VtOnSurfaceBrush}" />
             <ToggleSwitch x:Name="AutoMuteOvernightToggle"
                           Grid.Row="3" Grid.Column="1"
                           HorizontalAlignment="Right"
@@ -271,29 +320,37 @@
                   AutomationProperties.Name="{Binding Copy.TaskbarLinkLabel}" />
         </StackPanel>
       </Border>
+        </StackPanel>
+      </ScrollViewer>
 
-      <!-- Footer Actions -->
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-        <Button x:Name="ResetDefaultsButton"
-                Grid.Column="0"
-                Classes="secondaryAction"
-                Command="{Binding ResetDefaultsCommand}"
-                Content="{Binding Copy.ResetDefaults}"
-                AutomationProperties.Name="{Binding Copy.ResetDefaults}" />
-        <Button x:Name="CancelButton"
-                Grid.Column="2"
-                Classes="secondaryAction"
-                Command="{Binding CancelCommand}"
-                Content="{Binding Copy.Cancel}"
-                AutomationProperties.Name="{Binding Copy.Cancel}" />
-        <Button x:Name="SaveButton"
-                Grid.Column="3"
-                Classes="primaryAction"
-                Command="{Binding SaveCommand}"
-                Content="{Binding Copy.SaveChanges}"
-                AutomationProperties.Name="{Binding Copy.SaveChanges}" />
-      </Grid>
-    </StackPanel>
+      <!-- S5-SettingsFooter -->
+      <Border Grid.Row="2"
+              Padding="20,12"
+              BorderBrush="{DynamicResource VtBorderBrush}"
+              BorderThickness="0,1,0,0"
+              Background="{DynamicResource VtSurfaceBrush}">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+          <Button x:Name="ResetDefaultsButton"
+                  Grid.Column="0"
+                  Classes="secondaryAction"
+                  Command="{Binding ResetDefaultsCommand}"
+                  Content="{Binding Copy.ResetDefaults}"
+                  AutomationProperties.Name="{Binding Copy.ResetDefaults}" />
+          <Button x:Name="CancelButton"
+                  Grid.Column="2"
+                  Classes="secondaryAction"
+                  Command="{Binding CancelCommand}"
+                  Content="{Binding Copy.Cancel}"
+                  AutomationProperties.Name="{Binding Copy.Cancel}" />
+          <Button x:Name="SaveButton"
+                  Grid.Column="3"
+                  Classes="primaryAction"
+                  Command="{Binding SaveCommand}"
+                  Content="{Binding Copy.SaveChanges}"
+                  AutomationProperties.Name="{Binding Copy.SaveChanges}" />
+        </Grid>
+      </Border>
+    </Grid>
   </Border>
   <!-- ReSharper restore Xaml.DynamicResourceNotResolved -->
 </Window>
