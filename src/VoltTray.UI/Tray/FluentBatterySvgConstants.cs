@@ -6,7 +6,7 @@ internal static class FluentBatterySvgConstants
     public const int ViewBoxHeight = 16;
 
     public const double MaxFillBarWidth = 17.6;
-    public const double MinFillBarWidth = 1.8;
+    public const double MinFillBarWidth = 2.5;
     public const double MinHighlightWidth = 0.8;
     public const double HighlightInset = 0.8;
 
@@ -56,45 +56,31 @@ internal static class FluentBatterySvgConstants
     public const string NoCommCrossPath = "M10.2 5.7L14.8 10.3M14.8 5.7L10.2 10.3";
     public const float NoCommStrokeWidth = 1.5f;
 
-    public const string LightStrokeColor = "#18181b";
-    public const string DarkStrokeColor = "#f4f4f5";
-    public const string LightHaloColor = "#f3f4f6";
-    public const string DarkHaloColor = "#18181b";
+    public const float LostConnectionDashOn = 2.5f;
+    public const float LostConnectionDashOff = 2.0f;
+    public const float FaultCrossX1 = 9.5f;
+    public const float FaultCrossY1 = 5.2f;
+    public const float FaultCrossX2 = 15.5f;
+    public const float FaultCrossY2 = 10.8f;
 
-    public const string LightOnlineGreenColor = "#16a34a";
-    public const string DarkOnlineGreenColor = "#4ade80";
-    public const string LightOnlineTopColor = "#22c55e";
-    public const string LightOnlineBottomColor = "#15803d";
-    public const string DarkOnlineTopColor = "#86efac";
-    public const string DarkOnlineBottomColor = "#22c55e";
+    // TODO(pending): shell stroke uses #F4F4F5/#18181B per volttraytrayicons.html vs volttray_ui_spec.md §6.1
+    public const string LightStrokeColor = "#18181B";
+    public const string DarkStrokeColor = "#F4F4F5";
+    public const string LightHaloColor = "#F3F4F6";
+    public const string DarkHaloColor = "#18181B";
 
-    public const string LightOnBatteryColor = "#d97706";
-    public const string DarkOnBatteryColor = "#fbbf24";
-    public const string LightOnBatteryTopColor = "#f59e0b";
-    public const string LightOnBatteryBottomColor = "#b45309";
-    public const string DarkOnBatteryTopColor = "#fde047";
-    public const string DarkOnBatteryBottomColor = "#f59e0b";
-
-    public const string LightCriticalColor = "#dc2626";
-    public const string DarkCriticalColor = "#f87171";
-    public const string LightCriticalTopColor = "#ef4444";
-    public const string LightCriticalBottomColor = "#b91c1c";
-    public const string DarkCriticalTopColor = "#fca5a5";
-    public const string DarkCriticalBottomColor = "#ef4444";
-
-    public const string LightAvrColor = "#2563eb";
-    public const string DarkAvrColor = "#60a5fa";
-    public const string LightAvrTopColor = "#3b82f6";
-    public const string LightAvrBottomColor = "#1d4ed8";
-    public const string DarkAvrTopColor = "#93c5fd";
-    public const string DarkAvrBottomColor = "#3b82f6";
-
-    public const string LightPausedColor = "#64748b";
-    public const string DarkPausedColor = "#94a3b8";
-    public const string LightPausedTopColor = "#94a3b8";
-    public const string LightPausedBottomColor = "#475569";
-    public const string DarkPausedTopColor = "#cbd5e1";
-    public const string DarkPausedBottomColor = "#64748b";
+    public const string LightOnlineGreenColor = "#156E52";
+    public const string DarkOnlineGreenColor = "#4EC49A";
+    public const string LightChargingColor = "#0F5E8C";
+    public const string DarkChargingColor = "#5BB8E8";
+    public const string LightOnBatteryColor = "#9A5B13";
+    public const string DarkOnBatteryColor = "#E5B352";
+    public const string LightCriticalColor = "#A83242";
+    public const string DarkCriticalColor = "#B8424F";
+    public const string LightFaultColor = "#A83242";
+    public const string DarkFaultColor = "#D96B78";
+    public const string LightPausedColor = "#6B7280";
+    public const string DarkPausedColor = "#9CA3AF";
 
     public const string GradientDefsFormat =
         "  <defs><linearGradient id=\"bf\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">" +

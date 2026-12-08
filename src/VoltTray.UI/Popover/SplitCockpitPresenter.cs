@@ -87,22 +87,43 @@ public class SplitCockpitPresenter
         UpsOperationalState state,
         int batteryPercentage,
         int? runtimeMinutes,
-        string? modelName = null)
+        string? modelName = null,
+        TrayIconMode iconMode = TrayIconMode.Short,
+        double? batteryVoltageDc = null)
     {
         string displayTitle = string.IsNullOrWhiteSpace(modelName)
             ? ApplicationDefaults.DefaultUpsDisplayName
             : modelName;
         string? runtimeSegment = RuntimeDisplayFormatter.FormatRuntimeString(runtimeMinutes);
-        string metricsSegment = runtimeSegment is null
-            ? $"{batteryPercentage}%"
-            : $"{batteryPercentage}% · {runtimeSegment}";
+        string metricsSegment;
+        if (iconMode == TrayIconMode.Large)
+        {
+            string dcSegment = batteryVoltageDc is > 0.0
+                ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{batteryVoltageDc.Value:F2}V")
+                : string.Empty;
+            metricsSegment = (dcSegment, runtimeSegment) switch
+            {
+                ({ Length: > 0 }, not null) => $"{dcSegment} · {runtimeSegment}",
+                ({ Length: > 0 }, null) => dcSegment,
+                (_, not null) => runtimeSegment,
+                _ => string.Empty
+            };
+        }
+        else
+        {
+            metricsSegment = runtimeSegment is null
+                ? $"{batteryPercentage}%"
+                : $"{batteryPercentage}% · {runtimeSegment}";
+        }
+
+        string suffix = string.IsNullOrEmpty(metricsSegment) ? string.Empty : $" ({metricsSegment})";
 
         return state switch
         {
-            UpsOperationalState.LineNormal => $"{displayTitle} · Online ({metricsSegment})",
-            UpsOperationalState.OnBattery => $"{displayTitle} · On Battery ({metricsSegment})",
-            UpsOperationalState.BatteryLow => $"{displayTitle} · Battery Low ({metricsSegment})",
-            UpsOperationalState.ChargingAvr => $"{displayTitle} · AVR Boost ({metricsSegment})",
+            UpsOperationalState.LineNormal => $"{displayTitle} · Online{suffix}",
+            UpsOperationalState.OnBattery => $"{displayTitle} · On Battery{suffix}",
+            UpsOperationalState.BatteryLow => $"{displayTitle} · Battery Low{suffix}",
+            UpsOperationalState.ChargingAvr => $"{displayTitle} · AVR Boost{suffix}",
             UpsOperationalState.Fault => $"{displayTitle} · Fault (Check Unit)",
             UpsOperationalState.Paused => $"{displayTitle} · Monitoring Paused",
             _ => $"{displayTitle} · No Communication"
