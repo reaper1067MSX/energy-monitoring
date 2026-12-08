@@ -45,6 +45,9 @@ internal static class Win32UiConstants
     public const uint MenuCmdExit = 1005;
     public const uint MenuCmdToggleTheme = 1006;
     public const uint MenuCmdToggleIconMode = 1007;
+    public const uint MenuCmdSettings = 1008;
+    public const int ContextMenuRowCount = 8;
+    public const int ContextMenuChromeHeightPx = 32;
 
     public const string TooltipsClassName = "tooltips_class32";
     public const uint TtsAlwaysTip = 0x01u;

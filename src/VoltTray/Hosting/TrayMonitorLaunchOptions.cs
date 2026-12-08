@@ -11,4 +11,5 @@ public sealed record TrayMonitorLaunchOptions(
     int PollingIntervalMs,
     bool EnableTaskbarPill = false,
     UpsModelPreset? SelectedModel = null,
-    TrayIconMode? SelectedIconMode = null) : ApplicationLaunchOptions;
+    TrayIconMode? SelectedIconMode = null,
+    bool HasExplicitInterval = false) : ApplicationLaunchOptions;

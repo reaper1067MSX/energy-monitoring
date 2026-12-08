@@ -140,7 +140,6 @@ public static class LocalizationConstants
     public const string MenuDarkModeEs = "Modo oscuro";
     public const string MenuCompactIconEn = "Compact icon (Ring)";
     public const string MenuCompactIconEs = "Ícono compacto (Anillo)";
-    // TODO(pending): post-MVP settings window
     public const string MenuSettingsEn = "Settings…";
     public const string MenuSettingsEs = "Configuración…";
     public const string MenuExitEn = "Exit VoltTray";

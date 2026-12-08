@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Threading;
+using VoltTray.UI.Interop;
 using VoltTray.UI.Models;
 using VoltTray.UI.Popover;
 using VoltTray.UI.Themes;
@@ -143,8 +144,15 @@ internal sealed class AvaloniaContextMenuView : IContextMenuView
         (ViewRect workArea, TaskbarEdge edge) = _placementProvider.GetWorkAreaForAnchor(cursorAnchor);
         double renderScale = window.DesktopScaling > 0 ? window.DesktopScaling : 1.0;
 
-        double estimatedHeightDips = (LayoutTokens.MenuItemHeight * 7) + 32;
-        double heightDips = window.ClientSize.Height > 0 ? window.ClientSize.Height : estimatedHeightDips;
+        double estimatedHeightDips = (LayoutTokens.MenuItemHeight * Win32UiConstants.ContextMenuRowCount) + Win32UiConstants.ContextMenuChromeHeightPx;
+        if (window.ClientSize.Height <= 0)
+        {
+            window.Measure(new Size(LayoutTokens.MenuWidth, double.PositiveInfinity));
+        }
+
+        double heightDips = window.ClientSize.Height > 0
+            ? window.ClientSize.Height
+            : (window.DesiredSize.Height > 0 ? window.DesiredSize.Height : estimatedHeightDips);
 
         ViewRect bounds = PopoverPlacementCalculator.CalculateScaled(
             cursorAnchor,

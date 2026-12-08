@@ -43,6 +43,10 @@ public sealed class HostLifecycle : IHostLifecycle
     private Timer? _warningTickTimer;
     private long _warningTimerGeneration;
     private bool _isDisposed;
+    private bool _autoMutedOvernightActive;
+    private bool _manualOvernightOverrideActive;
+    private int _pollingIntervalMs = ApplicationDefaults.DefaultPollingIntervalMs;
+    private DateTimeOffset? _lastEvaluatedTimestamp;
     private DateTimeOffset? _pausedUntil;
     private ViewRect? _lastAnchorRect;
     private int _consecutiveErrors;
@@ -51,7 +55,9 @@ public sealed class HostLifecycle : IHostLifecycle
     public UpsOperationalState OperationalState { get; private set; } = UpsOperationalState.CommunicationsLost;
     public bool IsPaused => _pausedUntil.HasValue;
     public DateTimeOffset? PausedUntil => _pausedUntil;
+    public bool AutoMuteOvernight { get; set; }
     public Action? ExitAction { get; set; }
+    public event Action? SettingsRequested;
     public ITrayIconView TrayRenderer => _trayRenderer;
     public IPopoverView PopoverPainter => _popoverPainter;
     public ShutdownCoordinator ShutdownCoordinator => _shutdownCoordinator;
@@ -110,6 +116,7 @@ public sealed class HostLifecycle : IHostLifecycle
         _popoverPainter.OnSelfTestRequested += HandleSelfTestRequested;
         _popoverPainter.OnToggleBeeperRequested += HandleToggleBeeperRequested;
         _popoverPainter.OnResumeMonitoringRequested += Resume;
+        _popoverPainter.OnSettingsRequested += HandleSettingsRequested;
         _trayRenderer.OnTrayIconClicked += HandleTrayIconClicked;
         _trayRenderer.OnContextMenuRequested += HandleContextMenuRequested;
         _trayRenderer.OnSystemThemeOrPowerChanged += HandleSystemThemeOrPowerChanged;
@@ -139,11 +146,13 @@ public sealed class HostLifecycle : IHostLifecycle
                 Reason: string.Empty));
         }
 
+        _pollingIntervalMs = Math.Clamp(intervalMs, HostConstants.MinimumPollingIntervalMs, HostConstants.MaximumPollingIntervalMs);
+        int effectiveIntervalMs = _pollingIntervalMs;
         _cts = new CancellationTokenSource();
         CancellationToken token = _cts.Token;
         _pollingTask = Task.Run(async () =>
         {
-            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(intervalMs));
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(effectiveIntervalMs));
             int reconnectBackoffMs = 0;
 
             while (!token.IsCancellationRequested)
@@ -162,7 +171,7 @@ public sealed class HostLifecycle : IHostLifecycle
                         continue;
                     }
 
-                    reconnectBackoffMs = ComputeNextReconnectBackoffMs(intervalMs, reconnectBackoffMs);
+                    reconnectBackoffMs = ComputeNextReconnectBackoffMs(effectiveIntervalMs, reconnectBackoffMs);
                     await Task.Delay(reconnectBackoffMs, token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
@@ -226,8 +235,22 @@ public sealed class HostLifecycle : IHostLifecycle
         _consecutiveErrors = 0;
         OperationalState = telemetry.State;
         _eventBus.Publish(new TelemetryReceived(telemetry, timestamp));
+        EvaluateOvernightAutoMute(telemetry, timestamp);
 
         return telemetry;
+    }
+
+    public void UpdatePollingInterval(int intervalMs)
+    {
+        int clamped = Math.Clamp(intervalMs, HostConstants.MinimumPollingIntervalMs, HostConstants.MaximumPollingIntervalMs);
+        _pollingIntervalMs = clamped;
+        if (_pollingTask == null || Volatile.Read(ref _isDisposed))
+        {
+            return;
+        }
+
+        StopPollingLoopOnly();
+        Start(clamped);
     }
 
     private void RefreshVisiblePopover(TelemetryReceived received)
@@ -339,6 +362,21 @@ public sealed class HostLifecycle : IHostLifecycle
 
     public void Stop()
     {
+        StopPollingLoopOnly();
+        _pauseTimer?.Dispose();
+        _pauseTimer = null;
+        lock (_warningTimerLock)
+        {
+            _warningTimerGeneration++;
+            _warningTickTimer?.Dispose();
+            _warningTickTimer = null;
+        }
+        _historyTracker?.Flush();
+        _upsPort.Disconnect();
+    }
+
+    private void StopPollingLoopOnly()
+    {
         _cts?.Cancel();
         try
         {
@@ -355,16 +393,6 @@ public sealed class HostLifecycle : IHostLifecycle
         _pollingTask = null;
         _cts?.Dispose();
         _cts = null;
-        _pauseTimer?.Dispose();
-        _pauseTimer = null;
-        lock (_warningTimerLock)
-        {
-            _warningTimerGeneration++;
-            _warningTickTimer?.Dispose();
-            _warningTickTimer = null;
-        }
-        _historyTracker?.Flush();
-        _upsPort.Disconnect();
     }
 
     public void Dispose()
@@ -381,6 +409,7 @@ public sealed class HostLifecycle : IHostLifecycle
         _popoverPainter.OnSelfTestRequested -= HandleSelfTestRequested;
         _popoverPainter.OnToggleBeeperRequested -= HandleToggleBeeperRequested;
         _popoverPainter.OnResumeMonitoringRequested -= Resume;
+        _popoverPainter.OnSettingsRequested -= HandleSettingsRequested;
         _trayRenderer.OnTrayIconClicked -= HandleTrayIconClicked;
         _trayRenderer.OnContextMenuRequested -= HandleContextMenuRequested;
         _trayRenderer.OnSystemThemeOrPowerChanged -= HandleSystemThemeOrPowerChanged;
@@ -484,8 +513,54 @@ public sealed class HostLifecycle : IHostLifecycle
 
     private void HandleToggleBeeperRequested()
     {
+        DateTimeOffset referenceTime = _lastEvaluatedTimestamp ?? DateTimeOffset.Now;
+        if (AutoMuteOvernight && IsWithinOvernightWindow(referenceTime.ToLocalTime()))
+        {
+            _manualOvernightOverrideActive = true;
+        }
+
         RunCommandInBackground(_presenter.ToggleBeeperAsync, HostConstants.ToggleBeeperOperation);
     }
+
+    private void HandleSettingsRequested()
+    {
+        SettingsRequested?.Invoke();
+    }
+
+    private void EvaluateOvernightAutoMute(UpsTelemetry telemetry, DateTimeOffset timestamp)
+    {
+        _lastEvaluatedTimestamp = timestamp;
+        if (!AutoMuteOvernight || IsPaused)
+        {
+            return;
+        }
+
+        bool isOvernight = IsWithinOvernightWindow(timestamp.ToLocalTime());
+        if (isOvernight)
+        {
+            if (!_manualOvernightOverrideActive && !telemetry.IsBeeperMuted && !_autoMutedOvernightActive)
+            {
+                _autoMutedOvernightActive = true;
+                RunCommandInBackground(_presenter.ToggleBeeperAsync, HostConstants.ToggleBeeperOperation);
+            }
+
+            return;
+        }
+
+        _manualOvernightOverrideActive = false;
+        if (_autoMutedOvernightActive)
+        {
+            _autoMutedOvernightActive = false;
+            if (telemetry.IsBeeperMuted)
+            {
+                RunCommandInBackground(_presenter.ToggleBeeperAsync, HostConstants.ToggleBeeperOperation);
+            }
+        }
+    }
+
+    private static bool IsWithinOvernightWindow(DateTimeOffset localTime)
+        => localTime.Hour >= HostConstants.OvernightMuteStartHour
+            || localTime.Hour < HostConstants.OvernightMuteEndHour;
 
     private void RunCommandInBackground(Func<Task<bool>> command, string operationName)
     {
@@ -562,6 +637,9 @@ public sealed class HostLifecycle : IHostLifecycle
                 break;
             case ContextMenuAction.ToggleIconMode:
                 _toggleIconModeAction?.Invoke();
+                break;
+            case ContextMenuAction.Settings:
+                HandleSettingsRequested();
                 break;
             case ContextMenuAction.Exit:
                 ShowExitDialog(ResolveAppTheme());

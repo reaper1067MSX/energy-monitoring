@@ -12,6 +12,7 @@ public interface IPopoverView : IDisposable
     event Action? OnSelfTestRequested;
     event Action? OnToggleBeeperRequested;
     event Action? OnResumeMonitoringRequested { add { } remove { } }
+    event Action? OnSettingsRequested { add { } remove { } }
 
     void Show(UpsTelemetry telemetry, UITheme theme, ViewRect iconRect, TaskbarEdge edge, ViewRect workArea);
     void Show(UpsTelemetry telemetry, UITheme theme, ViewRect iconRect, TaskbarEdge edge, ViewRect workArea, TelemetryHistorySnapshot? history)

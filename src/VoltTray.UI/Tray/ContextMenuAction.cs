@@ -9,5 +9,6 @@ public enum ContextMenuAction
     ToggleBeeper = 4,
     Exit = 5,
     ToggleTheme = 6,
-    ToggleIconMode = 7
+    ToggleIconMode = 7,
+    Settings = 8
 }

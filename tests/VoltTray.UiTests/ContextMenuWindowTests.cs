@@ -45,6 +45,7 @@ public sealed class ContextMenuWindowTests
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(darkWindow.MuteAlarmButton)));
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(darkWindow.DarkModeButton)));
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(darkWindow.CompactIconButton)));
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(darkWindow.SettingsButton)));
         Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(darkWindow.ExitButton)));
 
         using (WriteableBitmap? darkFrame = darkWindow.CaptureRenderedFrame())
@@ -93,6 +94,7 @@ public sealed class ContextMenuWindowTests
         AssertClickAction(view, state, w => w.MuteAlarmButton, ContextMenuAction.ToggleBeeper);
         AssertClickAction(view, state, w => w.DarkModeButton, ContextMenuAction.ToggleTheme);
         AssertClickAction(view, state, w => w.CompactIconButton, ContextMenuAction.ToggleIconMode);
+        AssertClickAction(view, state, w => w.SettingsButton, ContextMenuAction.Settings);
         AssertClickAction(view, state, w => w.ExitButton, ContextMenuAction.Exit);
 
         ContextMenuWindow escWindow = view.CreateWindow(state);
