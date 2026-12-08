@@ -138,7 +138,7 @@ dotnet run --project src/VoltTray -- --inspect
 
 ## Arquitectura (Hexagonal + Vertical Slices)
 
-Las dependencias apuntan siempre hacia el núcleo (`Shared <- Core <- Infrastructure / UI <- VoltTray`) y están validadas automáticamente por `ArchitectureBoundaryTests`:
+Las dependencias apuntan siempre hacia el núcleo (`Shared <- Core <- Infrastructure / UI <- VoltTray`) y se validan automáticamente en `ArchitectureBoundaryTests`:
 
 | Proyecto / Carpeta | Rol | Componentes clave |
 |---|---|---|
