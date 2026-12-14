@@ -6,6 +6,7 @@ internal static class Win32UiConstants
     public const uint WmTrayIcon = 0x0400 + 101;
     public const uint WmPillRefresh = 0x0400 + 102;
     public const uint WmPillHide = 0x0400 + 103;
+    public const uint WmUiaRefresh = 0x0400 + 104;
     public const string TaskbarCreatedMessageName = "TaskbarCreated";
     public const string TrayHostWindowClass = "VoltTray_TrayHostWindow";
     public const string TrayHostWindowTitle = "VoltTray Tray Host";
@@ -73,4 +74,21 @@ internal static class Win32UiConstants
     public const int BalloonTitleMaxLength = 63;
     public const int BalloonMessageMaxLength = 255;
     public const int TemporaryBalloonCleanupMs = 10_000;
+
+    public const uint WmQuit = 0x0012u;
+    public const uint EventObjectLocationChange = 0x800Bu;
+    public const uint WinEventOutOfContext = 0x0000u;
+    public const uint WinEventSkipOwnProcess = 0x0002u;
+
+    public const string SystemTrayFrameClassName = "SystemTray.SystemTrayFrame";
+    public const string SystemTrayFrameGridAutomationId = "SystemTrayFrameGrid";
+    public const string ClockButtonAutomationId = "NotificationCenterButton";
+    public const string ControlCenterButtonAutomationId = "ControlCenterButton";
+    public const string ClockSpacerAutomationId = "VoltTrayClockSpacer";
+
+    public const int UiaDebounceMs = 50;
+    public const int UiaQueryBudgetMs = 200;
+    public const int UiaBlackoutCooldownMs = 1500;
+    public const int UiaMaxConsecutiveOverBudgetQueries = 3;
+    public const int UiaThreadJoinTimeoutMs = 1000;
 }

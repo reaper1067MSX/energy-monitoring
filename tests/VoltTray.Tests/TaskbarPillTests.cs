@@ -1,5 +1,7 @@
 using VoltTray.Core.Telemetry;
 using VoltTray.Hosting;
+using VoltTray.Infrastructure.Settings;
+using VoltTray.UI.Interop;
 using VoltTray.UI.Models;
 using VoltTray.UI.TaskbarPill;
 using VoltTray.UI.Tray;
@@ -199,7 +201,9 @@ public class TaskbarPillTests
         };
 
         var fakeProvider = new FakeTooltipProvider();
-        var pillWindow = new TaskbarPillWindow(enableNativeWindow: false);
+        var pillWindow = new TaskbarPillWindow(
+            fullscreenProvider: new ToggleableFullscreenProvider(),
+            enableNativeWindow: false);
         using var decorator = new TooltipTaskbarPillDecorator(pillWindow, fakeProvider);
 
         decorator.Update(telemetry);
@@ -314,5 +318,117 @@ public class TaskbarPillTests
     {
         public bool IsFullscreen { get; set; }
         public bool IsFullscreenActive() => IsFullscreen;
+    }
+
+    [Fact]
+    public void TaskbarPillPlacementCalculator_ClockSlotMode_PlacesPillBetweenControlCenterAndClockWithoutOverlap()
+    {
+        var calculator = new TaskbarPillPlacementCalculator();
+        ViewRect controlCenter = new(1650, 1034, 1710, 1078);
+        ViewRect clockButton = new(1810, 1034, 1900, 1078);
+        ViewRect spacer = new(1716, 1034, 1804, 1078);
+
+        var snapshot = new TaskbarPillLayoutSnapshot(
+            TaskbarRect: new ViewRect(0, 1032, 1920, 1080),
+            TrayNotifyRect: new ViewRect(1500, 1032, 1920, 1080),
+            StartButtonRect: new ViewRect(800, 1032, 848, 1080),
+            WidgetRect: null,
+            AppListRect: null,
+            PillWidth: 80,
+            PillHeight: 34,
+            TaskbarGeometry: new TaskbarPillGeometrySnapshot(
+                ClockButtonRect: clockButton,
+                ControlCenterRect: controlCenter,
+                ClockSpacerRect: spacer,
+                IsClockSpacerActive: true),
+            AnchorPillNextToClock: true);
+
+        ViewRect result = calculator.Calculate(snapshot);
+
+        int gap = Win32UiConstants.PillEdgeGapPx;
+        Assert.Equal(80, result.Width);
+        Assert.Equal(34, result.Height);
+        Assert.True(result.Left >= controlCenter.Right + gap);
+        Assert.True(result.Right <= clockButton.Left - gap);
+    }
+
+    [Fact]
+    public void TaskbarPillPlacementCalculator_ClockSlotFallbacks_UseTrayLeftModeWhenSpacerInactiveGapNarrowOrDisabled()
+    {
+        var calculator = new TaskbarPillPlacementCalculator();
+        ViewRect trayNotify = new(1500, 1032, 1920, 1080);
+        ViewRect controlCenter = new(1650, 1034, 1710, 1078);
+        ViewRect clockButton = new(1810, 1034, 1900, 1078);
+        int expectedTrayLeft = trayNotify.Left - 80 - Win32UiConstants.PillEdgeGapPx;
+
+        // (a) Spacer inactive and absent
+        var inactiveSpacer = new TaskbarPillLayoutSnapshot(
+            TaskbarRect: new ViewRect(0, 1032, 1920, 1080),
+            TrayNotifyRect: trayNotify,
+            StartButtonRect: null,
+            WidgetRect: null,
+            AppListRect: null,
+            TaskbarGeometry: new TaskbarPillGeometrySnapshot(clockButton, controlCenter, null, IsClockSpacerActive: false),
+            AnchorPillNextToClock: true);
+        Assert.Equal(expectedTrayLeft, calculator.Calculate(inactiveSpacer).Left);
+
+        // (b) Gap too narrow between ControlCenter and Clock
+        ViewRect narrowClock = new(1750, 1034, 1840, 1078);
+        var narrowGap = inactiveSpacer with
+        {
+            TaskbarGeometry = new TaskbarPillGeometrySnapshot(narrowClock, controlCenter, new ViewRect(1712, 1034, 1748, 1078), true)
+        };
+        Assert.Equal(expectedTrayLeft, calculator.Calculate(narrowGap).Left);
+
+        // (c) AnchorPillNextToClock disabled
+        var disabledAnchor = inactiveSpacer with
+        {
+            TaskbarGeometry = new TaskbarPillGeometrySnapshot(clockButton, controlCenter, new ViewRect(1716, 1034, 1804, 1078), true),
+            AnchorPillNextToClock = false
+        };
+        Assert.Equal(expectedTrayLeft, calculator.Calculate(disabledAnchor).Left);
+    }
+
+    [Fact]
+    public void JsonUserSettingsStore_RoundTripsAnchorPillNextToClock_AndDefaultsToTrue()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        string settingsPath = Path.Combine(tempDir, "settings.json");
+        try
+        {
+            var store = new JsonUserSettingsStore(settingsPath);
+            UserSettings initial = store.Load();
+            Assert.True(initial.AnchorPillNextToClock);
+
+            store.Save(initial with { AnchorPillNextToClock = false });
+            UserSettings reloaded = store.Load();
+            Assert.False(reloaded.AnchorPillNextToClock);
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TrayMonitorBootstrapper_ResolveInitialIconMode_DefaultsToLargeWhenUnset()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-bootstrap-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        string settingsPath = Path.Combine(tempDir, "settings.json");
+        try
+        {
+            var store = new JsonUserSettingsStore(settingsPath);
+            var options = Assert.IsType<TrayMonitorLaunchOptions>(ApplicationOptionsParser.Parse([]));
+            UserSettings settings = store.Load();
+
+            TrayIconMode resolved = TrayMonitorBootstrapper.ResolveInitialIconMode(options, store, settings);
+            Assert.Equal(TrayIconMode.Large, resolved);
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
     }
 }

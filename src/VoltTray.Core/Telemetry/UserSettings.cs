@@ -12,7 +12,8 @@ public sealed record UserSettings(
     int CriticalBatteryPercent = SafetyConstants.DefaultCriticalBatteryPercent,
     int PreShutdownWarningSeconds = SafetyConstants.DefaultPreShutdownWarningSeconds,
     bool StartWithWindows = false,
-    bool AutoMuteOvernight = false)
+    bool AutoMuteOvernight = false,
+    bool AnchorPillNextToClock = true)
 {
     public UserSettings WithClampedRanges(
         int minPollingIntervalMs,

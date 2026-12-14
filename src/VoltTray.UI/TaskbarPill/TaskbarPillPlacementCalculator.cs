@@ -14,6 +14,63 @@ internal sealed class TaskbarPillPlacementCalculator : ITaskbarPillPlacementCalc
         ArgumentNullException.ThrowIfNull(snapshot);
 
         int gap = Win32UiConstants.PillEdgeGapPx;
+        if (TryCalculateClockSlot(snapshot, gap, out ViewRect clockSlotRect))
+        {
+            return clockSlotRect;
+        }
+
+        return CalculateTrayLeft(snapshot, gap);
+    }
+
+    private static bool TryCalculateClockSlot(TaskbarPillLayoutSnapshot snapshot, int gap, out ViewRect rect)
+    {
+        rect = default;
+        if (!snapshot.AnchorPillNextToClock || snapshot.TaskbarGeometry is not { } geometry)
+        {
+            return false;
+        }
+
+        if (geometry.ClockButtonRect is not { Width: > 0 } clockRect ||
+            geometry.ControlCenterRect is not { Width: > 0 } controlCenterRect)
+        {
+            return false;
+        }
+
+        bool hasActiveSpacer = geometry.IsClockSpacerActive || geometry.ClockSpacerRect is { Width: > 0 };
+        if (!hasActiveSpacer)
+        {
+            return false;
+        }
+
+        int slotLeft = controlCenterRect.Right + gap;
+        int slotRight = clockRect.Left - gap;
+        int slotWidth = slotRight - slotLeft;
+        if (slotWidth < snapshot.PillWidth)
+        {
+            return false;
+        }
+
+        int left = geometry.ClockSpacerRect is { Width: > 0 } spacerRect
+            ? Math.Clamp(
+                spacerRect.Left + ((spacerRect.Width - snapshot.PillWidth) / 2),
+                slotLeft,
+                slotRight - snapshot.PillWidth)
+            : slotRight - snapshot.PillWidth;
+
+        int rawTop = clockRect.Height > 0
+            ? clockRect.Top + ((clockRect.Height - snapshot.PillHeight) / 2)
+            : snapshot.TaskbarRect.Top + ((snapshot.TaskbarRect.Height - snapshot.PillHeight) / 2);
+
+        int minTop = snapshot.TaskbarRect.Top;
+        int maxTop = Math.Max(minTop, snapshot.TaskbarRect.Bottom - snapshot.PillHeight);
+        int top = Math.Clamp(rawTop, minTop, maxTop);
+
+        rect = new ViewRect(left, top, left + snapshot.PillWidth, top + snapshot.PillHeight);
+        return true;
+    }
+
+    private static ViewRect CalculateTrayLeft(TaskbarPillLayoutSnapshot snapshot, int gap)
+    {
         int minLeft = snapshot.TaskbarRect.Left + gap;
         if (snapshot.WidgetRect is ViewRect widget && widget.Width > 0)
         {

@@ -128,7 +128,7 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         _rawPort.Dispose();
     }
 
-    private static TrayIconMode ResolveInitialIconMode(
+    internal static TrayIconMode ResolveInitialIconMode(
         TrayMonitorLaunchOptions options,
         IUserSettingsStore settingsStore,
         UserSettings settings)
@@ -144,7 +144,7 @@ public sealed class TrayMonitorBootstrapper : IDisposable
             return savedMode;
         }
 
-        return options.EnableTaskbarPill ? TrayIconMode.Large : TrayIconMode.Short;
+        return TrayIconMode.Large;
     }
 
     private void ToggleIconMode()
