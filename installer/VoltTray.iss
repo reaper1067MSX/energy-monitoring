@@ -35,6 +35,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
+SetupIconFile=..\Assets\icons\volttray.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Languages]

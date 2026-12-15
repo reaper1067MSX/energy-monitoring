@@ -5,6 +5,7 @@
         x:ClassModifier="internal"
         x:DataType="settings:SettingsViewModel"
         x:CompileBindings="True"
+        Icon="avares://VoltTray.UI/Assets/volttray.ico"
         Title="{Binding Copy.Title}"
         AutomationProperties.Name="{Binding Copy.Title}"
         Width="600"

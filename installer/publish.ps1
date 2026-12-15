@@ -79,6 +79,8 @@ if ($Velopack -and $null -eq $vpk) {
 
 if ($Velopack -or $null -ne $vpk) {
     $velopackDir = Join-Path $resolvedOutputRoot "velopack"
+    $iconPath = Join-Path $repoRoot "Assets\icons\volttray.ico"
+    $splashPath = Join-Path $repoRoot "Assets\icons\volttray-splash.png"
     New-Item -ItemType Directory -Path $velopackDir -Force | Out-Null
     Write-Host "Packing Velopack release VoltTray.App v$Version to $velopackDir..."
     & $vpk.Source pack `
@@ -86,6 +88,9 @@ if ($Velopack -or $null -ne $vpk) {
         --packVersion $Version `
         --packDir $publishDir `
         --mainExe "VoltTray.exe" `
+        --icon $iconPath `
+        --splashImage $splashPath `
+        --splashProgressColor "#4EC49A" `
         --outputDir $velopackDir
 
     if ($LASTEXITCODE -ne 0) {
