@@ -3,10 +3,12 @@ using VoltTray.Core.Diagnostics;
 using VoltTray.Core.History;
 using VoltTray.Core.Safety;
 using VoltTray.Core.Telemetry;
+using VoltTray.Core.Updates;
 using VoltTray.Infrastructure.Diagnostics;
 using VoltTray.Infrastructure.History;
 using VoltTray.Infrastructure.OS;
 using VoltTray.Infrastructure.Settings;
+using VoltTray.Infrastructure.Updates;
 
 namespace VoltTray.Infrastructure.DependencyInjection;
 
@@ -37,6 +39,7 @@ public static class InfrastructureServiceCollectionExtensions
             sp.GetService<ITelemetryDiagnosticSink>()));
         services.AddSingleton<ITelemetryHistoryStore>(_ => new SqliteTelemetryHistoryStore());
         services.AddSingleton<ITelemetryHistoryTracker, TelemetryHistoryTracker>();
+        services.AddSingleton<IAppUpdateService, VelopackAppUpdateService>();
 
         return services;
     }
