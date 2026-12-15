@@ -4,6 +4,7 @@
 #include <functional>
 #include <mutex>
 #include <thread>
+#include <vector>
 #include <windows.h>
 #ifdef GetCurrentTime
 #undef GetCurrentTime
@@ -20,6 +21,17 @@
 
 namespace VoltTray::ShellBridge
 {
+    struct SpacerEntry
+    {
+        winrt::Windows::UI::Xaml::Controls::Border Spacer{ nullptr };
+        winrt::weak_ref<winrt::Windows::UI::Xaml::Controls::Panel> ParentPanel;
+        winrt::weak_ref<winrt::Windows::UI::Xaml::FrameworkElement> ClockButton;
+        winrt::Windows::System::DispatcherQueue DispatcherQueue{ nullptr };
+        winrt::Windows::UI::Core::CoreDispatcher CoreDispatcher{ nullptr };
+        BridgeLayoutKind LayoutKind{ BridgeLayoutKind::Unknown };
+        int32_t InsertedGridColumn{ -1 };
+    };
+
     class VisualTreeWatcher final :
         public IObjectWithSite,
         public IVisualTreeServiceCallback2
@@ -57,7 +69,10 @@ namespace VoltTray::ShellBridge
         void CloseSharedHandles();
         void ApplyCurrentSpacerWidth();
         void RemoveSpacerFromTree();
-        void DispatchToUiThread(std::function<void()> work);
+        static void DispatchToEntry(
+            winrt::Windows::System::DispatcherQueue const& dq,
+            winrt::Windows::UI::Core::CoreDispatcher const& cd,
+            std::function<void()> work);
         void TryAttachToClockButton(winrt::Windows::UI::Xaml::FrameworkElement const& clockButton);
         double ResolveRasterizationScale(winrt::Windows::UI::Xaml::FrameworkElement const& element) const;
         void UpdateSharedState(BridgeRuntimeStatus status, BridgeLayoutKind layoutKind, int32_t activeWidthPx);
@@ -72,13 +87,7 @@ namespace VoltTray::ShellBridge
         IVisualTreeService3* m_visualTreeService{ nullptr };
 
         std::mutex m_uiMutex;
-        winrt::Windows::System::DispatcherQueue m_dispatcherQueue{ nullptr };
-        winrt::Windows::UI::Core::CoreDispatcher m_coreDispatcher{ nullptr };
-        winrt::Windows::UI::Xaml::Controls::Border m_spacer{ nullptr };
-        winrt::weak_ref<winrt::Windows::UI::Xaml::Controls::Panel> m_parentPanel;
-        winrt::weak_ref<winrt::Windows::UI::Xaml::FrameworkElement> m_clockButton;
-        BridgeLayoutKind m_layoutKind{ BridgeLayoutKind::Unknown };
-        int32_t m_insertedGridColumn{ -1 };
+        std::vector<SpacerEntry> m_spacers;
         double m_lastScale{ 1.0 };
 
         HANDLE m_mappingHandle{ nullptr };

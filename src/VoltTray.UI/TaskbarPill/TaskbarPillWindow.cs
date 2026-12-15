@@ -471,14 +471,11 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
 
                 PInvoke.RegisterClassEx(&wcx);
 
-                HWND shellTray = FindTopLevelWindow(Win32UiConstants.ShellTrayWndClass);
-                HWND ownerHwnd = IsWindows11Taskbar(shellTray) ? shellTray : default;
-
                 t_creatingInstance = this;
                 try
                 {
                     _hwnd = PInvoke.CreateWindowEx(
-                        WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE | WINDOW_EX_STYLE.WS_EX_LAYERED,
+                        WINDOW_EX_STYLE.WS_EX_TOPMOST | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE | WINDOW_EX_STYLE.WS_EX_LAYERED,
                         new PCWSTR(classNamePtr),
                         new PCWSTR(titlePtr),
                         WINDOW_STYLE.WS_POPUP,
@@ -486,7 +483,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
                         0,
                         Win32UiConstants.PillDefaultWidthPx,
                         Win32UiConstants.PillDefaultHeightPx,
-                        ownerHwnd,
+                        default,
                         default,
                         hInstance,
                         null);

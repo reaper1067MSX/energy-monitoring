@@ -282,14 +282,27 @@ namespace VoltTray::ShellBridge
 
         std::lock_guard<std::mutex> uiLock(m_uiMutex);
 
+        for (auto const& existing : m_spacers)
+        {
+            if (auto trackedPanel = existing.ParentPanel.get())
+            {
+                if (trackedPanel == panel)
+                {
+                    return;
+                }
+            }
+        }
+
         auto children = panel.Children();
         uint32_t childCount = children.Size();
         uint32_t clockIndex = childCount;
         controls::Border existingSpacer{ nullptr };
+        bool hasPrimaryTraySibling = clockButton.Name() == kClockButtonName;
 
         for (uint32_t i = 0; i < childCount; ++i)
         {
-            if (auto childFe = children.GetAt(i).try_as<xaml::FrameworkElement>())
+            auto childObj = children.GetAt(i);
+            if (auto childFe = childObj.try_as<xaml::FrameworkElement>())
             {
                 if (childFe == anchorChild)
                 {
@@ -299,10 +312,20 @@ namespace VoltTray::ShellBridge
                 {
                     existingSpacer = childFe.try_as<controls::Border>();
                 }
+                else
+                {
+                    auto childClass = winrt::get_class_name(childObj);
+                    if (childClass == L"SystemTray.AccentButton" ||
+                        childClass == L"SystemTray.OmniButtonRight" ||
+                        childClass == L"SystemTray.ShowDesktopButton")
+                    {
+                        hasPrimaryTraySibling = true;
+                    }
+                }
             }
         }
 
-        if (clockIndex >= childCount)
+        if (!hasPrimaryTraySibling || clockIndex >= childCount)
         {
             return;
         }
@@ -382,13 +405,16 @@ namespace VoltTray::ShellBridge
             return;
         }
 
-        m_dispatcherQueue = winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
-        m_coreDispatcher = clockButton.Dispatcher();
-        m_spacer = spacer;
-        m_parentPanel = panel;
-        m_clockButton = clockButton;
-        m_layoutKind = layoutKind;
-        m_insertedGridColumn = insertedGridColumn;
+        SpacerEntry entry;
+        entry.Spacer = spacer;
+        entry.ParentPanel = panel;
+        entry.ClockButton = clockButton;
+        entry.DispatcherQueue = winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
+        entry.CoreDispatcher = clockButton.Dispatcher();
+        entry.LayoutKind = layoutKind;
+        entry.InsertedGridColumn = insertedGridColumn;
+        m_spacers.push_back(std::move(entry));
+
         m_lastScale = scale;
         m_attached.store(true, std::memory_order_release);
 
@@ -416,33 +442,45 @@ namespace VoltTray::ShellBridge
         return 1.0;
     }
 
-    void VisualTreeWatcher::DispatchToUiThread(std::function<void()> work)
+    void VisualTreeWatcher::DispatchToEntry(
+        winrt::Windows::System::DispatcherQueue const& dq,
+        winrt::Windows::UI::Core::CoreDispatcher const& cd,
+        std::function<void()> work)
     {
-        winrt::Windows::System::DispatcherQueue dq{ nullptr };
-        winrt::Windows::UI::Core::CoreDispatcher cd{ nullptr };
+        if (dq)
         {
-            std::lock_guard<std::mutex> lock(m_uiMutex);
-            dq = m_dispatcherQueue;
-            cd = m_coreDispatcher;
+            bool enqueued = false;
+            try
+            {
+                enqueued = dq.TryEnqueue([fn = work]()
+                {
+                    try { fn(); } catch (...) {}
+                });
+            }
+            catch (...)
+            {
+            }
+
+            if (enqueued)
+            {
+                return;
+            }
         }
 
         if (cd)
         {
-            cd.RunAsync(
-                winrt::Windows::UI::Core::CoreDispatcherPriority::Normal,
-                [fn = std::move(work)]()
-                {
-                    try { fn(); } catch (...) {}
-                });
-            return;
-        }
-
-        if (dq)
-        {
-            dq.TryEnqueue([fn = std::move(work)]()
+            try
             {
-                try { fn(); } catch (...) {}
-            });
+                cd.RunAsync(
+                    winrt::Windows::UI::Core::CoreDispatcherPriority::Normal,
+                    [fn = std::move(work)]()
+                    {
+                        try { fn(); } catch (...) {}
+                    });
+            }
+            catch (...)
+            {
+            }
         }
     }
 
@@ -456,90 +494,111 @@ namespace VoltTray::ShellBridge
         int32_t requestedPx = m_sharedState->RequestedWidthPx;
         int32_t requestedHeightPx = m_sharedState->RequestedHeightPx > 0 ? m_sharedState->RequestedHeightPx : 34;
 
-        DispatchToUiThread([this, requestedPx, requestedHeightPx]()
+        std::vector<SpacerEntry> entries;
         {
             std::lock_guard<std::mutex> lock(m_uiMutex);
-            if (!m_spacer)
+            entries = m_spacers;
+        }
+
+        for (auto const& entry : entries)
+        {
+            auto spacer = entry.Spacer;
+            auto layoutKind = entry.LayoutKind;
+            DispatchToEntry(entry.DispatcherQueue, entry.CoreDispatcher, [this, spacer, layoutKind, requestedPx, requestedHeightPx]()
             {
-                return;
-            }
+                if (!spacer)
+                {
+                    return;
+                }
 
-            double scale = ResolveRasterizationScale(m_spacer);
-            m_lastScale = scale;
-            double widthDip = std::max(0.0, static_cast<double>(requestedPx) / scale);
-            double heightDip = std::max(1.0, static_cast<double>(requestedHeightPx) / scale);
-            m_spacer.Visibility(xaml::Visibility::Visible);
-            m_spacer.Width(widthDip);
-            m_spacer.Height(heightDip);
+                double scale = ResolveRasterizationScale(spacer);
+                double widthDip = std::max(0.0, static_cast<double>(requestedPx) / scale);
+                double heightDip = std::max(1.0, static_cast<double>(requestedHeightPx) / scale);
+                spacer.Visibility(xaml::Visibility::Visible);
+                spacer.Width(widthDip);
+                spacer.Height(heightDip);
 
-            int32_t activePx = static_cast<int32_t>(std::lround(widthDip * scale));
-            UpdateSharedState(BridgeRuntimeStatus::Active, m_layoutKind, activePx);
-        });
+                int32_t activePx = static_cast<int32_t>(std::lround(widthDip * scale));
+                UpdateSharedState(BridgeRuntimeStatus::Active, layoutKind, activePx);
+            });
+        }
     }
 
     void VisualTreeWatcher::RemoveSpacerFromTree()
     {
-        HANDLE doneEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-        DispatchToUiThread([this, doneEvent]()
+        std::vector<SpacerEntry> entries;
         {
+            std::lock_guard<std::mutex> lock(m_uiMutex);
+            entries.swap(m_spacers);
+        }
+
+        m_attached.store(false, std::memory_order_release);
+
+        for (auto const& entry : entries)
+        {
+            HANDLE doneEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+            DispatchToEntry(entry.DispatcherQueue, entry.CoreDispatcher, [entry, doneEvent]()
             {
-                std::lock_guard<std::mutex> lock(m_uiMutex);
-                if (m_spacer)
+                try
                 {
-                    m_spacer.Width(0.0);
-                    m_spacer.Visibility(xaml::Visibility::Collapsed);
-
-                    if (auto panel = m_parentPanel.get())
+                    if (entry.Spacer)
                     {
-                        uint32_t idx = 0;
-                        if (panel.Children().IndexOf(m_spacer, idx))
-                        {
-                            panel.Children().RemoveAt(idx);
-                        }
+                        entry.Spacer.Width(0.0);
+                        entry.Spacer.Visibility(xaml::Visibility::Collapsed);
 
-                        if (m_layoutKind == BridgeLayoutKind::Grid && m_insertedGridColumn >= 0)
+                        if (auto panel = entry.ParentPanel.get())
                         {
-                            if (auto grid = panel.try_as<controls::Grid>())
+                            uint32_t idx = 0;
+                            if (panel.Children().IndexOf(entry.Spacer, idx))
                             {
-                                auto children = grid.Children();
-                                uint32_t childCount = children.Size();
-                                for (uint32_t i = 0; i < childCount; ++i)
+                                panel.Children().RemoveAt(idx);
+                            }
+
+                            if (entry.LayoutKind == BridgeLayoutKind::Grid && entry.InsertedGridColumn >= 0)
+                            {
+                                if (auto grid = panel.try_as<controls::Grid>())
                                 {
-                                    if (auto childFe = children.GetAt(i).try_as<xaml::FrameworkElement>())
+                                    auto children = grid.Children();
+                                    uint32_t childCount = children.Size();
+                                    for (uint32_t i = 0; i < childCount; ++i)
                                     {
-                                        int32_t col = controls::Grid::GetColumn(childFe);
-                                        if (col > m_insertedGridColumn)
+                                        if (auto childFe = children.GetAt(i).try_as<xaml::FrameworkElement>())
                                         {
-                                            controls::Grid::SetColumn(childFe, col - 1);
+                                            int32_t col = controls::Grid::GetColumn(childFe);
+                                            if (col > entry.InsertedGridColumn)
+                                            {
+                                                controls::Grid::SetColumn(childFe, col - 1);
+                                            }
                                         }
                                     }
-                                }
 
-                                auto colDefs = grid.ColumnDefinitions();
-                                if (static_cast<uint32_t>(m_insertedGridColumn) < colDefs.Size())
-                                {
-                                    colDefs.RemoveAt(static_cast<uint32_t>(m_insertedGridColumn));
+                                    auto colDefs = grid.ColumnDefinitions();
+                                    if (static_cast<uint32_t>(entry.InsertedGridColumn) < colDefs.Size())
+                                    {
+                                        colDefs.RemoveAt(static_cast<uint32_t>(entry.InsertedGridColumn));
+                                    }
                                 }
                             }
+
+                            panel.UpdateLayout();
                         }
                     }
-                    m_spacer = nullptr;
                 }
-                m_parentPanel = nullptr;
-                m_insertedGridColumn = -1;
-                m_attached.store(false, std::memory_order_release);
-            }
+                catch (...)
+                {
+                }
+
+                if (doneEvent)
+                {
+                    SetEvent(doneEvent);
+                }
+            });
 
             if (doneEvent)
             {
-                SetEvent(doneEvent);
+                WaitForSingleObject(doneEvent, 300);
+                CloseHandle(doneEvent);
             }
-        });
-
-        if (doneEvent)
-        {
-            WaitForSingleObject(doneEvent, 300);
-            CloseHandle(doneEvent);
         }
 
         UpdateSharedState(BridgeRuntimeStatus::Uninitialized, BridgeLayoutKind::Unknown, 0);
@@ -569,6 +628,16 @@ namespace VoltTray::ShellBridge
 
     void VisualTreeWatcher::WorkerLoop()
     {
+        bool apartmentInitialized = false;
+        try
+        {
+            winrt::init_apartment(winrt::apartment_type::multi_threaded);
+            apartmentInitialized = true;
+        }
+        catch (...)
+        {
+        }
+
         while (!m_stopping.load(std::memory_order_acquire))
         {
             if (m_wakeEvent)
@@ -631,16 +700,11 @@ namespace VoltTray::ShellBridge
             {
                 ApplyCurrentSpacerWidth();
             }
-            else if (auto cb = m_clockButton.get())
-            {
-                DispatchToUiThread([this]()
-                {
-                    if (auto clockEl = m_clockButton.get())
-                    {
-                        TryAttachToClockButton(clockEl);
-                    }
-                });
-            }
+        }
+
+        if (apartmentInitialized)
+        {
+            winrt::uninit_apartment();
         }
     }
 

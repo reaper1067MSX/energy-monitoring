@@ -123,7 +123,7 @@ public sealed class TaskbarPillDesktopSmokeTests
         using (var bridge = new Win32ShellSpacerBridge(sourceDllPath: bridgeDllPath, versionTag: $"smoke-{Guid.NewGuid():N}"))
         {
             bridge.EnsureAttached(requestedWidth, Win32UiConstants.PillDefaultHeightPx);
-            if (bridge.Status != ShellBridgeStatus.Active)
+            if (bridge.Status is ShellBridgeStatus.FallbackUnavailable or ShellBridgeStatus.FallbackConflict)
             {
                 return;
             }
@@ -133,7 +133,8 @@ public sealed class TaskbarPillDesktopSmokeTests
             {
                 locator.RequestRefresh();
                 TaskbarPillGeometrySnapshot? candidate = locator.GetLatestSnapshot();
-                if (candidate is { ClockButtonRect: { } cRect, ControlCenterRect: { } ccRect } &&
+                if (bridge.Status == ShellBridgeStatus.Active &&
+                    candidate is { ClockButtonRect: { } cRect, ControlCenterRect: { } ccRect } &&
                     (cRect.Left - ccRect.Right) >= requestedWidth)
                 {
                     activeSnapshot = candidate with { IsClockSpacerActive = true };
