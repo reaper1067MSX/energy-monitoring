@@ -65,6 +65,7 @@ public static class UiServiceCollectionExtensions
         {
             services.AddSingleton<ITaskbarPillPlacementCalculator, TaskbarPillPlacementCalculator>();
             services.AddSingleton<ITaskbarElementLocator, UiaTaskbarElementLocator>();
+            services.AddSingleton<IShellSpacerBridge, Win32ShellSpacerBridge>();
             services.AddSingleton<ITaskbarPillSurfaceRenderer>(sp => new TaskbarPillSurfaceRenderer(
                 sp.GetRequiredService<ITrayIconRasterizer>()));
             services.AddSingleton<IFullscreenStateProvider, Win32FullscreenStateProvider>();
@@ -77,7 +78,8 @@ public static class UiServiceCollectionExtensions
                     sp.GetRequiredService<IFullscreenStateProvider>(),
                     WindowsThemeDetector.IsLightTaskbar,
                     enableNativeWindow: true,
-                    elementLocator: sp.GetRequiredService<ITaskbarElementLocator>()),
+                    elementLocator: sp.GetRequiredService<ITaskbarElementLocator>(),
+                    shellSpacerBridge: sp.GetRequiredService<IShellSpacerBridge>()),
                 sp.GetRequiredService<ITaskbarTooltipProvider>()));
         }
 

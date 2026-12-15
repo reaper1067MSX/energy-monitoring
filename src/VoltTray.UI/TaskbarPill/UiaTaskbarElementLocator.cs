@@ -245,6 +245,8 @@ internal sealed unsafe class UiaTaskbarElementLocator : ITaskbarElementLocator
             ViewRect? clockRect = null;
             ViewRect? controlCenterRect = null;
             ViewRect? spacerRect = null;
+            ViewRect? fallbackClockRect = null;
+            List<ViewRect>? fallbackControlCandidates = null;
 
             for (int i = 0; i < count; i++)
             {
@@ -257,35 +259,71 @@ internal sealed unsafe class UiaTaskbarElementLocator : ITaskbarElementLocator
                 try
                 {
                     BSTR automationIdBstr = item->CachedAutomationId;
-                    if (automationIdBstr.Value != null)
+                    BSTR classNameBstr = item->CachedClassName;
+                    try
                     {
-                        try
+                        string automationId = automationIdBstr.Value != null ? automationIdBstr.ToString() : string.Empty;
+                        string className = classNameBstr.Value != null ? classNameBstr.ToString() : string.Empty;
+                        RECT bounds = item->CachedBoundingRectangle;
+                        ViewRect rect = new(bounds.left, bounds.top, bounds.right, bounds.bottom);
+
+                        if (string.Equals(automationId, Win32UiConstants.ClockButtonAutomationId, StringComparison.Ordinal))
                         {
-                            string automationId = automationIdBstr.ToString();
-                            RECT bounds = item->CachedBoundingRectangle;
-                            ViewRect rect = new(bounds.left, bounds.top, bounds.right, bounds.bottom);
-                            if (string.Equals(automationId, Win32UiConstants.ClockButtonAutomationId, StringComparison.Ordinal))
+                            clockRect = rect;
+                        }
+                        else if (string.Equals(automationId, Win32UiConstants.ControlCenterButtonAutomationId, StringComparison.Ordinal))
+                        {
+                            controlCenterRect = rect;
+                        }
+                        else if (string.Equals(automationId, Win32UiConstants.ClockSpacerAutomationId, StringComparison.Ordinal))
+                        {
+                            spacerRect = rect;
+                        }
+                        else if (string.Equals(className, Win32UiConstants.ClockOmniButtonLeftClassName, StringComparison.Ordinal))
+                        {
+                            if (fallbackClockRect is null || rect.Right > fallbackClockRect.Value.Right)
                             {
-                                clockRect = rect;
-                            }
-                            else if (string.Equals(automationId, Win32UiConstants.ControlCenterButtonAutomationId, StringComparison.Ordinal))
-                            {
-                                controlCenterRect = rect;
-                            }
-                            else if (string.Equals(automationId, Win32UiConstants.ClockSpacerAutomationId, StringComparison.Ordinal))
-                            {
-                                spacerRect = rect;
+                                fallbackClockRect = rect;
                             }
                         }
-                        finally
+                        else if (rect.Width > 0 &&
+                                 (string.Equals(className, Win32UiConstants.ControlCenterOmniButtonRightClassName, StringComparison.Ordinal) ||
+                                  string.Equals(className, Win32UiConstants.ControlCenterAccentButtonClassName, StringComparison.Ordinal) ||
+                                  string.Equals(className, Win32UiConstants.SystemTrayNormalButtonClassName, StringComparison.Ordinal)))
+                        {
+                            fallbackControlCandidates ??= new List<ViewRect>(4);
+                            fallbackControlCandidates.Add(rect);
+                        }
+                    }
+                    finally
+                    {
+                        if (automationIdBstr.Value != null)
                         {
                             PInvoke.SysFreeString(automationIdBstr);
+                        }
+
+                        if (classNameBstr.Value != null)
+                        {
+                            PInvoke.SysFreeString(classNameBstr);
                         }
                     }
                 }
                 finally
                 {
                     item->Release();
+                }
+            }
+
+            clockRect ??= fallbackClockRect;
+            if (controlCenterRect is null && clockRect is { } resolvedClock && fallbackControlCandidates is { Count: > 0 })
+            {
+                foreach (ViewRect candidate in fallbackControlCandidates)
+                {
+                    if (candidate.Right <= resolvedClock.Left &&
+                        (controlCenterRect is null || candidate.Right > controlCenterRect.Value.Right))
+                    {
+                        controlCenterRect = candidate;
+                    }
                 }
             }
 
@@ -352,6 +390,7 @@ internal sealed unsafe class UiaTaskbarElementLocator : ITaskbarElementLocator
             }
 
             cacheRequest->AddProperty(UIA_PROPERTY_ID.UIA_AutomationIdPropertyId);
+            cacheRequest->AddProperty(UIA_PROPERTY_ID.UIA_ClassNamePropertyId);
             cacheRequest->AddProperty(UIA_PROPERTY_ID.UIA_BoundingRectanglePropertyId);
             cacheRequest->TreeScope = TreeScope.TreeScope_Element;
             _cacheRequest = cacheRequest;
@@ -359,12 +398,14 @@ internal sealed unsafe class UiaTaskbarElementLocator : ITaskbarElementLocator
             IUIAutomationCondition* clockCond = CreateAutomationIdCondition(Win32UiConstants.ClockButtonAutomationId);
             IUIAutomationCondition* controlCond = CreateAutomationIdCondition(Win32UiConstants.ControlCenterButtonAutomationId);
             IUIAutomationCondition* spacerCond = CreateAutomationIdCondition(Win32UiConstants.ClockSpacerAutomationId);
+            IUIAutomationCondition* trayIconCond = CreateAutomationIdCondition(Win32UiConstants.SystemTrayIconAutomationId);
 
-            if (clockCond == null || controlCond == null || spacerCond == null)
+            if (clockCond == null || controlCond == null || spacerCond == null || trayIconCond == null)
             {
                 if (clockCond != null) clockCond->Release();
                 if (controlCond != null) controlCond->Release();
                 if (spacerCond != null) spacerCond->Release();
+                if (trayIconCond != null) trayIconCond->Release();
                 ReleaseUiaObjects();
                 return;
             }
@@ -376,13 +417,25 @@ internal sealed unsafe class UiaTaskbarElementLocator : ITaskbarElementLocator
             if (pairCond == null)
             {
                 spacerCond->Release();
+                trayIconCond->Release();
                 ReleaseUiaObjects();
                 return;
             }
 
-            IUIAutomationCondition* allCond = _uia->CreateOrCondition(pairCond, spacerCond);
+            IUIAutomationCondition* trioCond = _uia->CreateOrCondition(pairCond, spacerCond);
             pairCond->Release();
             spacerCond->Release();
+
+            if (trioCond == null)
+            {
+                trayIconCond->Release();
+                ReleaseUiaObjects();
+                return;
+            }
+
+            IUIAutomationCondition* allCond = _uia->CreateOrCondition(trioCond, trayIconCond);
+            trioCond->Release();
+            trayIconCond->Release();
 
             if (allCond == null)
             {

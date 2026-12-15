@@ -85,10 +85,28 @@ internal static class Win32UiConstants
     public const string ClockButtonAutomationId = "NotificationCenterButton";
     public const string ControlCenterButtonAutomationId = "ControlCenterButton";
     public const string ClockSpacerAutomationId = "VoltTrayClockSpacer";
+    public const string SystemTrayIconAutomationId = "SystemTrayIcon";
+    public const string ClockOmniButtonLeftClassName = "SystemTray.OmniButtonLeft";
+    public const string ControlCenterOmniButtonRightClassName = "SystemTray.OmniButtonRight";
+    public const string ControlCenterAccentButtonClassName = "SystemTray.AccentButton";
+    public const string SystemTrayNormalButtonClassName = "SystemTray.NormalButton";
 
     public const int UiaDebounceMs = 50;
     public const int UiaQueryBudgetMs = 200;
     public const int UiaBlackoutCooldownMs = 1500;
     public const int UiaMaxConsecutiveOverBudgetQueries = 3;
     public const int UiaThreadJoinTimeoutMs = 1000;
+
+    public const string ShellBridgeSharedMemoryName = @"Local\VoltTray_ShellBridge_v1";
+    public const string ShellBridgeWakeEventName = @"Local\VoltTray_ShellBridge_Wake_v1";
+    public const string ShellBridgeDllFileName = "VoltTray.ShellBridge.dll";
+    public const string ShellBridgeAppFolderName = "VoltTray";
+    public const string ShellBridgeSubfolderName = "bridge";
+    public const string ShellBridgeEndpointName = "VisualDiagConnection1";
+    public const string ShellBridgeXamlLibraryName = "Windows.UI.Xaml.dll";
+    public const string ShellBridgeInitProcName = "InitializeXamlDiagnosticsEx";
+    public const string ShellBridgeTapClsid = "{7E8B4F91-2C6A-4D3E-9A51-8F2D1C6E4A10}";
+    public const uint ShellBridgeSharedMagic = 0x56545342u;
+    public const uint ShellBridgeSharedVersion = 1u;
+    public const int ShellBridgeDetachWaitMs = 400;
 }

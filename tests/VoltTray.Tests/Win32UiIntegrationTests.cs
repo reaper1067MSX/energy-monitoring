@@ -10,6 +10,7 @@ using VoltTray.UI.Tray;
 
 namespace VoltTray.Tests;
 
+[Collection("LiveDesktop")]
 [Trait("Category", "Win32Integration")]
 public partial class Win32UiIntegrationTests
 {

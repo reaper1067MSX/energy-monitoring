@@ -67,7 +67,8 @@ public static class ApplicationOptionsParser
                 state.EnableTaskbarPill,
                 state.SelectedModel,
                 state.SelectedIconMode,
-                state.HasExplicitInterval);
+                state.HasExplicitInterval,
+                state.MutexName);
     }
 
     private static IReadOnlyDictionary<string, CliFlagRule> BuildFlagRuleRegistry()
@@ -123,6 +124,20 @@ public static class ApplicationOptionsParser
                 Apply: (state, _) =>
                 {
                     state.EnableTaskbarPill = true;
+                    return null;
+                }),
+            new(
+                Aliases: [CliConstants.MutexNameFlag],
+                Scope: CliOptionScope.TrayOnly,
+                RequiresValue: true,
+                Apply: (state, value) =>
+                {
+                    if (string.IsNullOrWhiteSpace(value))
+                    {
+                        return $"Invalid value for {CliConstants.MutexNameFlag}: expected a non-empty mutex name.";
+                    }
+
+                    state.MutexName = value.Trim();
                     return null;
                 }),
             new(

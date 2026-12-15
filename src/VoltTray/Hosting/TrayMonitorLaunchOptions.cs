@@ -12,4 +12,5 @@ public sealed record TrayMonitorLaunchOptions(
     bool EnableTaskbarPill = false,
     UpsModelPreset? SelectedModel = null,
     TrayIconMode? SelectedIconMode = null,
-    bool HasExplicitInterval = false) : ApplicationLaunchOptions;
+    bool HasExplicitInterval = false,
+    string? MutexName = null) : ApplicationLaunchOptions;

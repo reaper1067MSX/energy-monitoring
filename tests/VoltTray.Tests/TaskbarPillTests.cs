@@ -431,4 +431,100 @@ public class TaskbarPillTests
             Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void Win32ShellSpacerBridge_MissingDll_FallsBackUnavailableWithoutThrowing()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-bridge-{Guid.NewGuid():N}");
+        try
+        {
+            using var bridge = new Win32ShellSpacerBridge(
+                sourceDllPath: Path.Combine(tempDir, "missing", "VoltTray.ShellBridge.dll"),
+                stagingRootDir: Path.Combine(tempDir, "staging"),
+                versionTag: "1.1.0.0");
+
+            bridge.EnsureAttached(92, 34);
+            Assert.Equal(ShellBridgeStatus.FallbackUnavailable, bridge.Status);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Win32ShellSpacerBridge_TryStageBridgeDll_StagesCurrentVersionAndPrunesOldFolders()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-stage-{Guid.NewGuid():N}");
+        string sourceDll = Path.Combine(tempDir, "VoltTray.ShellBridge.dll");
+        string stagingRoot = Path.Combine(tempDir, "staging");
+        string staleDir = Path.Combine(stagingRoot, "0.9.0.0");
+        Directory.CreateDirectory(staleDir);
+        File.WriteAllText(Path.Combine(staleDir, "old.txt"), "stale");
+        File.WriteAllBytes(sourceDll, [1, 2, 3, 4]);
+
+        try
+        {
+            using var bridge = new Win32ShellSpacerBridge(
+                sourceDllPath: sourceDll,
+                stagingRootDir: stagingRoot,
+                versionTag: "1.1.0.0");
+
+            string? staged = bridge.TryStageBridgeDll();
+            Assert.NotNull(staged);
+            Assert.True(File.Exists(staged));
+            Assert.False(Directory.Exists(staleDir));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void TaskbarPillPlacementCalculator_MultiMonitorNegativeCoordinates_PlacesClockSlotAccuratelyWithoutOverlap()
+    {
+        var calculator = new TaskbarPillPlacementCalculator();
+        ViewRect taskbarRect = new(-1920, 1032, 0, 1080);
+        ViewRect controlCenter = new(-250, 1032, -226, 1080);
+        ViewRect clockButton = new(-126, 1032, -56, 1080);
+
+        var snapshot = new TaskbarPillLayoutSnapshot(
+            TaskbarRect: taskbarRect,
+            TrayNotifyRect: new ViewRect(-500, 1032, 0, 1080),
+            StartButtonRect: new ViewRect(-1100, 1032, -1052, 1080),
+            WidgetRect: null,
+            AppListRect: null,
+            TaskbarGeometry: new TaskbarPillGeometrySnapshot(
+                ClockButtonRect: clockButton,
+                ControlCenterRect: controlCenter,
+                ClockSpacerRect: null,
+                IsClockSpacerActive: true),
+            AnchorPillNextToClock: true);
+
+        ViewRect result = calculator.Calculate(snapshot);
+
+        int gap = Win32UiConstants.PillEdgeGapPx;
+        Assert.Equal(Win32UiConstants.PillDefaultWidthPx, result.Width);
+        Assert.Equal(Win32UiConstants.PillDefaultHeightPx, result.Height);
+        Assert.True(result.Left >= controlCenter.Right + gap);
+        Assert.True(result.Right <= clockButton.Left - gap);
+    }
+
+    [Fact]
+    public void ApplicationOptionsParser_MutexNameFlag_ParsesForTrayAndRejectsWithInspect()
+    {
+        TrayMonitorLaunchOptions options = Assert.IsType<TrayMonitorLaunchOptions>(
+            ApplicationOptionsParser.Parse(["--sim", "--mutex-name", @"Local\VoltTray_Test_123"]));
+        Assert.Equal(@"Local\VoltTray_Test_123", options.MutexName);
+
+        Assert.IsType<InvalidLaunchOptions>(
+            ApplicationOptionsParser.Parse(["--inspect", "--mutex-name", @"Local\VoltTray_Test_123"]));
+    }
 }

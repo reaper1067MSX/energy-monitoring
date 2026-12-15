@@ -12,6 +12,7 @@ public static class CliConstants
     public const string ModelFlag = "--model";
     public const string IconModeFlag = "--icon-mode";
     public const string TaskbarPillFlag = "--taskbar-pill";
+    public const string MutexNameFlag = "--mutex-name";
     public const string AllHidFlag = "--all-hid";
     public const string CommandFlag = "--cmd";
     public const string ExportFlag = "--export";

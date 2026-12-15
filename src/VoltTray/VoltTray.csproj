@@ -25,4 +25,11 @@
   <ItemGroup>
     <InternalsVisibleTo Include="VoltTray.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\VoltTray.ShellBridge\bin\x64\Release\VoltTray.ShellBridge.dll"
+             Condition="Exists('..\VoltTray.ShellBridge\bin\x64\Release\VoltTray.ShellBridge.dll')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>VoltTray.ShellBridge.dll</Link>
+    </Content>
+  </ItemGroup>
 </Project>
