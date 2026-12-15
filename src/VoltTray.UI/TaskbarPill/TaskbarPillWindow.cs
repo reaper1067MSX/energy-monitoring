@@ -44,6 +44,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
     private bool _isWindowShown;
     private bool _isHovered;
     private bool _isTrackingMouseLeave;
+    private bool _hasUpdateAvailable;
     private bool _isDisposed;
 
     public event Action? OnPillLeftClicked;
@@ -120,6 +121,36 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
 
             _lastTelemetry = telemetry;
             targetHwnd = _hwnd;
+        }
+
+        if (_enableNativeWindow && !targetHwnd.IsNull)
+        {
+            PInvoke.PostMessage(targetHwnd, Win32UiConstants.WmPillRefresh, default, default);
+            return;
+        }
+
+        ApplyTelemetryOnOwningThread();
+    }
+
+    public void SetUpdateAvailable(bool hasUpdate, string? version = null)
+    {
+        HWND targetHwnd;
+        bool hasTelemetry;
+        lock (_stateLock)
+        {
+            if (_isDisposed || _hasUpdateAvailable == hasUpdate)
+            {
+                return;
+            }
+
+            _hasUpdateAvailable = hasUpdate;
+            targetHwnd = _hwnd;
+            hasTelemetry = _lastTelemetry != null;
+        }
+
+        if (!hasTelemetry)
+        {
+            return;
         }
 
         if (_enableNativeWindow && !targetHwnd.IsNull)
@@ -311,7 +342,8 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
             bounds.Height,
             _isLightTaskbarProvider(),
             dpi,
-            _isHovered);
+            _isHovered,
+            _hasUpdateAvailable);
 
         PresentLayeredFrame(bounds, pixels);
     }

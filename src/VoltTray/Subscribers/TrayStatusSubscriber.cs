@@ -1,6 +1,7 @@
 using VoltTray.UI.Tray;
 using VoltTray.UI.Popover;
 using VoltTray.Core.Events;
+using VoltTray.Core.Updates;
 using VoltTray.Hosting;
 using VoltTray.UI.Tokens;
 
@@ -11,6 +12,7 @@ public sealed class TrayStatusSubscriber : IDisposable
 {
     private readonly IDisposable _telemetrySubscription;
     private readonly IDisposable _statusSubscription;
+    private readonly IDisposable _updateSubscription;
 
     public TrayStatusSubscriber(IEventBus eventBus, ITrayIconView trayIcon, SplitCockpitPresenter presenter)
     {
@@ -28,11 +30,18 @@ public sealed class TrayStatusSubscriber : IDisposable
                 HostConstants.UnknownBatteryPercentage,
                 runtimeMinutes: null));
         });
+        _updateSubscription = eventBus.Subscribe<AppUpdateStatusChanged>(changed =>
+        {
+            bool hasUpdate = changed.State.Status is AppUpdateStatus.UpdateAvailable or AppUpdateStatus.ReadyToInstall &&
+                             !string.IsNullOrWhiteSpace(changed.State.AvailableRelease?.Version);
+            trayIcon.SetUpdateAvailable(hasUpdate, changed.State.AvailableRelease?.Version);
+        });
     }
 
     public void Dispose()
     {
         _telemetrySubscription.Dispose();
         _statusSubscription.Dispose();
+        _updateSubscription.Dispose();
     }
 }

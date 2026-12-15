@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using SkiaSharp;
 using VoltTray.Core.Telemetry;
+using VoltTray.UI.Atoms;
 using VoltTray.UI.Interop;
 using VoltTray.UI.Tokens;
 using VoltTray.UI.Tokens.Primitives;
@@ -28,14 +29,21 @@ internal sealed class TaskbarPillSurfaceRenderer : ITaskbarPillSurfaceRenderer, 
         _semiBoldTypeface = ResolveTypeface(SKFontStyleWeight.SemiBold);
     }
 
-    public uint[] RenderArgbPixels(UpsTelemetry telemetry, int width, int height, bool isLightTaskbar, int dpi, bool isHovered = false)
+    public uint[] RenderArgbPixels(
+        UpsTelemetry telemetry,
+        int width,
+        int height,
+        bool isLightTaskbar,
+        int dpi,
+        bool isHovered = false,
+        bool hasUpdateAvailable = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(telemetry);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
 
-        using SKSurface surface = RenderSurface(telemetry, width, height, isLightTaskbar, dpi, isHovered);
+        using SKSurface surface = RenderSurface(telemetry, width, height, isLightTaskbar, dpi, isHovered, hasUpdateAvailable);
         var imageInfo = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
         uint[] pixels = new uint[width * height];
 
@@ -60,14 +68,21 @@ internal sealed class TaskbarPillSurfaceRenderer : ITaskbarPillSurfaceRenderer, 
         return pixels;
     }
 
-    public byte[] RenderPng(UpsTelemetry telemetry, int width, int height, bool isLightTaskbar, int dpi, bool isHovered = false)
+    public byte[] RenderPng(
+        UpsTelemetry telemetry,
+        int width,
+        int height,
+        bool isLightTaskbar,
+        int dpi,
+        bool isHovered = false,
+        bool hasUpdateAvailable = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(telemetry);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
 
-        using SKSurface surface = RenderSurface(telemetry, width, height, isLightTaskbar, dpi, isHovered);
+        using SKSurface surface = RenderSurface(telemetry, width, height, isLightTaskbar, dpi, isHovered, hasUpdateAvailable);
         using SKImage image = surface.Snapshot();
         using SKData data = image.Encode(SKEncodedImageFormat.Png, TaskbarPillLayoutConstants.PngQuality);
         return data.ToArray();
@@ -85,7 +100,14 @@ internal sealed class TaskbarPillSurfaceRenderer : ITaskbarPillSurfaceRenderer, 
         _semiBoldTypeface.Dispose();
     }
 
-    private SKSurface RenderSurface(UpsTelemetry telemetry, int width, int height, bool isLightTaskbar, int dpi, bool isHovered)
+    private SKSurface RenderSurface(
+        UpsTelemetry telemetry,
+        int width,
+        int height,
+        bool isLightTaskbar,
+        int dpi,
+        bool isHovered,
+        bool hasUpdateAvailable)
     {
         _ = _iconRasterizer.ResolvePhysicalSize(dpi);
         var imageInfo = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
@@ -135,6 +157,11 @@ internal sealed class TaskbarPillSurfaceRenderer : ITaskbarPillSurfaceRenderer, 
         SKFontMetrics metrics = primaryFont.Metrics;
         float baseline = pillRect.MidY - ((metrics.Ascent + metrics.Descent) / 2f);
         canvas.DrawText(primaryText, textLeft, baseline, SKTextAlign.Left, primaryFont, primaryPaint);
+
+        if (hasUpdateAvailable)
+        {
+            UpdateBadgePainter.PaintPillBadge(canvas, width, height, isLightTaskbar, dpi);
+        }
 
         return surface;
     }

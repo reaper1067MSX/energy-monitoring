@@ -15,4 +15,5 @@ public interface ITaskbarPillView : IDisposable
     void Update(UpsTelemetry telemetry);
     void Hide();
     void HandleTaskbarCreated();
+    void SetUpdateAvailable(bool hasUpdate, string? version = null) { }
 }

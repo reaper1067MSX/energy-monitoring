@@ -2,7 +2,8 @@
 param(
     [string]$Version = "1.0.0",
     [string]$OutputRoot = "artifacts/release",
-    [switch]$SkipInstaller
+    [switch]$SkipInstaller,
+    [switch]$Velopack
 )
 
 $ErrorActionPreference = "Stop"
@@ -70,6 +71,31 @@ if (-not [string]::IsNullOrWhiteSpace($signThumbprint)) {
 }
 
 $checksumTargets = @($exePath)
+
+$vpk = Get-Command vpk -ErrorAction SilentlyContinue
+if ($Velopack -and $null -eq $vpk) {
+    throw "Velopack CLI (vpk) not found. Install via 'dotnet tool install -g vpk'."
+}
+
+if ($Velopack -or $null -ne $vpk) {
+    $velopackDir = Join-Path $resolvedOutputRoot "velopack"
+    New-Item -ItemType Directory -Path $velopackDir -Force | Out-Null
+    Write-Host "Packing Velopack release VoltTray.App v$Version to $velopackDir..."
+    & $vpk.Source pack `
+        --packId "VoltTray.App" `
+        --packVersion $Version `
+        --packDir $publishDir `
+        --mainExe "VoltTray.exe" `
+        --outputDir $velopackDir
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "vpk pack failed with exit code $LASTEXITCODE"
+    }
+
+    $checksumTargets += Get-ChildItem -Path $velopackDir -File | Where-Object {
+        $_.Extension -in @(".exe", ".nupkg", ".json")
+    } | Select-Object -ExpandProperty FullName
+}
 
 if (-not $SkipInstaller) {
     $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue

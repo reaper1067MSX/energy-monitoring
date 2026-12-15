@@ -126,6 +126,7 @@ internal sealed class AvaloniaSettingsView : ISettingsView
 
         window.Closed -= HandleWindowClosed;
         _window = null;
+        _viewModel?.Dispose();
         _viewModel = null;
         window.Close();
     }
@@ -138,6 +139,7 @@ internal sealed class AvaloniaSettingsView : ISettingsView
         }
 
         _window = null;
+        _viewModel?.Dispose();
         _viewModel = null;
     }
 }

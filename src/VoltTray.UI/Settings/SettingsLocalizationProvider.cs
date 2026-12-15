@@ -37,6 +37,23 @@ internal static class SettingsLocalizationProvider
             SaveChanges: isSpanish ? LocalizationConstants.SettingsSaveEs : LocalizationConstants.SettingsSaveEn,
             SaveErrorFallback: isSpanish ? LocalizationConstants.SettingsSaveErrorFallbackEs : LocalizationConstants.SettingsSaveErrorFallbackEn,
             TestUnavailable: isSpanish ? LocalizationConstants.SettingsTestUnavailableEs : LocalizationConstants.SettingsTestUnavailableEn,
-            HidChipLabel: LocalizationConstants.SettingsHidChipLabel);
+            HidChipLabel: LocalizationConstants.SettingsHidChipLabel,
+            AnchorPillNextToClockLabel: isSpanish ? LocalizationConstants.SettingsAnchorPillNextToClockEs : LocalizationConstants.SettingsAnchorPillNextToClockEn,
+            SectionUpdates: isSpanish ? LocalizationConstants.SettingsSectionUpdatesEs : LocalizationConstants.SettingsSectionUpdatesEn,
+            AutoCheckUpdatesLabel: isSpanish ? LocalizationConstants.SettingsAutoCheckUpdatesEs : LocalizationConstants.SettingsAutoCheckUpdatesEn,
+            UpdateChannelLabel: isSpanish ? LocalizationConstants.SettingsUpdateChannelEs : LocalizationConstants.SettingsUpdateChannelEn,
+            UpdateChannelStable: isSpanish ? LocalizationConstants.SettingsUpdateChannelStableEs : LocalizationConstants.SettingsUpdateChannelStableEn,
+            UpdateChannelBeta: isSpanish ? LocalizationConstants.SettingsUpdateChannelBetaEs : LocalizationConstants.SettingsUpdateChannelBetaEn,
+            CheckForUpdates: isSpanish ? LocalizationConstants.SettingsCheckForUpdatesEs : LocalizationConstants.SettingsCheckForUpdatesEn,
+            DownloadUpdate: isSpanish ? LocalizationConstants.SettingsDownloadUpdateEs : LocalizationConstants.SettingsDownloadUpdateEn,
+            RestartToUpdate: isSpanish ? LocalizationConstants.SettingsRestartToUpdateEs : LocalizationConstants.SettingsRestartToUpdateEn,
+            UpdateIdle: isSpanish ? LocalizationConstants.SettingsUpdateIdleEs : LocalizationConstants.SettingsUpdateIdleEn,
+            UpdateChecking: isSpanish ? LocalizationConstants.SettingsUpdateCheckingEs : LocalizationConstants.SettingsUpdateCheckingEn,
+            UpdateUpToDate: isSpanish ? LocalizationConstants.SettingsUpdateUpToDateEs : LocalizationConstants.SettingsUpdateUpToDateEn,
+            UpdateAvailableFormat: isSpanish ? LocalizationConstants.SettingsUpdateAvailableFormatEs : LocalizationConstants.SettingsUpdateAvailableFormatEn,
+            UpdateDownloadingFormat: isSpanish ? LocalizationConstants.SettingsUpdateDownloadingFormatEs : LocalizationConstants.SettingsUpdateDownloadingFormatEn,
+            UpdateReadyFormat: isSpanish ? LocalizationConstants.SettingsUpdateReadyFormatEs : LocalizationConstants.SettingsUpdateReadyFormatEn,
+            UpdateUnsupported: isSpanish ? LocalizationConstants.SettingsUpdateUnsupportedEs : LocalizationConstants.SettingsUpdateUnsupportedEn,
+            UpdateError: isSpanish ? LocalizationConstants.SettingsUpdateErrorEs : LocalizationConstants.SettingsUpdateErrorEn);
     }
 }

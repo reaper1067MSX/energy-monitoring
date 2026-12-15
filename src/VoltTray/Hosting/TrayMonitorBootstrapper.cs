@@ -35,6 +35,7 @@ public sealed class TrayMonitorBootstrapper : IDisposable
     private readonly ISettingsView _settingsView;
     private readonly ITooltipContentSink _tooltipSink;
     private TrayIconMode _iconMode;
+    private bool _anchorPillNextToClock;
 
     public IHostLifecycle Lifecycle { get; }
     public int EffectivePollingIntervalMs { get; }
@@ -62,12 +63,16 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         UserSettings settings = initialStore.Load();
         _activeRuntimeModel = options.SelectedModel ?? settings.SelectedModel;
         _iconMode = ResolveInitialIconMode(options, initialStore, settings);
+        _anchorPillNextToClock = settings.AnchorPillNextToClock;
         ThemePreference initialThemePreference = settings.ThemePreference;
         EffectivePollingIntervalMs = options.HasExplicitInterval
             ? options.PollingIntervalMs
             : settings.PollingIntervalMs;
 
-        services.AddVoltTrayUi(enableTaskbarPill: true, showTrayIcon: _iconMode == TrayIconMode.Short);
+        services.AddVoltTrayUi(
+            enableTaskbarPill: true,
+            showTrayIcon: _iconMode == TrayIconMode.Short,
+            anchorNextToClockProvider: () => _anchorPillNextToClock);
 
         services.AddSingleton<IHostLifecycle>(sp => new HostLifecycle(
             sp.GetRequiredService<IUpsDevicePort>(),
@@ -201,7 +206,8 @@ public sealed class TrayMonitorBootstrapper : IDisposable
             ActiveRuntimeModel: _activeRuntimeModel,
             ActiveTheme: activeTheme,
             ApplyAndPersistSettings: ApplyAndPersistSettings,
-            TestConnectionAsync: TestUpsConnectionAsync);
+            TestConnectionAsync: TestUpsConnectionAsync,
+            UpdateService: _serviceProvider.GetRequiredService<IAppUpdateService>());
 
         _settingsView.Show(context);
     }
@@ -223,9 +229,17 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         Lifecycle.UpdatePollingInterval(candidate.PollingIntervalMs);
         Lifecycle.ApplyThemePreference(candidate.ThemePreference);
 
+        bool anchorChanged = _anchorPillNextToClock != candidate.AnchorPillNextToClock;
+        _anchorPillNextToClock = candidate.AnchorPillNextToClock;
+
         if (candidate.IconMode is TrayIconMode targetMode && targetMode != _iconMode)
         {
             SetIconMode(targetMode);
+        }
+        else if (anchorChanged && _iconMode == TrayIconMode.Large)
+        {
+            UpsTelemetry activeTelemetry = Lifecycle.CurrentTelemetry ?? UpsTelemetry.CreateDefault();
+            _taskbarPillView.Update(activeTelemetry);
         }
 
         return Result<UserSettings>.Success(candidate);
