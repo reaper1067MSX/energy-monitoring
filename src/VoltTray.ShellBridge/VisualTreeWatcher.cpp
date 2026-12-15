@@ -228,6 +228,11 @@ namespace VoltTray::ShellBridge
 
     void VisualTreeWatcher::TryAttachToClockButton(xaml::FrameworkElement const& clockButton)
     {
+        if (m_sharedState && m_sharedState->Magic == kSharedMagic && m_sharedState->DisconnectRequested != 0)
+        {
+            return;
+        }
+
         xaml::DependencyObject current = clockButton;
         controls::Panel panel{ nullptr };
         xaml::FrameworkElement anchorChild{ nullptr };
@@ -421,17 +426,23 @@ namespace VoltTray::ShellBridge
             cd = m_coreDispatcher;
         }
 
-        if (dq)
-        {
-            dq.TryEnqueue([fn = std::move(work)]() { fn(); });
-            return;
-        }
-
         if (cd)
         {
             cd.RunAsync(
                 winrt::Windows::UI::Core::CoreDispatcherPriority::Normal,
-                [fn = std::move(work)]() { fn(); });
+                [fn = std::move(work)]()
+                {
+                    try { fn(); } catch (...) {}
+                });
+            return;
+        }
+
+        if (dq)
+        {
+            dq.TryEnqueue([fn = std::move(work)]()
+            {
+                try { fn(); } catch (...) {}
+            });
         }
     }
 
@@ -468,54 +479,68 @@ namespace VoltTray::ShellBridge
 
     void VisualTreeWatcher::RemoveSpacerFromTree()
     {
-        DispatchToUiThread([this]()
+        HANDLE doneEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        DispatchToUiThread([this, doneEvent]()
         {
-            std::lock_guard<std::mutex> lock(m_uiMutex);
-            if (m_spacer)
             {
-                m_spacer.Width(0.0);
-                m_spacer.Visibility(xaml::Visibility::Collapsed);
-
-                if (auto panel = m_parentPanel.get())
+                std::lock_guard<std::mutex> lock(m_uiMutex);
+                if (m_spacer)
                 {
-                    uint32_t idx = 0;
-                    if (panel.Children().IndexOf(m_spacer, idx))
-                    {
-                        panel.Children().RemoveAt(idx);
-                    }
+                    m_spacer.Width(0.0);
+                    m_spacer.Visibility(xaml::Visibility::Collapsed);
 
-                    if (m_layoutKind == BridgeLayoutKind::Grid && m_insertedGridColumn >= 0)
+                    if (auto panel = m_parentPanel.get())
                     {
-                        if (auto grid = panel.try_as<controls::Grid>())
+                        uint32_t idx = 0;
+                        if (panel.Children().IndexOf(m_spacer, idx))
                         {
-                            auto children = grid.Children();
-                            uint32_t childCount = children.Size();
-                            for (uint32_t i = 0; i < childCount; ++i)
+                            panel.Children().RemoveAt(idx);
+                        }
+
+                        if (m_layoutKind == BridgeLayoutKind::Grid && m_insertedGridColumn >= 0)
+                        {
+                            if (auto grid = panel.try_as<controls::Grid>())
                             {
-                                if (auto childFe = children.GetAt(i).try_as<xaml::FrameworkElement>())
+                                auto children = grid.Children();
+                                uint32_t childCount = children.Size();
+                                for (uint32_t i = 0; i < childCount; ++i)
                                 {
-                                    int32_t col = controls::Grid::GetColumn(childFe);
-                                    if (col > m_insertedGridColumn)
+                                    if (auto childFe = children.GetAt(i).try_as<xaml::FrameworkElement>())
                                     {
-                                        controls::Grid::SetColumn(childFe, col - 1);
+                                        int32_t col = controls::Grid::GetColumn(childFe);
+                                        if (col > m_insertedGridColumn)
+                                        {
+                                            controls::Grid::SetColumn(childFe, col - 1);
+                                        }
                                     }
                                 }
-                            }
 
-                            auto colDefs = grid.ColumnDefinitions();
-                            if (static_cast<uint32_t>(m_insertedGridColumn) < colDefs.Size())
-                            {
-                                colDefs.RemoveAt(static_cast<uint32_t>(m_insertedGridColumn));
+                                auto colDefs = grid.ColumnDefinitions();
+                                if (static_cast<uint32_t>(m_insertedGridColumn) < colDefs.Size())
+                                {
+                                    colDefs.RemoveAt(static_cast<uint32_t>(m_insertedGridColumn));
+                                }
                             }
                         }
                     }
+                    m_spacer = nullptr;
                 }
-                m_spacer = nullptr;
+                m_parentPanel = nullptr;
+                m_insertedGridColumn = -1;
+                m_attached.store(false, std::memory_order_release);
             }
-            m_parentPanel = nullptr;
-            m_insertedGridColumn = -1;
-            m_attached.store(false, std::memory_order_release);
+
+            if (doneEvent)
+            {
+                SetEvent(doneEvent);
+            }
         });
+
+        if (doneEvent)
+        {
+            WaitForSingleObject(doneEvent, 300);
+            CloseHandle(doneEvent);
+        }
 
         UpdateSharedState(BridgeRuntimeStatus::Uninitialized, BridgeLayoutKind::Unknown, 0);
     }
