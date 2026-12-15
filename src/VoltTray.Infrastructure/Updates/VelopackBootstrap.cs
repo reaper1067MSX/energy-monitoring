@@ -1,16 +1,12 @@
-using Velopack;
-
 namespace VoltTray.Infrastructure.Updates;
 
 /// <summary>
-/// Executes Velopack startup lifecycle hooks before single-instance mutex acquisition.
+/// Handles Velopack first-run migration hooks before single-instance mutex acquisition.
 /// </summary>
 public static class VelopackBootstrap
 {
-    public static void Run()
+    public static void OnFirstRun()
     {
-        VelopackApp.Build()
-            .OnFirstRun(_ => InnoMigrationHelper.TryUninstallLegacyInnoSetup())
-            .Run();
+        InnoMigrationHelper.TryUninstallLegacyInnoSetup();
     }
 }
