@@ -2,6 +2,7 @@ using System.Text.Json;
 using VoltTray.Core.Diagnostics;
 using VoltTray.Core.Safety;
 using VoltTray.Core.Telemetry;
+using VoltTray.Core.Updates;
 using VoltTray.Shared;
 
 namespace VoltTray.Infrastructure.Settings;
@@ -52,7 +53,9 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
                 PreShutdownWarningSeconds: document.PreShutdownWarningSeconds ?? SafetyConstants.DefaultPreShutdownWarningSeconds,
                 StartWithWindows: document.StartWithWindows ?? false,
                 AutoMuteOvernight: document.AutoMuteOvernight ?? false,
-                AnchorPillNextToClock: document.AnchorPillNextToClock ?? true)
+                AnchorPillNextToClock: document.AnchorPillNextToClock ?? true,
+                AutoCheckUpdates: document.AutoCheckUpdates ?? true,
+                UpdateChannel: ParseUpdateChannel(document.UpdateChannel))
                 .WithClampedRanges(
                     SettingsConstants.MinPollingIntervalMs,
                     SettingsConstants.MaxPollingIntervalMs,
@@ -82,7 +85,9 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
                 PreShutdownWarningSeconds = normalized.PreShutdownWarningSeconds,
                 StartWithWindows = normalized.StartWithWindows,
                 AutoMuteOvernight = normalized.AutoMuteOvernight,
-                AnchorPillNextToClock = normalized.AnchorPillNextToClock
+                AnchorPillNextToClock = normalized.AnchorPillNextToClock,
+                AutoCheckUpdates = normalized.AutoCheckUpdates,
+                UpdateChannel = FormatUpdateChannel(normalized.UpdateChannel)
             };
             SaveDocumentUnlocked(document);
         }
@@ -201,6 +206,20 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
             ThemePreference.Light => SettingsConstants.LightThemeKey,
             _ => SettingsConstants.AutoThemeKey
         };
+    }
+
+    private static UpdateChannel ParseUpdateChannel(string? rawChannel)
+    {
+        return string.Equals(rawChannel, SettingsConstants.BetaUpdateChannelKey, StringComparison.OrdinalIgnoreCase)
+            ? UpdateChannel.Beta
+            : UpdateChannel.Stable;
+    }
+
+    private static string FormatUpdateChannel(UpdateChannel channel)
+    {
+        return channel == UpdateChannel.Beta
+            ? SettingsConstants.BetaUpdateChannelKey
+            : SettingsConstants.StableUpdateChannelKey;
     }
 
     private UserSettingsDocument? LoadDocumentUnlocked()

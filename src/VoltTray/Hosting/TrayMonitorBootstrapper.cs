@@ -3,6 +3,7 @@ using VoltTray.Core.Diagnostics;
 using VoltTray.Core.History;
 using VoltTray.Core.Safety;
 using VoltTray.Core.Telemetry;
+using VoltTray.Core.Updates;
 using VoltTray.Infrastructure.DependencyInjection;
 using VoltTray.Shared;
 using VoltTray.Subscribers;
@@ -99,6 +100,10 @@ public sealed class TrayMonitorBootstrapper : IDisposable
             sp.GetRequiredService<ITooltipContentSink>(),
             sp.GetRequiredService<IHostLifecycle>(),
             () => _iconMode));
+        services.AddSingleton(sp => new UpdateCheckScheduler(
+            sp.GetRequiredService<IAppUpdateService>(),
+            sp.GetRequiredService<IUserSettingsStore>(),
+            sp.GetRequiredService<IHostLifecycle>().EventBus));
 
         _serviceProvider = services.BuildServiceProvider();
         _settingsStore = _serviceProvider.GetRequiredService<IUserSettingsStore>();
@@ -110,6 +115,7 @@ public sealed class TrayMonitorBootstrapper : IDisposable
         _taskbarPillView = _serviceProvider.GetRequiredService<ITaskbarPillView>();
         _ = _serviceProvider.GetRequiredService<TaskbarPillSubscriber>();
         _ = _serviceProvider.GetRequiredService<TooltipSubscriber>();
+        _ = _serviceProvider.GetRequiredService<UpdateCheckScheduler>();
         _trayIconView.OnTaskbarCreated += HandleTaskbarCreated;
         Lifecycle.SettingsRequested += HandleSettingsRequested;
 

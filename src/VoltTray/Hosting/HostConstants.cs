@@ -24,4 +24,6 @@ public static class HostConstants
     public const int OvernightMuteEndHour = 7;
     public const int MinimumPollingIntervalMs = 500;
     public const int MaximumPollingIntervalMs = 30000;
+    public const int UpdateStartupCheckDelayMs = 15_000;
+    public const int UpdateCheckIntervalHours = 24;
 }

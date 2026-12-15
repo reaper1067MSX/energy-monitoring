@@ -12,4 +12,6 @@ internal sealed class UserSettingsDocument
     public bool? StartWithWindows { get; set; }
     public bool? AutoMuteOvernight { get; set; }
     public bool? AnchorPillNextToClock { get; set; }
+    public bool? AutoCheckUpdates { get; set; }
+    public string? UpdateChannel { get; set; }
 }

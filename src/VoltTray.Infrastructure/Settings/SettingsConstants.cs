@@ -10,6 +10,8 @@ internal static class SettingsConstants
     public const string AutoThemeKey = "auto";
     public const string DarkThemeKey = "dark";
     public const string LightThemeKey = "light";
+    public const string StableUpdateChannelKey = "stable";
+    public const string BetaUpdateChannelKey = "beta";
     public const int MinPollingIntervalMs = 500;
     public const int MaxPollingIntervalMs = 30000;
     public const int MinPreShutdownWarningSeconds = 0;

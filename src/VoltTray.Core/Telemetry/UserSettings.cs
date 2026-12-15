@@ -1,4 +1,5 @@
 using VoltTray.Core.Safety;
+using VoltTray.Core.Updates;
 using VoltTray.Shared;
 
 namespace VoltTray.Core.Telemetry;
@@ -13,7 +14,9 @@ public sealed record UserSettings(
     int PreShutdownWarningSeconds = SafetyConstants.DefaultPreShutdownWarningSeconds,
     bool StartWithWindows = false,
     bool AutoMuteOvernight = false,
-    bool AnchorPillNextToClock = true)
+    bool AnchorPillNextToClock = true,
+    bool AutoCheckUpdates = true,
+    UpdateChannel UpdateChannel = UpdateChannel.Stable)
 {
     public UserSettings WithClampedRanges(
         int minPollingIntervalMs,
