@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using SkiaSharp;
 using VoltTray.Core.Telemetry;
+using VoltTray.UI.Atoms;
 using VoltTray.UI.Interop;
 using VoltTray.UI.TaskbarPill;
 using VoltTray.UI.Tokens.Primitives;
@@ -37,12 +38,17 @@ internal sealed class TrayIconRasterizer : ITrayIconRasterizer, IDisposable
         return LayoutTokens.TrayIconPx[0];
     }
 
-    public uint[] RenderArgbPixels(UpsOperationalState state, int batteryPct, int size, bool isLightTaskbar)
+    public uint[] RenderArgbPixels(
+        UpsOperationalState state,
+        int batteryPct,
+        int size,
+        bool isLightTaskbar,
+        bool hasUpdateAvailable = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         int clampedSize = Math.Max(LayoutTokens.TrayIconPx[0], size);
-        using SKSurface surface = RenderSurface(state, batteryPct, clampedSize, isLightTaskbar);
+        using SKSurface surface = RenderSurface(state, batteryPct, clampedSize, isLightTaskbar, hasUpdateAvailable);
         var imageInfo = new SKImageInfo(clampedSize, clampedSize, SKColorType.Bgra8888, SKAlphaType.Premul);
         uint[] pixels = new uint[clampedSize * clampedSize];
 
@@ -59,12 +65,17 @@ internal sealed class TrayIconRasterizer : ITrayIconRasterizer, IDisposable
         return pixels;
     }
 
-    public byte[] RenderPng(UpsOperationalState state, int batteryPct, int size, bool isLightTaskbar)
+    public byte[] RenderPng(
+        UpsOperationalState state,
+        int batteryPct,
+        int size,
+        bool isLightTaskbar,
+        bool hasUpdateAvailable = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         int clampedSize = Math.Max(LayoutTokens.TrayIconPx[0], size);
-        using SKSurface surface = RenderSurface(state, batteryPct, clampedSize, isLightTaskbar);
+        using SKSurface surface = RenderSurface(state, batteryPct, clampedSize, isLightTaskbar, hasUpdateAvailable);
         using SKImage image = surface.Snapshot();
         using SKData data = image.Encode(SKEncodedImageFormat.Png, TrayIconRenderConstants.PngQuality);
         return data.ToArray();
@@ -75,7 +86,12 @@ internal sealed class TrayIconRasterizer : ITrayIconRasterizer, IDisposable
         _disposed = true;
     }
 
-    private static SKSurface RenderSurface(UpsOperationalState state, int batteryPct, int size, bool isLightTaskbar)
+    private static SKSurface RenderSurface(
+        UpsOperationalState state,
+        int batteryPct,
+        int size,
+        bool isLightTaskbar,
+        bool hasUpdateAvailable)
     {
         var imageInfo = new SKImageInfo(size, size, SKColorType.Bgra8888, SKAlphaType.Premul);
         SKSurface surface = SKSurface.Create(imageInfo)
@@ -84,6 +100,11 @@ internal sealed class TrayIconRasterizer : ITrayIconRasterizer, IDisposable
         SKCanvas canvas = surface.Canvas;
         canvas.Clear(SKColors.Transparent);
         FluentBatteryCanvasRenderer.Draw(canvas, new SKRect(0, 0, size, size), state, batteryPct, isLightTaskbar);
+        if (hasUpdateAvailable)
+        {
+            UpdateBadgePainter.PaintTrayBadge(canvas, size, isLightTaskbar);
+        }
+
         return surface;
     }
 }

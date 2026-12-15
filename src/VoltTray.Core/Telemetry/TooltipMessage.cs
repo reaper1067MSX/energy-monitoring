@@ -1,4 +1,5 @@
 using System.Globalization;
+using VoltTray.Shared;
 
 namespace VoltTray.Core.Telemetry;
 
@@ -14,9 +15,14 @@ public readonly record struct TooltipMessage(
     int BatteryPercentage,
     double BatteryVoltageDc = 0.0,
     int? EstimatedRuntimeMinutes = null,
-    TrayIconMode IconMode = TrayIconMode.Large)
+    TrayIconMode IconMode = TrayIconMode.Large,
+    string? AvailableUpdateVersion = null)
 {
-    public static TooltipMessage FromTelemetry(UpsTelemetry telemetry, TrayIconMode iconMode = TrayIconMode.Large)
+
+    public static TooltipMessage FromTelemetry(
+        UpsTelemetry telemetry,
+        TrayIconMode iconMode = TrayIconMode.Large,
+        string? availableUpdateVersion = null)
     {
         ArgumentNullException.ThrowIfNull(telemetry);
 
@@ -27,7 +33,8 @@ public readonly record struct TooltipMessage(
             Math.Clamp(telemetry.BatteryPercentage, 0, 100),
             telemetry.BatteryVoltageDc,
             telemetry.EstimatedRuntimeMinutes,
-            iconMode);
+            iconMode,
+            availableUpdateVersion);
     }
 
     public string Format() => Format(IconMode);
@@ -51,8 +58,19 @@ public readonly record struct TooltipMessage(
                 $"In {InputVoltageAc:F1}V · Out {OutputVoltageAc:F1}V · Bat {Math.Clamp(BatteryPercentage, 0, 100)}%");
         }
 
-        return string.IsNullOrWhiteSpace(DeviceLabel)
+        string baseText = string.IsNullOrWhiteSpace(DeviceLabel)
             ? metrics
             : $"{DeviceLabel.Trim()} · {metrics}";
+
+        if (string.IsNullOrWhiteSpace(AvailableUpdateVersion))
+        {
+            return baseText;
+        }
+
+        string versionText = AvailableUpdateVersion.Trim().TrimStart('v', 'V');
+        string withUpdate = $"{baseText} · Update v{versionText} available";
+        return withUpdate.Length <= ApplicationDefaults.MaxTooltipLength
+            ? withUpdate
+            : withUpdate[..ApplicationDefaults.MaxTooltipLength];
     }
 }

@@ -33,6 +33,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AvaloniaResource Include="..\..\Assets\icons\volttray.ico" Link="Assets\volttray.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="VoltTray.Tests" />
     <InternalsVisibleTo Include="VoltTray.UiTests" />
   </ItemGroup>

@@ -5,6 +5,7 @@
         x:ClassModifier="internal"
         x:DataType="dialogs:ExitDialogCopy"
         x:CompileBindings="True"
+        Icon="avares://VoltTray.UI/Assets/volttray.ico"
         Title="{Binding Title}"
         AutomationProperties.Name="{Binding Title}"
         AutomationProperties.HelpText="{Binding Body}"

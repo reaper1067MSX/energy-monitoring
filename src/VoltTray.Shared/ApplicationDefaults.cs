@@ -7,4 +7,5 @@ public static class ApplicationDefaults
     public const int DefaultPauseMinutes = 15;
     public const string DefaultUpsDisplayName = "VoltTray UPS";
     public const string AppUserModelId = "VoltTray.Desktop.Monitor";
+    public const int MaxTooltipLength = 127;
 }

@@ -18,7 +18,8 @@ public static class UiServiceCollectionExtensions
     public static IServiceCollection AddVoltTrayUi(
         this IServiceCollection services,
         bool enableTaskbarPill,
-        bool? showTrayIcon = null)
+        bool? showTrayIcon = null,
+        Func<bool>? anchorNextToClockProvider = null)
     {
         ArgumentNullException.ThrowIfNull(services);
 
@@ -79,6 +80,7 @@ public static class UiServiceCollectionExtensions
                     WindowsThemeDetector.IsLightTaskbar,
                     enableNativeWindow: true,
                     elementLocator: sp.GetRequiredService<ITaskbarElementLocator>(),
+                    anchorNextToClockProvider: anchorNextToClockProvider,
                     shellSpacerBridge: sp.GetRequiredService<IShellSpacerBridge>()),
                 sp.GetRequiredService<ITaskbarTooltipProvider>()));
         }

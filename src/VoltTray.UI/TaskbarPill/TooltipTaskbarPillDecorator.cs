@@ -12,6 +12,8 @@ internal sealed class TooltipTaskbarPillDecorator : ITaskbarPillView
     private readonly ITaskbarPillView _inner;
     private readonly ITaskbarTooltipProvider _tooltipProvider;
     private readonly ITaskbarPillHostEvents? _hostEvents;
+    private string? _availableUpdateVersion;
+    private UpsTelemetry? _lastTelemetry;
     private bool _isDisposed;
 
     public event Action? OnPillLeftClicked;
@@ -47,8 +49,20 @@ internal sealed class TooltipTaskbarPillDecorator : ITaskbarPillView
     public void Update(UpsTelemetry telemetry)
     {
         ArgumentNullException.ThrowIfNull(telemetry);
-        _tooltipProvider.Update(TooltipMessage.FromTelemetry(telemetry));
+        _lastTelemetry = telemetry;
+        _tooltipProvider.Update(TooltipMessage.FromTelemetry(telemetry, TrayIconMode.Large, _availableUpdateVersion));
         _inner.Update(telemetry);
+    }
+
+    public void SetUpdateAvailable(bool hasUpdate, string? version = null)
+    {
+        _availableUpdateVersion = hasUpdate ? version : null;
+        if (_lastTelemetry is not null)
+        {
+            _tooltipProvider.Update(TooltipMessage.FromTelemetry(_lastTelemetry, TrayIconMode.Large, _availableUpdateVersion));
+        }
+
+        _inner.SetUpdateAvailable(hasUpdate, version);
     }
 
     public void Hide()

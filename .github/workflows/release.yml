@@ -1,0 +1,97 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release semantic version (e.g. 1.1.0)'
+        required: true
+        default: '1.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-package:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install Velopack CLI
+        shell: pwsh
+        run: |
+          dotnet tool install -g vpk
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: Resolve release version
+        id: version
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $ver = "${{ github.event.inputs.version }}"
+          } else {
+            $ver = "${{ github.ref_name }}".TrimStart('v')
+          }
+          $isPrerelease = if ($ver -match '-') { 'true' } else { 'false' }
+          "value=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "prerelease=$isPrerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Build solution (Release, 0 warnings)
+        run: dotnet build VoltTray.sln --no-incremental -c Release
+
+      - name: Run UI tests
+        run: dotnet test tests/VoltTray.UiTests/VoltTray.UiTests.csproj -c Release --no-build
+
+      - name: Run unit tests
+        run: dotnet test tests/VoltTray.Tests/VoltTray.Tests.csproj -c Release --no-build --filter "FullyQualifiedName!~Win32UiIntegrationTests&FullyQualifiedName!~TaskbarPillDesktopSmokeTests&FullyQualifiedName!~MemorySLA"
+
+      - name: Run Memory SLA tests
+        run: dotnet test tests/VoltTray.Tests/VoltTray.Tests.csproj -c Release --no-build --filter "FullyQualifiedName~MemorySLA"
+
+      - name: Download prior Velopack release for delta packages
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path "artifacts/release/velopack" -Force | Out-Null
+          vpk download github --repoUrl "https://github.com/${{ github.repository }}" --outputDir "artifacts/release/velopack" --token "${{ secrets.GITHUB_TOKEN }}"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "No prior Velopack release found; building full package only."
+            $global:LASTEXITCODE = 0
+          }
+
+      - name: Publish win-x64, pack Velopack release, and build Inno Setup installer
+        shell: pwsh
+        run: ./installer/publish.ps1 -Version "${{ steps.version.outputs.value }}" -OutputRoot "artifacts/release" -Velopack
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: volttray-${{ steps.version.outputs.value }}-win-x64
+          path: |
+            artifacts/release/*.exe
+            artifacts/release/velopack/*.exe
+            artifacts/release/velopack/*.nupkg
+            artifacts/release/velopack/*.json
+            artifacts/release/SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          prerelease: ${{ steps.version.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          files: |
+            artifacts/release/velopack/*.exe
+            artifacts/release/velopack/*.nupkg
+            artifacts/release/velopack/*.json
+            artifacts/release/*.exe
+            artifacts/release/SHA256SUMS.txt

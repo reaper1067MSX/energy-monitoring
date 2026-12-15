@@ -1,5 +1,6 @@
 using System.Globalization;
 using VoltTray.Core.Telemetry;
+using VoltTray.Core.Updates;
 using VoltTray.Shared;
 using VoltTray.UI.Models;
 
@@ -11,4 +12,5 @@ public sealed record SettingsRequestContext(
     UITheme ActiveTheme,
     Func<UserSettings, Result<UserSettings>> ApplyAndPersistSettings,
     Func<CancellationToken, Task<Result<string>>>? TestConnectionAsync = null,
-    CultureInfo? Culture = null);
+    CultureInfo? Culture = null,
+    IAppUpdateService? UpdateService = null);

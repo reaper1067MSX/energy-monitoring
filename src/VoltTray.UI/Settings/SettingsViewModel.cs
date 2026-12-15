@@ -1,15 +1,20 @@
+using System.Globalization;
+using Avalonia;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VoltTray.Core.Telemetry;
+using VoltTray.Core.Updates;
 using VoltTray.Shared;
 
 namespace VoltTray.UI.Settings;
 
-internal sealed partial class SettingsViewModel : ObservableObject
+internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
 {
     private readonly SettingsRequestContext _context;
     private readonly IShellLinkLauncher _shellLinkLauncher;
     private UserSettings _persistedSettings;
+    private bool _disposed;
 
     public SettingsViewModel(
         SettingsRequestContext context,
@@ -30,13 +35,26 @@ internal sealed partial class SettingsViewModel : ObservableObject
         ];
         ThemeOptions = [Copy.ThemeAuto, Copy.ThemeDark, Copy.ThemeLight];
         IconModeOptions = [Copy.IconModeLarge, Copy.IconModeShort];
+        UpdateChannelOptions = [Copy.UpdateChannelStable, Copy.UpdateChannelBeta];
         ApplyFrom(_persistedSettings);
+
+        if (_context.UpdateService is { } updateService)
+        {
+            ApplyUpdateState(updateService.CurrentState);
+            updateService.StateChanged += HandleUpdateServiceStateChanged;
+        }
+        else
+        {
+            UpdateStatusMessage = Copy.UpdateIdle;
+            CurrentVersionBadge = $"v{ResolveFallbackVersion()}";
+        }
     }
 
     public SettingsCopyRecord Copy { get; }
     public IReadOnlyList<string> ModelOptions { get; }
     public IReadOnlyList<string> ThemeOptions { get; }
     public IReadOnlyList<string> IconModeOptions { get; }
+    public IReadOnlyList<string> UpdateChannelOptions { get; }
 
     public event Action? CloseRequested;
 
@@ -66,6 +84,36 @@ internal sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _autoMuteOvernight;
+
+    [ObservableProperty]
+    private bool _anchorPillNextToClock;
+
+    [ObservableProperty]
+    private bool _autoCheckUpdates;
+
+    [ObservableProperty]
+    private UpdateChannel _updateChannel;
+
+    [ObservableProperty]
+    private string _currentVersionBadge = "v1.0.0";
+
+    [ObservableProperty]
+    private string _updateStatusMessage = string.Empty;
+
+    [ObservableProperty]
+    private bool _isCheckingUpdates;
+
+    [ObservableProperty]
+    private bool _isDownloadingUpdate;
+
+    [ObservableProperty]
+    private int _updateProgressPercent;
+
+    [ObservableProperty]
+    private bool _canDownloadUpdate;
+
+    [ObservableProperty]
+    private bool _canApplyUpdate;
 
     [ObservableProperty]
     private bool _isRestartRequiredNoticeVisible;
@@ -113,6 +161,12 @@ internal sealed partial class SettingsViewModel : ObservableObject
         set => IconMode = value == 1 ? TrayIconMode.Short : TrayIconMode.Large;
     }
 
+    public int SelectedUpdateChannelIndex
+    {
+        get => UpdateChannel == UpdateChannel.Beta ? 1 : 0;
+        set => UpdateChannel = value == 1 ? UpdateChannel.Beta : UpdateChannel.Stable;
+    }
+
     public decimal? PollingIntervalDecimal
     {
         get => (decimal)PollingIntervalSeconds;
@@ -139,6 +193,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnThemePreferenceChanged(ThemePreference value) => OnPropertyChanged(nameof(SelectedThemeIndex));
     partial void OnIconModeChanged(TrayIconMode value) => OnPropertyChanged(nameof(SelectedIconModeIndex));
+    partial void OnUpdateChannelChanged(UpdateChannel value) => OnPropertyChanged(nameof(SelectedUpdateChannelIndex));
     partial void OnPollingIntervalSecondsChanged(double value) => OnPropertyChanged(nameof(PollingIntervalDecimal));
     partial void OnCriticalBatteryPercentChanged(int value) => OnPropertyChanged(nameof(CriticalBatteryDecimal));
     partial void OnPreShutdownWarningSecondsChanged(int value) => OnPropertyChanged(nameof(WarningSecondsDecimal));
@@ -160,7 +215,10 @@ internal sealed partial class SettingsViewModel : ObservableObject
             CriticalBatteryPercent: CriticalBatteryPercent,
             PreShutdownWarningSeconds: PreShutdownWarningSeconds,
             StartWithWindows: StartWithWindows,
-            AutoMuteOvernight: AutoMuteOvernight)
+            AutoMuteOvernight: AutoMuteOvernight,
+            AnchorPillNextToClock: AnchorPillNextToClock,
+            AutoCheckUpdates: AutoCheckUpdates,
+            UpdateChannel: UpdateChannel)
             .WithClampedRanges(
                 SettingsUiConstants.MinPollingIntervalMs,
                 SettingsUiConstants.MaxPollingIntervalMs,
@@ -254,6 +312,137 @@ internal sealed partial class SettingsViewModel : ObservableObject
         IconMode = settings.IconMode ?? TrayIconMode.Large;
         StartWithWindows = settings.StartWithWindows;
         AutoMuteOvernight = settings.AutoMuteOvernight;
+        AnchorPillNextToClock = settings.AnchorPillNextToClock;
+        AutoCheckUpdates = settings.AutoCheckUpdates;
+        UpdateChannel = settings.UpdateChannel;
         IsRestartRequiredNoticeVisible = SelectedModel != _context.ActiveRuntimeModel;
+    }
+
+    [RelayCommand]
+    private async Task CheckForUpdatesAsync()
+    {
+        if (_context.UpdateService is null || IsCheckingUpdates || IsDownloadingUpdate)
+        {
+            return;
+        }
+
+        IsCheckingUpdates = true;
+        try
+        {
+            Result<AppUpdateState> result = await _context.UpdateService.CheckForUpdatesAsync(UpdateChannel);
+            if (result.IsSuccess && result.Value is { } state)
+            {
+                ApplyUpdateState(state);
+            }
+            else if (result.IsFailure)
+            {
+                UpdateStatusMessage = result.Error?.Message ?? Copy.UpdateError;
+            }
+        }
+        finally
+        {
+            IsCheckingUpdates = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task DownloadUpdateAsync()
+    {
+        if (_context.UpdateService is null || IsDownloadingUpdate)
+        {
+            return;
+        }
+
+        Result<AppUpdateState> result = await _context.UpdateService.DownloadUpdateAsync();
+        if (result.IsSuccess && result.Value is { } state)
+        {
+            ApplyUpdateState(state);
+        }
+        else if (result.IsFailure)
+        {
+            UpdateStatusMessage = result.Error?.Message ?? Copy.UpdateError;
+        }
+    }
+
+    [RelayCommand]
+    private void ApplyUpdate()
+    {
+        if (_context.UpdateService is null)
+        {
+            return;
+        }
+
+        Result result = _context.UpdateService.ApplyAndRestart();
+        if (result.IsFailure)
+        {
+            UpdateStatusMessage = result.Error?.Message ?? Copy.UpdateError;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        if (_context.UpdateService is { } updateService)
+        {
+            updateService.StateChanged -= HandleUpdateServiceStateChanged;
+        }
+    }
+
+    private void HandleUpdateServiceStateChanged(AppUpdateState state)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (Application.Current is not null && !Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!_disposed)
+                {
+                    ApplyUpdateState(state);
+                }
+            });
+            return;
+        }
+
+        ApplyUpdateState(state);
+    }
+
+    private void ApplyUpdateState(AppUpdateState state)
+    {
+        CurrentVersionBadge = $"v{state.CurrentVersion.TrimStart('v', 'V')}";
+        IsCheckingUpdates = state.Status == AppUpdateStatus.Checking;
+        IsDownloadingUpdate = state.Status == AppUpdateStatus.Downloading;
+        UpdateProgressPercent = state.DownloadProgressPercent;
+        CanDownloadUpdate = state.Status == AppUpdateStatus.UpdateAvailable;
+        CanApplyUpdate = state.Status == AppUpdateStatus.ReadyToInstall;
+
+        string targetVer = state.AvailableRelease?.Version.TrimStart('v', 'V') ?? string.Empty;
+        UpdateStatusMessage = state.Status switch
+        {
+            AppUpdateStatus.Checking => Copy.UpdateChecking,
+            AppUpdateStatus.UpToDate => Copy.UpdateUpToDate,
+            AppUpdateStatus.UpdateAvailable => string.Format(CultureInfo.CurrentCulture, Copy.UpdateAvailableFormat, targetVer),
+            AppUpdateStatus.Downloading => string.Format(CultureInfo.CurrentCulture, Copy.UpdateDownloadingFormat, state.DownloadProgressPercent),
+            AppUpdateStatus.ReadyToInstall => string.Format(CultureInfo.CurrentCulture, Copy.UpdateReadyFormat, targetVer),
+            AppUpdateStatus.UnsupportedEnvironment => Copy.UpdateUnsupported,
+            AppUpdateStatus.Error => string.IsNullOrWhiteSpace(state.ErrorMessage) ? Copy.UpdateError : state.ErrorMessage,
+            _ => Copy.UpdateIdle
+        };
+    }
+
+    private static string ResolveFallbackVersion()
+    {
+        Version? version = typeof(SettingsViewModel).Assembly.GetName().Version;
+        return version is not null
+            ? $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}"
+            : "1.0.0";
     }
 }

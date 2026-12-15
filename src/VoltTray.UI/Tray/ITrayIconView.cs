@@ -16,6 +16,7 @@ public interface ITrayIconView : IDisposable
     void UpdateIcon(UpsOperationalState state, int batteryPct, int dpi);
     void SetTooltip(string text);
     void SetTrayIconVisibility(bool visible) { }
+    void SetUpdateAvailable(bool hasUpdate, string? version = null) { }
     void Recreate();
     ViewRect? TryGetIconRect();
 }

@@ -35,6 +35,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
+SetupIconFile=..\Assets\icons\volttray.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Languages]
@@ -44,6 +45,8 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "autostart"; Description: "Start VoltTray automatically with Windows"; GroupDescription: "Startup:"; Flags: unchecked
+Name: "iconmode_large"; Description: "Taskbar pill next to Windows clock (Recommended)"; GroupDescription: "Default tray icon mode:"; Flags: exclusive
+Name: "iconmode_short"; Description: "Classic system tray battery icon only"; GroupDescription: "Default tray icon mode:"; Flags: exclusive unchecked
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb"
@@ -56,7 +59,8 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserMo
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#MyAppName}"; ValueData: """{app}\{#MyAppExeName}"""; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--icon-mode large"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent; Tasks: iconmode_large
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--icon-mode short"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent; Tasks: iconmode_short
 
 [Code]
 const

@@ -29,6 +29,11 @@ public sealed class TrayRenderer : ITrayIconView, ITrayBalloonPort
     private readonly ITelemetryDiagnosticSink? _diagnosticSink;
     private readonly object _lock = new();
     private bool _showTrayIcon;
+    private bool _hasUpdateAvailable;
+    private UpsOperationalState _lastIconState;
+    private int _lastBatteryPct;
+    private int _lastDpi = LayoutTokens.DefaultDpi;
+    private bool _hasRenderedOnce;
     private IntPtr _currentHIcon = IntPtr.Zero;
     private bool _isDisposed;
 
@@ -208,8 +213,18 @@ public sealed class TrayRenderer : ITrayIconView, ITrayBalloonPort
 
     public unsafe void UpdateIcon(UpsOperationalState state, int batteryPct, int dpi = LayoutTokens.DefaultDpi)
     {
+        bool hasUpdate;
+        lock (_lock)
+        {
+            _lastIconState = state;
+            _lastBatteryPct = batteryPct;
+            _lastDpi = dpi;
+            _hasRenderedOnce = true;
+            hasUpdate = _hasUpdateAvailable;
+        }
+
         int size = _rasterizer.ResolvePhysicalSize(dpi);
-        uint[] pixels = _rasterizer.RenderArgbPixels(state, batteryPct, size, _isLightTaskbarProvider());
+        uint[] pixels = _rasterizer.RenderArgbPixels(state, batteryPct, size, _isLightTaskbarProvider(), hasUpdate);
         IntPtr hNew = _iconFactory.CreateFromArgbPixels(pixels, size);
 
         lock (_lock)
@@ -246,6 +261,32 @@ public sealed class TrayRenderer : ITrayIconView, ITrayBalloonPort
                     }
                 }
             }
+        }
+    }
+
+    public void SetUpdateAvailable(bool hasUpdate, string? version = null)
+    {
+        bool shouldRedraw;
+        UpsOperationalState state;
+        int batteryPct;
+        int dpi;
+        lock (_lock)
+        {
+            if (_isDisposed || _hasUpdateAvailable == hasUpdate)
+            {
+                return;
+            }
+
+            _hasUpdateAvailable = hasUpdate;
+            shouldRedraw = _hasRenderedOnce;
+            state = _lastIconState;
+            batteryPct = _lastBatteryPct;
+            dpi = _lastDpi;
+        }
+
+        if (shouldRedraw)
+        {
+            UpdateIcon(state, batteryPct, dpi);
         }
     }
 
