@@ -85,6 +85,7 @@ if ($Velopack -or $null -ne $vpk) {
     Write-Host "Packing Velopack release VoltTray.App v$Version to $velopackDir..."
     & $vpk.Source pack `
         --packId "VoltTray.App" `
+        --packTitle "VoltTray" `
         --packVersion $Version `
         --packDir $publishDir `
         --mainExe "VoltTray.exe" `
