@@ -11,4 +11,5 @@ internal sealed class UserSettingsDocument
     public int? PreShutdownWarningSeconds { get; set; }
     public bool? StartWithWindows { get; set; }
     public bool? AutoMuteOvernight { get; set; }
+    public bool? AnchorPillNextToClock { get; set; }
 }

@@ -29,6 +29,9 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
     private readonly ITaskbarPillSurfaceRenderer _surfaceRenderer;
     private readonly IFullscreenStateProvider _fullscreenProvider;
     private readonly Func<bool> _isLightTaskbarProvider;
+    private readonly ITaskbarElementLocator? _elementLocator;
+    private readonly Func<bool> _anchorNextToClockProvider;
+    private readonly bool _ownsElementLocator;
     private readonly bool _enableNativeWindow;
     private readonly object _stateLock = new();
 
@@ -59,13 +62,27 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
         ITaskbarPillSurfaceRenderer? surfaceRenderer = null,
         IFullscreenStateProvider? fullscreenProvider = null,
         Func<bool>? isLightTaskbarProvider = null,
-        bool enableNativeWindow = false)
+        bool enableNativeWindow = false,
+        ITaskbarElementLocator? elementLocator = null,
+        Func<bool>? anchorNextToClockProvider = null)
     {
         _placementCalculator = placementCalculator ?? new TaskbarPillPlacementCalculator();
         _surfaceRenderer = surfaceRenderer ?? new TaskbarPillSurfaceRenderer(TrayIconRasterizer.CreateDefault());
         _fullscreenProvider = fullscreenProvider ?? new Win32FullscreenStateProvider();
         _isLightTaskbarProvider = isLightTaskbarProvider ?? WindowsThemeDetector.IsLightTaskbar;
         _enableNativeWindow = enableNativeWindow;
+        _anchorNextToClockProvider = anchorNextToClockProvider ?? (() => true);
+
+        if (elementLocator != null)
+        {
+            _elementLocator = elementLocator;
+            _ownsElementLocator = false;
+        }
+        else if (_enableNativeWindow)
+        {
+            _elementLocator = new UiaTaskbarElementLocator();
+            _ownsElementLocator = true;
+        }
 
         if (_enableNativeWindow)
         {
@@ -227,6 +244,11 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
                 PInvoke.UnregisterClass(new PCWSTR(classNamePtr), hInstance);
             }
         }
+
+        if (_ownsElementLocator)
+        {
+            _elementLocator?.Dispose();
+        }
     }
 
     private void ApplyTelemetryOnOwningThread()
@@ -337,6 +359,14 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
             appListRect = TryGetRect(taskSwWnd);
         }
 
+        TaskbarPillGeometrySnapshot? geometry = null;
+        bool anchorNextToClock = _anchorNextToClockProvider();
+        if (anchorNextToClock && _elementLocator != null)
+        {
+            _elementLocator.RequestRefresh();
+            geometry = _elementLocator.GetLatestSnapshot();
+        }
+
         return new TaskbarPillLayoutSnapshot(
             taskbarRect,
             TryGetRect(notifyWnd),
@@ -345,7 +375,9 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
             AppListRect: appListRect,
             PillWidth: pillWidth,
             PillHeight: pillHeight,
-            RightMarginFallbackPx: fallbackMargin);
+            RightMarginFallbackPx: fallbackMargin,
+            TaskbarGeometry: geometry,
+            AnchorPillNextToClock: anchorNextToClock);
     }
 
     private static bool IsWindows11Taskbar(HWND shellTray) =>

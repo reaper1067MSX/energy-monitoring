@@ -51,7 +51,8 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
                 CriticalBatteryPercent: document.CriticalBatteryPercent ?? SafetyConstants.DefaultCriticalBatteryPercent,
                 PreShutdownWarningSeconds: document.PreShutdownWarningSeconds ?? SafetyConstants.DefaultPreShutdownWarningSeconds,
                 StartWithWindows: document.StartWithWindows ?? false,
-                AutoMuteOvernight: document.AutoMuteOvernight ?? false)
+                AutoMuteOvernight: document.AutoMuteOvernight ?? false,
+                AnchorPillNextToClock: document.AnchorPillNextToClock ?? true)
                 .WithClampedRanges(
                     SettingsConstants.MinPollingIntervalMs,
                     SettingsConstants.MaxPollingIntervalMs,
@@ -80,7 +81,8 @@ internal sealed class JsonUserSettingsStore : IUserSettingsStore
                 CriticalBatteryPercent = normalized.CriticalBatteryPercent,
                 PreShutdownWarningSeconds = normalized.PreShutdownWarningSeconds,
                 StartWithWindows = normalized.StartWithWindows,
-                AutoMuteOvernight = normalized.AutoMuteOvernight
+                AutoMuteOvernight = normalized.AutoMuteOvernight,
+                AnchorPillNextToClock = normalized.AnchorPillNextToClock
             };
             SaveDocumentUnlocked(document);
         }

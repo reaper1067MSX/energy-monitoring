@@ -11,4 +11,6 @@ public sealed record TaskbarPillLayoutSnapshot(
     ViewRect? AppListRect,
     int PillWidth = Win32UiConstants.PillDefaultWidthPx,
     int PillHeight = Win32UiConstants.PillDefaultHeightPx,
-    int RightMarginFallbackPx = Win32UiConstants.PillDefaultRightMarginFallbackPx);
+    int RightMarginFallbackPx = Win32UiConstants.PillDefaultRightMarginFallbackPx,
+    TaskbarPillGeometrySnapshot? TaskbarGeometry = null,
+    bool AnchorPillNextToClock = true);
