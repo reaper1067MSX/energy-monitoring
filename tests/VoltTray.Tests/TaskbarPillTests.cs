@@ -431,4 +431,59 @@ public class TaskbarPillTests
             Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void Win32ShellSpacerBridge_MissingDll_FallsBackUnavailableWithoutThrowing()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-bridge-{Guid.NewGuid():N}");
+        try
+        {
+            using var bridge = new Win32ShellSpacerBridge(
+                sourceDllPath: Path.Combine(tempDir, "missing", "VoltTray.ShellBridge.dll"),
+                stagingRootDir: Path.Combine(tempDir, "staging"),
+                versionTag: "1.1.0.0");
+
+            bridge.EnsureAttached(92, 34);
+            Assert.Equal(ShellBridgeStatus.FallbackUnavailable, bridge.Status);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Win32ShellSpacerBridge_TryStageBridgeDll_StagesCurrentVersionAndPrunesOldFolders()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"volttray-stage-{Guid.NewGuid():N}");
+        string sourceDll = Path.Combine(tempDir, "VoltTray.ShellBridge.dll");
+        string stagingRoot = Path.Combine(tempDir, "staging");
+        string staleDir = Path.Combine(stagingRoot, "0.9.0.0");
+        Directory.CreateDirectory(staleDir);
+        File.WriteAllText(Path.Combine(staleDir, "old.txt"), "stale");
+        File.WriteAllBytes(sourceDll, [1, 2, 3, 4]);
+
+        try
+        {
+            using var bridge = new Win32ShellSpacerBridge(
+                sourceDllPath: sourceDll,
+                stagingRootDir: stagingRoot,
+                versionTag: "1.1.0.0");
+
+            string? staged = bridge.TryStageBridgeDll();
+            Assert.NotNull(staged);
+            Assert.True(File.Exists(staged));
+            Assert.False(Directory.Exists(staleDir));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
 }

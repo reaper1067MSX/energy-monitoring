@@ -30,8 +30,10 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
     private readonly IFullscreenStateProvider _fullscreenProvider;
     private readonly Func<bool> _isLightTaskbarProvider;
     private readonly ITaskbarElementLocator? _elementLocator;
+    private readonly IShellSpacerBridge? _shellSpacerBridge;
     private readonly Func<bool> _anchorNextToClockProvider;
     private readonly bool _ownsElementLocator;
+    private readonly bool _ownsShellSpacerBridge;
     private readonly bool _enableNativeWindow;
     private readonly object _stateLock = new();
 
@@ -64,7 +66,8 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
         Func<bool>? isLightTaskbarProvider = null,
         bool enableNativeWindow = false,
         ITaskbarElementLocator? elementLocator = null,
-        Func<bool>? anchorNextToClockProvider = null)
+        Func<bool>? anchorNextToClockProvider = null,
+        IShellSpacerBridge? shellSpacerBridge = null)
     {
         _placementCalculator = placementCalculator ?? new TaskbarPillPlacementCalculator();
         _surfaceRenderer = surfaceRenderer ?? new TaskbarPillSurfaceRenderer(TrayIconRasterizer.CreateDefault());
@@ -82,6 +85,17 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
         {
             _elementLocator = new UiaTaskbarElementLocator();
             _ownsElementLocator = true;
+        }
+
+        if (shellSpacerBridge != null)
+        {
+            _shellSpacerBridge = shellSpacerBridge;
+            _ownsShellSpacerBridge = false;
+        }
+        else if (_enableNativeWindow)
+        {
+            _shellSpacerBridge = new Win32ShellSpacerBridge();
+            _ownsShellSpacerBridge = true;
         }
 
         if (_enableNativeWindow)
@@ -249,6 +263,11 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
         {
             _elementLocator?.Dispose();
         }
+
+        if (_ownsShellSpacerBridge)
+        {
+            _shellSpacerBridge?.Dispose();
+        }
     }
 
     private void ApplyTelemetryOnOwningThread()
@@ -304,6 +323,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
         }
 
         OnHoverExited?.Invoke();
+        _shellSpacerBridge?.UpdateDimensions(0, Win32UiConstants.PillDefaultHeightPx);
         if (!_hwnd.IsNull)
         {
             PInvoke.ShowWindow(_hwnd, SHOW_WINDOW_CMD.SW_HIDE);
@@ -361,10 +381,33 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
 
         TaskbarPillGeometrySnapshot? geometry = null;
         bool anchorNextToClock = _anchorNextToClockProvider();
+        int requiredSlotWidth = pillWidth + (Win32UiConstants.PillEdgeGapPx * 2);
+
         if (anchorNextToClock && _elementLocator != null)
         {
             _elementLocator.RequestRefresh();
             geometry = _elementLocator.GetLatestSnapshot();
+        }
+
+        if (anchorNextToClock)
+        {
+            if (geometry is { ClockButtonRect: { } clockRect, ControlCenterRect: { } controlRect } &&
+                (clockRect.Left - controlRect.Right) >= requiredSlotWidth)
+            {
+                geometry = geometry with { IsClockSpacerActive = true };
+            }
+            else
+            {
+                _shellSpacerBridge?.EnsureAttached(requiredSlotWidth, pillHeight);
+                if (geometry != null && _shellSpacerBridge?.Status == ShellBridgeStatus.Active)
+                {
+                    geometry = geometry with { IsClockSpacerActive = true };
+                }
+            }
+        }
+        else
+        {
+            _shellSpacerBridge?.Detach();
         }
 
         return new TaskbarPillLayoutSnapshot(

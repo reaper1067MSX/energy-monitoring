@@ -29,4 +29,12 @@
     <ProjectReference Include="..\..\src\VoltTray.Shared\VoltTray.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\src\VoltTray.ShellBridge\bin\x64\Release\VoltTray.ShellBridge.dll"
+             Condition="Exists('..\..\src\VoltTray.ShellBridge\bin\x64\Release\VoltTray.ShellBridge.dll')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>VoltTray.ShellBridge.dll</Link>
+    </Content>
+  </ItemGroup>
+
 </Project>

@@ -21,6 +21,18 @@ if (Test-Path $publishDir) {
 
 New-Item -ItemType Directory -Path $resolvedOutputRoot -Force | Out-Null
 
+$shellBridgeBuild = Join-Path $repoRoot "src\VoltTray.ShellBridge\build.ps1"
+$shellBridgeDll = Join-Path $repoRoot "src\VoltTray.ShellBridge\bin\x64\Release\VoltTray.ShellBridge.dll"
+if (Test-Path $shellBridgeBuild) {
+    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    if (Test-Path $vswhere) {
+        $hasVcTools = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if (-not [string]::IsNullOrWhiteSpace($hasVcTools)) {
+            & $shellBridgeBuild -Configuration Release -Platform x64
+        }
+    }
+}
+
 $csproj = Join-Path $repoRoot "src\VoltTray\VoltTray.csproj"
 Write-Host "Publishing VoltTray v$Version (win-x64, self-contained ReadyToRun) to $publishDir..."
 & dotnet publish $csproj `
