@@ -109,4 +109,6 @@ internal static class Win32UiConstants
     public const uint ShellBridgeSharedMagic = 0x56545342u;
     public const uint ShellBridgeSharedVersion = 1u;
     public const int ShellBridgeDetachWaitMs = 400;
+    public const nuint PillFullscreenCheckTimerId = 1u;
+    public const uint PillFullscreenCheckIntervalMs = 200u;
 }

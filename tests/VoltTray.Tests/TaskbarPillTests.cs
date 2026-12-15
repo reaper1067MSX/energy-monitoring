@@ -527,4 +527,56 @@ public class TaskbarPillTests
         Assert.IsType<InvalidLaunchOptions>(
             ApplicationOptionsParser.Parse(["--inspect", "--mutex-name", @"Local\VoltTray_Test_123"]));
     }
+
+    [Fact]
+    public void TaskbarPillWindow_SetCursor_HandlesClientAreaAndIgnoresNonClient()
+    {
+        using var pill = new TaskbarPillWindow(enableNativeWindow: false);
+        const uint wmSetCursor = 0x0020u;
+        const nint htClient = 1;
+        const nint htCaption = 2;
+
+        Assert.True(pill.HandleWindowMessage(wmSetCursor, IntPtr.Zero, htClient));
+        Assert.False(pill.HandleWindowMessage(wmSetCursor, IntPtr.Zero, htCaption));
+    }
+
+    [Fact]
+    public void TaskbarPillWindow_FullscreenSuppression_PreservesSpacer_AndRecoversOnTimer()
+    {
+        var fullscreen = new ToggleableFullscreenProvider { IsFullscreen = false };
+        var spacer = new RecordingShellSpacerBridge();
+        using var pill = new TaskbarPillWindow(
+            fullscreenProvider: fullscreen,
+            enableNativeWindow: false,
+            shellSpacerBridge: spacer);
+
+        UpsTelemetry telemetry = UpsTelemetry.CreateDefault();
+        pill.Update(telemetry);
+        Assert.True(pill.IsVisible);
+
+        fullscreen.IsFullscreen = true;
+        pill.Update(telemetry);
+        Assert.False(pill.IsVisible);
+        Assert.DoesNotContain(spacer.UpdatedWidths, w => w == 0);
+
+        fullscreen.IsFullscreen = false;
+        const uint wmTimer = 0x0113u;
+        Assert.True(pill.HandleWindowMessage(wmTimer, (IntPtr)Win32UiConstants.PillFullscreenCheckTimerId, IntPtr.Zero));
+        Assert.True(pill.IsVisible);
+
+        Assert.True(pill.HandleWindowMessage(Win32UiConstants.WmPillHide, IntPtr.Zero, IntPtr.Zero));
+        Assert.False(pill.IsVisible);
+        Assert.Contains(0, spacer.UpdatedWidths);
+    }
+
+    private sealed class RecordingShellSpacerBridge : IShellSpacerBridge
+    {
+        public ShellBridgeStatus Status => ShellBridgeStatus.Active;
+        public List<int> UpdatedWidths { get; } = [];
+
+        public void EnsureAttached(int requestedWidthPx, int requestedHeightPx) { }
+        public void UpdateDimensions(int requestedWidthPx, int requestedHeightPx) => UpdatedWidths.Add(requestedWidthPx);
+        public void Detach() { }
+        public void Dispose() { }
+    }
 }

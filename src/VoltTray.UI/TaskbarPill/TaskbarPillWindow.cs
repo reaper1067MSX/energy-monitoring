@@ -38,12 +38,14 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
     private readonly object _stateLock = new();
 
     private HWND _hwnd;
+    private HCURSOR _arrowCursor;
     private UpsTelemetry? _lastTelemetry;
     private bool _isParentedToShellTray;
     private System.Drawing.Point _parentOrigin;
     private bool _isWindowShown;
     private bool _isHovered;
     private bool _isTrackingMouseLeave;
+    private bool _isFullscreenTimerActive;
     private bool _hasUpdateAvailable;
     private bool _isDisposed;
 
@@ -258,6 +260,36 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
             return true;
         }
 
+        if (msg == PInvoke.WM_SETCURSOR)
+        {
+            if ((lParam.ToInt64() & 0xFFFF) == PInvoke.HTCLIENT)
+            {
+                if (_enableNativeWindow)
+                {
+                    HCURSOR cursor = !_arrowCursor.IsNull ? _arrowCursor : PInvoke.LoadCursor(default, PInvoke.IDC_ARROW);
+                    if (!cursor.IsNull)
+                    {
+                        PInvoke.SetCursor(cursor);
+                    }
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
+        if (msg == PInvoke.WM_TIMER && (nuint)wParam.ToInt64() == Win32UiConstants.PillFullscreenCheckTimerId)
+        {
+            if (!_fullscreenProvider.IsFullscreenActive())
+            {
+                StopFullscreenCheckTimer();
+                ApplyTelemetryOnOwningThread();
+            }
+
+            return true;
+        }
+
         return false;
     }
 
@@ -283,6 +315,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
 
         if (!hwndToDestroy.IsNull)
         {
+            StopFullscreenCheckTimer(hwndToDestroy);
             Instances.TryRemove((nint)hwndToDestroy.Value, out _);
             PInvoke.DestroyWindow(hwndToDestroy);
             HMODULE hInstance = PInvoke.GetModuleHandle((PCWSTR)null);
@@ -320,10 +353,11 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
 
         if (_fullscreenProvider.IsFullscreenActive())
         {
-            HideNativeWindowOnOwningThread();
+            HideForFullscreenOnOwningThread();
             return;
         }
 
+        StopFullscreenCheckTimer();
         ViewRect bounds = ResolveBounds(dpi);
         lock (_stateLock)
         {
@@ -348,8 +382,26 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
         PresentLayeredFrame(bounds, pixels);
     }
 
+    private void HideForFullscreenOnOwningThread()
+    {
+        lock (_stateLock)
+        {
+            IsVisible = false;
+            _isWindowShown = false;
+        }
+
+        OnHoverExited?.Invoke();
+        if (!_hwnd.IsNull)
+        {
+            PInvoke.ShowWindow(_hwnd, SHOW_WINDOW_CMD.SW_HIDE);
+        }
+
+        StartFullscreenCheckTimer();
+    }
+
     private void HideNativeWindowOnOwningThread()
     {
+        StopFullscreenCheckTimer();
         lock (_stateLock)
         {
             IsVisible = false;
@@ -361,6 +413,39 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
         if (!_hwnd.IsNull)
         {
             PInvoke.ShowWindow(_hwnd, SHOW_WINDOW_CMD.SW_HIDE);
+        }
+    }
+
+    private unsafe void StartFullscreenCheckTimer()
+    {
+        if (!_enableNativeWindow || _hwnd.IsNull || _isFullscreenTimerActive)
+        {
+            return;
+        }
+
+        nuint timerResult = PInvoke.SetTimer(
+            _hwnd,
+            Win32UiConstants.PillFullscreenCheckTimerId,
+            Win32UiConstants.PillFullscreenCheckIntervalMs,
+            null);
+        if (timerResult != 0)
+        {
+            _isFullscreenTimerActive = true;
+        }
+    }
+
+    private void StopFullscreenCheckTimer(HWND? explicitHwnd = null)
+    {
+        if (!_isFullscreenTimerActive)
+        {
+            return;
+        }
+
+        _isFullscreenTimerActive = false;
+        HWND targetHwnd = explicitHwnd ?? _hwnd;
+        if (_enableNativeWindow && !targetHwnd.IsNull)
+        {
+            PInvoke.KillTimer(targetHwnd, Win32UiConstants.PillFullscreenCheckTimerId);
         }
     }
 
@@ -492,6 +577,8 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
         {
             HMODULE hInstance = PInvoke.GetModuleHandle((PCWSTR)null);
 
+            _arrowCursor = PInvoke.LoadCursor(default, PInvoke.IDC_ARROW);
+
             fixed (char* classNamePtr = Win32UiConstants.TaskbarPillWindowClass)
             fixed (char* titlePtr = Win32UiConstants.TaskbarPillWindowTitle)
             {
@@ -500,6 +587,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
                     cbSize = (uint)sizeof(WNDCLASSEXW),
                     lpfnWndProc = new WNDPROC(&StaticPillWndProc),
                     hInstance = new HINSTANCE(hInstance.Value),
+                    hCursor = _arrowCursor,
                     lpszClassName = new PCWSTR(classNamePtr)
                 };
 
@@ -637,7 +725,7 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
 
         if (instance != null && instance.HandleWindowMessage(msg, (IntPtr)(nuint)wParam.Value, lParam.Value))
         {
-            return default;
+            return msg == PInvoke.WM_SETCURSOR ? new LRESULT(1) : default;
         }
 
         return PInvoke.DefWindowProc(hWnd, msg, wParam, lParam);
