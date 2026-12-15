@@ -17,6 +17,7 @@ internal sealed class CliParseState
     public bool IncludeAllHidDevices { get; set; }
     public UpsDiagnosticInquiry Inquiry { get; set; } = UpsDiagnosticInquiry.QuickStatus;
     public string? ExportPath { get; set; }
+    public string? MutexName { get; set; }
     public string? FirstTrayOnlyFlag { get; private set; }
     public string? FirstInspectOnlyFlag { get; private set; }
 

@@ -108,5 +108,5 @@ internal static class Win32UiConstants
     public const string ShellBridgeTapClsid = "{7E8B4F91-2C6A-4D3E-9A51-8F2D1C6E4A10}";
     public const uint ShellBridgeSharedMagic = 0x56545342u;
     public const uint ShellBridgeSharedVersion = 1u;
-    public const int ShellBridgeDetachWaitMs = 200;
+    public const int ShellBridgeDetachWaitMs = 400;
 }

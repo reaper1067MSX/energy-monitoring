@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.IO.MemoryMappedFiles;
+using System.Runtime.InteropServices;
 using VoltTray.Core.Telemetry;
 using VoltTray.UI.Interop;
 using VoltTray.UI.Models;
@@ -6,8 +8,14 @@ using VoltTray.UI.TaskbarPill;
 
 namespace VoltTray.Tests;
 
+[CollectionDefinition("LiveDesktop", DisableParallelization = true)]
+public sealed class LiveDesktopCollectionDefinition
+{
+}
+
+[Collection("LiveDesktop")]
 [Trait("Category", "DesktopSmoke")]
-public sealed class TaskbarPillDesktopSmokeTests
+public sealed partial class TaskbarPillDesktopSmokeTests
 {
     [Fact]
     public void UiaTaskbarElementLocator_ResolvesLiveTaskbarGeometry_WithOrderingZeroOverlapAndCleanDispose()
@@ -303,6 +311,155 @@ public sealed class TaskbarPillDesktopSmokeTests
         Assert.True(postDisposeGap <= baselineGap + 4);
     }
 
+    [Fact]
+    public void VoltTrayExe_FullProcessE2E_OpensVisiblePillInClockSlot_AndCleansUpProcessAndSpacerOnClose()
+    {
+        if (!Environment.UserInteractive)
+        {
+            return;
+        }
+
+        string exePath = Path.Combine(AppContext.BaseDirectory, "VoltTray.exe");
+        string bridgeDllPath = Path.Combine(AppContext.BaseDirectory, Win32UiConstants.ShellBridgeDllFileName);
+        if (!File.Exists(exePath) || !File.Exists(bridgeDllPath))
+        {
+            return;
+        }
+
+        using var locator = new UiaTaskbarElementLocator();
+        TaskbarPillGeometrySnapshot? initialSnapshot = null;
+        var initSw = Stopwatch.StartNew();
+        while (initSw.ElapsedMilliseconds < 2000)
+        {
+            locator.RequestRefresh();
+            initialSnapshot = locator.GetLatestSnapshot();
+            if (initialSnapshot is { ClockButtonRect: not null, ControlCenterRect: not null })
+            {
+                break;
+            }
+
+            Thread.Sleep(50);
+        }
+
+        if (initialSnapshot is not { ClockButtonRect: { } initClock, ControlCenterRect: { } initControl })
+        {
+            return;
+        }
+
+        int baselineGap = initClock.Left - initControl.Right;
+        string isolatedMutex = $@"Local\VoltTray_E2E_{Guid.NewGuid():N}";
+
+        using var process = Process.Start(new ProcessStartInfo
+        {
+            FileName = exePath,
+            Arguments = $"--sim --icon-mode large --mutex-name {isolatedMutex}",
+            WorkingDirectory = AppContext.BaseDirectory,
+            UseShellExecute = false
+        });
+
+        Assert.NotNull(process);
+
+        nint pillHwnd = nint.Zero;
+        nint hostHwnd = nint.Zero;
+        ViewRect? livePillRect = null;
+        ViewRect? liveClockRect = null;
+        ViewRect? liveControlRect = null;
+
+        try
+        {
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < 5000)
+            {
+                Assert.False(process.HasExited);
+                (nint foundPill, nint foundHost) = NativeWindowProbe.FindProcessWindows((uint)process.Id);
+                locator.RequestRefresh();
+                TaskbarPillGeometrySnapshot? current = locator.GetLatestSnapshot();
+
+                if (foundPill != nint.Zero &&
+                    foundHost != nint.Zero &&
+                    NativeWindowProbe.IsVisible(foundPill) &&
+                    NativeWindowProbe.TryGetRect(foundPill, out ViewRect rect) &&
+                    rect is { Width: > 0, Height: > 0 } &&
+                    current is { ClockButtonRect: { } cRect, ControlCenterRect: { } ccRect } &&
+                    ccRect.Right <= rect.Left &&
+                    rect.Right <= cRect.Left)
+                {
+                    pillHwnd = foundPill;
+                    hostHwnd = foundHost;
+                    livePillRect = rect;
+                    liveClockRect = cRect;
+                    liveControlRect = ccRect;
+                    break;
+                }
+
+                Thread.Sleep(100);
+            }
+
+            Assert.NotEqual(nint.Zero, pillHwnd);
+            Assert.NotEqual(nint.Zero, hostHwnd);
+            Assert.NotNull(livePillRect);
+            Assert.NotNull(liveClockRect);
+            Assert.NotNull(liveControlRect);
+            Assert.True(NativeWindowProbe.IsVisible(pillHwnd));
+            Assert.True(liveControlRect.Value.Right <= livePillRect.Value.Left);
+            Assert.True(livePillRect.Value.Right <= liveClockRect.Value.Left);
+            Assert.False(Overlaps(livePillRect.Value, liveClockRect.Value));
+            Assert.False(Overlaps(livePillRect.Value, liveControlRect.Value));
+
+            Assert.True(NativeWindowProbe.PostClose(hostHwnd));
+            Assert.True(process.WaitForExit(5000));
+            Assert.Equal(0, process.ExitCode);
+            Assert.False(NativeWindowProbe.IsExistingWindow(pillHwnd));
+
+            int? restoredGap = null;
+            int lastStatus = (int)ShellBridgeStatus.Uninitialized;
+            int lastActiveWidthPx = 0;
+            var cleanupSw = Stopwatch.StartNew();
+            while (cleanupSw.ElapsedMilliseconds < 2500)
+            {
+                bool shmClean = true;
+                try
+                {
+                    using MemoryMappedFile mmf = MemoryMappedFile.OpenExisting(Win32UiConstants.ShellBridgeSharedMemoryName);
+                    using MemoryMappedViewAccessor view = mmf.CreateViewAccessor(0, 44, MemoryMappedFileAccess.Read);
+                    lastActiveWidthPx = view.ReadInt32(16);
+                    lastStatus = view.ReadInt32(20);
+                    shmClean = lastStatus == (int)ShellBridgeStatus.Uninitialized && lastActiveWidthPx == 0;
+                }
+                catch (FileNotFoundException)
+                {
+                    lastStatus = (int)ShellBridgeStatus.Uninitialized;
+                    lastActiveWidthPx = 0;
+                }
+
+                locator.RequestRefresh();
+                TaskbarPillGeometrySnapshot? after = locator.GetLatestSnapshot();
+                if (shmClean && after is { ClockButtonRect: { } clockAfter, ControlCenterRect: { } controlAfter })
+                {
+                    int gap = clockAfter.Left - controlAfter.Right;
+                    if (gap == baselineGap)
+                    {
+                        restoredGap = gap;
+                        break;
+                    }
+                }
+
+                Thread.Sleep(75);
+            }
+
+            Assert.Equal((int)ShellBridgeStatus.Uninitialized, lastStatus);
+            Assert.Equal(0, lastActiveWidthPx);
+            Assert.Equal(baselineGap, restoredGap);
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
+    }
+
     private sealed class AlwaysNonFullscreenProvider : IFullscreenStateProvider
     {
         public bool IsFullscreenActive() => false;
@@ -310,4 +467,99 @@ public sealed class TaskbarPillDesktopSmokeTests
 
     private static bool Overlaps(ViewRect a, ViewRect b) =>
         a.Left < b.Right && a.Right > b.Left && a.Top < b.Bottom && a.Bottom > b.Top;
+
+    private static unsafe partial class NativeWindowProbe
+    {
+        private const uint WmClose = 0x0010u;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativeRect
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        private delegate int EnumWindowsProc(nint hwnd, nint lParam);
+
+        [LibraryImport("user32.dll")]
+        private static partial int EnumWindows(EnumWindowsProc lpEnumFunc, nint lParam);
+
+        [LibraryImport("user32.dll")]
+        private static partial uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
+
+        [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
+        private static partial int GetClassNameW(nint hWnd, char* lpClassName, int nMaxCount);
+
+        [LibraryImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static partial bool IsWindowVisible(nint hWnd);
+
+        [LibraryImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static partial bool IsWindow(nint hWnd);
+
+        [LibraryImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static partial bool GetWindowRect(nint hWnd, out NativeRect lpRect);
+
+        [LibraryImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static partial bool PostMessageW(nint hWnd, uint msg, nint wParam, nint lParam);
+
+        public static (nint PillHwnd, nint HostHwnd) FindProcessWindows(uint targetPid)
+        {
+            nint pillHwnd = nint.Zero;
+            nint hostHwnd = nint.Zero;
+            char* buffer = stackalloc char[128];
+
+            EnumWindows((hwnd, _) =>
+            {
+                GetWindowThreadProcessId(hwnd, out uint pid);
+                if (pid != targetPid)
+                {
+                    return 1;
+                }
+
+                int len = GetClassNameW(hwnd, buffer, 128);
+                if (len <= 0)
+                {
+                    return 1;
+                }
+
+                string className = new(buffer, 0, len);
+                if (string.Equals(className, Win32UiConstants.TaskbarPillWindowClass, StringComparison.Ordinal))
+                {
+                    pillHwnd = hwnd;
+                }
+                else if (string.Equals(className, Win32UiConstants.TrayHostWindowClass, StringComparison.Ordinal))
+                {
+                    hostHwnd = hwnd;
+                }
+
+                return 1;
+            }, nint.Zero);
+
+            return (pillHwnd, hostHwnd);
+        }
+
+        public static bool IsVisible(nint hwnd) => IsWindowVisible(hwnd);
+
+        public static bool IsExistingWindow(nint hwnd) => IsWindow(hwnd);
+
+        public static bool PostClose(nint hwnd) => PostMessageW(hwnd, WmClose, nint.Zero, nint.Zero);
+
+        public static bool TryGetRect(nint hwnd, out ViewRect rect)
+        {
+            if (GetWindowRect(hwnd, out NativeRect native))
+            {
+                rect = new ViewRect(native.Left, native.Top, native.Right, native.Bottom);
+                return true;
+            }
+
+            rect = default;
+            return false;
+        }
+    }
 }

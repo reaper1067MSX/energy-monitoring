@@ -290,7 +290,17 @@ internal sealed unsafe class Win32ShellSpacerBridge : IShellSpacerBridge
         {
             WriteRequestedState(0, 0, disconnectRequested: true);
             _wakeEvent?.Set();
-            Thread.Sleep(Win32UiConstants.ShellBridgeDetachWaitMs);
+
+            long deadlineTick = Environment.TickCount64 + Win32UiConstants.ShellBridgeDetachWaitMs;
+            while (Environment.TickCount64 < deadlineTick)
+            {
+                if (ReadRuntimeStatusOrDefault(ShellBridgeStatus.Uninitialized) == ShellBridgeStatus.Uninitialized)
+                {
+                    break;
+                }
+
+                Thread.Sleep(25);
+            }
         }
 
         _attachedExplorerPid = 0;

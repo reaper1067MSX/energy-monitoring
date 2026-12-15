@@ -21,7 +21,7 @@ public sealed class TrayMonitorModeStrategy : IApplicationModeStrategy
 
     public int Execute()
     {
-        using Mutex? mutex = SingleInstanceManager.TryAcquire();
+        using Mutex? mutex = SingleInstanceManager.TryAcquire(_options.MutexName ?? HostConstants.DefaultMutexName);
         if (mutex == null)
         {
             return ApplicationExitCodes.Success;

@@ -516,4 +516,15 @@ public class TaskbarPillTests
         Assert.True(result.Left >= controlCenter.Right + gap);
         Assert.True(result.Right <= clockButton.Left - gap);
     }
+
+    [Fact]
+    public void ApplicationOptionsParser_MutexNameFlag_ParsesForTrayAndRejectsWithInspect()
+    {
+        TrayMonitorLaunchOptions options = Assert.IsType<TrayMonitorLaunchOptions>(
+            ApplicationOptionsParser.Parse(["--sim", "--mutex-name", @"Local\VoltTray_Test_123"]));
+        Assert.Equal(@"Local\VoltTray_Test_123", options.MutexName);
+
+        Assert.IsType<InvalidLaunchOptions>(
+            ApplicationOptionsParser.Parse(["--inspect", "--mutex-name", @"Local\VoltTray_Test_123"]));
+    }
 }

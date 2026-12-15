@@ -506,6 +506,12 @@ namespace VoltTray::ShellBridge
             auto layoutKind = entry.LayoutKind;
             DispatchToEntry(entry.DispatcherQueue, entry.CoreDispatcher, [this, spacer, layoutKind, requestedPx, requestedHeightPx]()
             {
+                if (!m_attached.load(std::memory_order_acquire) ||
+                    (m_sharedState && m_sharedState->Magic == kSharedMagic && m_sharedState->DisconnectRequested != 0))
+                {
+                    return;
+                }
+
                 if (!spacer)
                 {
                     return;
