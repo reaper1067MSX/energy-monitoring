@@ -62,7 +62,7 @@ internal sealed class Win32TrackingTooltipProvider : ITaskbarTooltipProvider
             fixed (char* tooltipClassPtr = Win32UiConstants.TooltipsClassName)
             {
                 created = PInvoke.CreateWindowEx(
-                    WINDOW_EX_STYLE.WS_EX_TOPMOST | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW,
+                    WINDOW_EX_STYLE.WS_EX_TOPMOST | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_TRANSPARENT | WINDOW_EX_STYLE.WS_EX_NOACTIVATE,
                     new PCWSTR(tooltipClassPtr),
                     default,
                     WINDOW_STYLE.WS_POPUP | (WINDOW_STYLE)(Win32UiConstants.TtsAlwaysTip | Win32UiConstants.TtsNoPrefix),
