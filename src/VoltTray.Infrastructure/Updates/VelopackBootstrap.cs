@@ -1,5 +1,3 @@
-using Velopack;
-
 namespace VoltTray.Infrastructure.Updates;
 
 /// <summary>
@@ -7,10 +5,8 @@ namespace VoltTray.Infrastructure.Updates;
 /// </summary>
 public static class VelopackBootstrap
 {
-    public static void Run()
+    public static void MigrateLegacyInstall()
     {
-        VelopackApp.Build()
-            .OnFirstRun(_ => InnoMigrationHelper.TryUninstallLegacyInnoSetup())
-            .Run();
+        InnoMigrationHelper.TryUninstallLegacyInnoSetup();
     }
 }
