@@ -58,6 +58,8 @@ internal sealed class TaskbarPillWindow : ITaskbarPillView, ITaskbarPillHostEven
     public ViewRect CurrentBounds { get; private set; }
     public int TaskbarRecoveryCount { get; private set; }
     public unsafe nint WindowHandle => (nint)_hwnd.Value;
+    internal bool IsNativeWindowVisible => !_hwnd.IsNull && PInvoke.IsWindowVisible(_hwnd);
+    internal ViewRect? GetNativeWindowRect() => !_hwnd.IsNull ? TryGetRect(_hwnd) : null;
 
     public TaskbarPillWindow(
         ITaskbarPillPlacementCalculator? placementCalculator = null,

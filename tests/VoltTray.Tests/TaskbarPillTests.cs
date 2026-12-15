@@ -486,4 +486,34 @@ public class TaskbarPillTests
             }
         }
     }
+
+    [Fact]
+    public void TaskbarPillPlacementCalculator_MultiMonitorNegativeCoordinates_PlacesClockSlotAccuratelyWithoutOverlap()
+    {
+        var calculator = new TaskbarPillPlacementCalculator();
+        ViewRect taskbarRect = new(-1920, 1032, 0, 1080);
+        ViewRect controlCenter = new(-250, 1032, -226, 1080);
+        ViewRect clockButton = new(-126, 1032, -56, 1080);
+
+        var snapshot = new TaskbarPillLayoutSnapshot(
+            TaskbarRect: taskbarRect,
+            TrayNotifyRect: new ViewRect(-500, 1032, 0, 1080),
+            StartButtonRect: new ViewRect(-1100, 1032, -1052, 1080),
+            WidgetRect: null,
+            AppListRect: null,
+            TaskbarGeometry: new TaskbarPillGeometrySnapshot(
+                ClockButtonRect: clockButton,
+                ControlCenterRect: controlCenter,
+                ClockSpacerRect: null,
+                IsClockSpacerActive: true),
+            AnchorPillNextToClock: true);
+
+        ViewRect result = calculator.Calculate(snapshot);
+
+        int gap = Win32UiConstants.PillEdgeGapPx;
+        Assert.Equal(Win32UiConstants.PillDefaultWidthPx, result.Width);
+        Assert.Equal(Win32UiConstants.PillDefaultHeightPx, result.Height);
+        Assert.True(result.Left >= controlCenter.Right + gap);
+        Assert.True(result.Right <= clockButton.Left - gap);
+    }
 }
