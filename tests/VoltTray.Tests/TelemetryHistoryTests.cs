@@ -58,7 +58,7 @@ public class TelemetryHistoryTests
         {
             var store = new SqliteTelemetryHistoryStore(dbPath);
             var tracker = new TelemetryHistoryTracker(store);
-            DateTimeOffset t0 = new(DateTime.Today.AddHours(12), DateTimeOffset.Now.Offset);
+            DateTimeOffset t0 = new(DateTime.Today.AddHours(12));
 
             UpsTelemetry s1 = UpsTelemetry.CreateDefault(t0) with { InputVoltageAc = 118.0, ActiveLoadWatts = 600 };
             UpsTelemetry s2 = UpsTelemetry.CreateDefault(t0.AddSeconds(10)) with { InputVoltageAc = 116.0, ActiveLoadWatts = 600 };
